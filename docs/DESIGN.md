@@ -1,0 +1,211 @@
+# Fountain Nib: Design
+
+Fountain screenwriting inside Obsidian. You see a script layout while you write,
+and the PDF is the finished script. There are no panels, toolbars, or
+always-visible export buttons.
+
+This document records what the plugin does and why. Decisions were made in a
+design interview on 2026-12-07. When a decision changes, update this file in the
+same commit as the code.
+
+## Goals and non-goals
+
+**Goals**
+
+- Script-style highlighting and layout for [Fountain](https://fountain.io/syntax)
+  in ordinary Obsidian notes.
+- A correct, professional PDF with a title page.
+- A fast, keyboard-driven synonym lookup.
+- Stay out of the way: the plugin adds no UI except commands and one menu item.
+
+**Non-goals**
+
+- A separate screenwriting environment (navigator, sidebar, index cards, statistics).
+- Reading-view formatting. The PDF is the reading view.
+- Round-tripping with Highland, Final Draft, or other apps. Scripts leave
+  Obsidian only as PDFs.
+- Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
+
+## Script notes
+
+A **script note** is a Markdown (`.md`) note that:
+
+1. sits inside a folder named `Screenplay`, `Screenplays`, `Script`, or
+   `Scripts`. The folder can be at any depth, and capitals don't matter
+   (`Projects/Heist/scripts/draft.md` counts); **and**
+2. does not have `fountain: false` in its frontmatter. Use this to keep
+   outlines, character notes, and research inside a script folder without
+   script styling.
+
+Every feature applies only to script notes: highlighting, export, and synonyms.
+
+_Why `.md` and not `.fountain`:_ everything leaves Obsidian as a PDF, so
+nothing needs to stay in pure Fountain format, and `.md` keeps Obsidian's
+links, tags, search, and properties working. To bring in a Highland script,
+export it as `.fountain`, rename it to `.md`, and move it into a script folder.
+
+## Fountain support
+
+The plugin follows the [Fountain 1.1 syntax](https://fountain.io/syntax), with
+the Markdown adjustments listed below.
+
+### Supported elements (v1)
+
+| Element       | Recognized when                                                                                                                                                                                                                                                                                            | Editor styling         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Scene heading | Starts with `INT`, `EXT`, `EST`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E`, followed by `.` or a space (any case); or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it. | Bold, accent color     |
+| Character     | An all-caps line (containing at least one letter) with a blank line before it and a non-blank line right after it; or forced with a leading `@`. An optional `(V.O.)`-style extension is allowed.                                                                                                          | Centered, colored      |
+| Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                    | Narrow column          |
+| Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                   | Indented, muted        |
+| Transition    | An all-caps line ending in `TO:`, with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                                                                                    | Right-aligned, colored |
+| Centered text | `>text<`                                                                                                                                                                                                                                                                                                   | Centered               |
+| Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                               | Subtle rule            |
+| Emphasis      | `*italic*`, `**bold**`, `***bold italic***`, `_underline_`                                                                                                                                                                                                                                                 | As named               |
+
+Fountain lets you indent elements, but Markdown treats a line indented by four
+or more spaces (or a tab) as code. Elements may therefore be indented by **up to
+three spaces**. Anything indented further is ordinary text.
+
+### Not supported
+
+Dual dialogue (`^`), lyrics (`~`), sections (`#`), synopses (`=`), Fountain
+notes (`[[ ]]`), and boneyard (`/* */`). Use Obsidian comments (`%% %%`) for
+notes to yourself.
+
+### Markdown adjustments
+
+Script notes are still Markdown, so a few things clash. In script notes:
+
+- **`>` lines** (centered text and forced transitions) would be blockquotes in
+  Markdown. The plugin hides the blockquote styling and applies script styling
+  instead.
+- **`_text_`** means underline, as in Fountain, not italics as in Markdown.
+- **Ignored entirely:** frontmatter, fenced code blocks, and `%% %%` comments.
+  Nothing inside them is treated as screenplay text.
+- **Headings (`# …`)** stay Markdown headings. You can use them as private
+  outline markers, and they are left out of the PDF.
+
+## Editor styling
+
+- **Layout:** standard screenplay proportions. Character names are centered,
+  dialogue sits in a narrow column, parentheticals are indented further, and
+  transitions are right-aligned. Indents shrink on narrow (phone) screens so
+  dialogue stays readable.
+- **Display only:** the note's text is never changed. Everything stays flush
+  left in the file, and turning the plugin off shows plain text. The plugin
+  also doesn't force capitals: what you see is what you typed.
+- **Colors:** taken from the active theme (`--text-accent`, `--text-muted`,
+  and so on), so the plugin works in light and dark mode with any theme. There
+  are no color settings.
+- **Modes:** Live Preview and Source mode. Reading view is plain Markdown.
+
+## Title page
+
+Title page fields come from the note's frontmatter (Obsidian properties), which
+Obsidian can collapse out of view:
+
+```yaml
+---
+title: The Drawer
+credit: Written by
+author: Mike
+draft_date: 2026-12-07
+contact: |
+  you@example.com
+---
+```
+
+- If there is no `title`, the note's filename is used.
+- Each script carries its own author and contact. There are no defaults in
+  settings.
+- Empty or missing fields are simply left off the title page.
+
+## PDF export
+
+- **Engine:** the plugin builds the PDF itself, so it controls pagination and
+  works on mobile.
+- **Format:** US Letter, Courier Prime 12pt, and standard screenplay margins
+  and element positions. About 55 lines per page, page numbers from page 2,
+  and `(MORE)` / `(CONT'D)` when dialogue splits across a page break. `===`
+  forces a page break.
+- **Scene numbers:** off.
+- **Markdown content:** `%% %%` comments and `#` headings are left out,
+  `[[links]]` print as plain text (their display text if they have an alias),
+  and embeds and images are dropped.
+- **Where to start it:** the command **Export screenplay to PDF** in the
+  command palette (you can bind a hotkey), and the same item in a script note's
+  right-click / "…" menu. It is not shown for non-script notes. There is no
+  ribbon icon.
+- **Output:** saved next to the note as `<note name> <YYYY-MM-DD>.pdf`, in
+  local time. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
+  and so on, so nothing is overwritten. The PDF opens after export.
+
+## Synonyms (v2)
+
+- **Command:** **Show synonyms**, which you bind to a hotkey. It works on the
+  word at or just before the cursor, or on the current selection.
+- **Popup:** a small menu at the cursor that matches the theme. Arrow keys move
+  through it, Enter replaces the word, and Esc or a click elsewhere closes it.
+  It's one undoable edit, and capitalization is preserved (`Walked` →
+  `Strolled`, `WALKED` → `STROLLED`).
+- **Data:** [Open English WordNet](https://en-word.net/), bundled with the
+  plugin. It works offline, sends nothing over the network, and groups
+  synonyms by meaning with short sense labels.
+- **Empty result:** a brief notice ("No synonyms for 'xyz'").
+- **Base forms only** for now. "walked" offers "stroll", not "strolled".
+
+## Architecture
+
+```
+src/
+  main.ts                  Plugin entry: registers extensions and commands. Wiring only.
+  fountain/                Pure Fountain logic. No Obsidian or DOM imports.
+    classify.ts            Text lines → element kind per line.
+  editor/                  CodeMirror integration: turns classifications into decorations.
+tests/                     Unit tests for the pure modules (Vitest).
+```
+
+Planned additions: `scripts/` (recognizing script notes), `export/` (layout
+and PDF), and `synonyms/`.
+
+**Principles**
+
+- **One parser, two consumers.** `fountain/classify.ts` is the single source of
+  truth for what each line is. The editor styling and the PDF export both use
+  it, so they can't disagree.
+- **Pure core, thin adapters.** Anything that can be a pure function on strings
+  is one, with unit tests. Obsidian and CodeMirror code only connects the
+  pieces.
+- **Whole-document classification.** Character, dialogue, code-block, and
+  frontmatter detection depend on earlier lines, so the classifier runs over
+  the whole document whenever it changes. It is a single linear pass, and a
+  feature-length script is a few thousand lines, so this is cheap. Revisit
+  only if profiling shows a problem.
+- **Namespaced CSS.** All classes start with `fn-`, so they don't collide with
+  themes or other plugins.
+
+## Tooling
+
+- TypeScript in strict mode, bundled with esbuild into a single `main.js`.
+  Obsidian, CodeMirror, and Lezer modules are external, so the plugin uses the
+  copies that ship with Obsidian.
+- Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,
+  and Prettier for formatting.
+- GitHub Actions runs format check, lint, typecheck, tests, and build on every
+  push and pull request.
+- Node version pinned in `.nvmrc`.
+
+## Build order
+
+1. Repo scaffold, with the original scene-heading highlighter moved over and
+   fixed.
+2. Recognizing script notes (folder rule and `fountain: false`).
+3. All v1 editor styling, with tests.
+4. Title page and PDF export.
+5. Synonyms.
+
+## Later
+
+- Synonyms that match the word's form ("walked" → "strolled").
+- Moby Thesaurus as an additional source.
+- Publishing to the Obsidian community plugin list.

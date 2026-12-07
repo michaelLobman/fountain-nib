@@ -1,0 +1,10 @@
+/*
+ * Fountain Nib editor styles. Every class is prefixed `fn-` so it can't
+ * collide with themes or other plugins. Colors come from the active theme, so
+ * light and dark mode both work without settings.
+ */
+
+.cm-line.fn-scene-heading {
+  font-weight: var(--bold-weight, 700);
+  color: var(--text-accent);
+}
