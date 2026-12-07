@@ -6,8 +6,9 @@ always-visible export buttons.
 
 What it does and why: [docs/DESIGN.md](docs/DESIGN.md).
 
-> **Status: early development (build step 3 of 5).** Script notes get full
-> screenplay styling in the editor. Title page and PDF export are step 4.
+> **Status: early development (build step 4 of 5).** Script notes get full
+> screenplay styling in the editor and export to PDF with a title page.
+> Synonyms are step 5.
 
 ## Writing a script
 
@@ -28,6 +29,27 @@ Where is it?
 
 CUT TO:
 ```
+
+## Title page and PDF
+
+Add title page fields as properties (frontmatter); any you leave out are left
+off the page, and the note's name is used if there is no `title`:
+
+```yaml
+---
+title: The Drawer
+credit: Written by
+author: Mike
+draft_date: 2026-12-07
+contact: |
+  you@example.com
+---
+```
+
+Run **Export screenplay to PDF** from the command palette (bind a hotkey if
+you like) or from the note's right-click / "…" menu. The PDF is saved next to
+the note as `<note name> <date>.pdf` and opens right away. Exporting again
+the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
 ## Install (manual)
 
@@ -55,7 +77,7 @@ Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
 
 ### Conventions
 
-- Pure logic lives in `src/fountain/` and has unit tests. Obsidian and
+- Pure logic lives in `src/fountain/` and `src/export/` and has unit tests. Obsidian and
   CodeMirror code only connects the pieces. The code layout is in
   [docs/DESIGN.md](docs/DESIGN.md#architecture).
 - No comments in code; the reasons behind decisions go in `docs/DESIGN.md`.
@@ -63,4 +85,5 @@ Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). The bundled Courier Prime font is under the SIL Open Font
+License ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)).

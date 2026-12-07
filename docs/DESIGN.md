@@ -143,24 +143,58 @@ contact: |
 - Each script carries its own author and contact. There are no defaults in
   settings.
 - Empty or missing fields are simply left off the title page.
+- **Layout:** title, credit, and author (`authors` also works) are centered,
+  starting about a third of the way down, with a blank line between them.
+  Contact sits in the bottom-left corner and the draft date in the
+  bottom-right, as in the Fountain recommendation. Fields print as typed
+  (emphasis works), so write the title in capitals if you want it that way.
+- **Values:** a field can be text, a multi-line block (`|`), or a list; each
+  line or item prints on its own line. The title page has no page number.
 
 ## PDF export
 
 - **Engine:** the plugin builds the PDF itself, so it controls pagination and
   works on mobile.
-- **Format:** US Letter, Courier Prime 12pt, and standard screenplay margins
-  and element positions. About 55 lines per page, page numbers from page 2,
-  and `(MORE)` / `(CONT'D)` when dialogue splits across a page break. `===`
-  forces a page break. Scene headings print in capitals, matching the
-  editor.
+- **Format:** US Letter, Courier Prime 12pt (10 characters per inch, 6 lines
+  per inch), 1.5" left margin, 1" top and right margins. 55 lines per page.
+  The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
+  Scene headings print in capitals, matching the editor.
+- **Element positions** (from the 1.5" left margin): action and scene
+  headings use the full 6"; character names start 2.2" in; dialogue starts
+  1" in and is 3.5" wide; parentheticals start 1.6" in and are 2.5" wide;
+  transitions are right-aligned; centered text is centered. These match the
+  editor's proportions, except that character names sit at the standard
+  indent instead of being centered.
+- **Spacing:** consecutive lines of one element stay together, and elements
+  are separated by exactly one blank line, however many blank lines the note
+  has.
+- **Page breaks:** a block never leaves a single line alone: action and
+  dialogue split only with at least two lines on each page, and a shorter
+  block moves to the next page whole. A scene heading always has the start
+  of the following block under it. Dialogue never splits right after a
+  parenthetical, prefers to split after a sentence ends, prints `(MORE)`
+  under the first part, and repeats the character name with `(CONT'D)` on
+  the next page (unless the name already ends with it).
+- **Emphasis:** `*italic*`, `**bold**`, `***bold italic***`, and
+  `_underline_` print in the matching Courier Prime style; escaped markers
+  (`\*`) print as plain characters. Underline uses the same rule as the
+  editor (`fountain/emphasis.ts`), so `snake_case` is never underlined.
+- **Forcing characters** (`.`, `!`, `@`, `>`, and `<` on centered text) are
+  not printed.
 - **Scene numbers:** off.
 - **Markdown content:** `%% %%` comments and `#` headings are left out,
   `[[links]]` print as plain text (their display text if they have an alias),
-  and embeds and images are dropped.
+  Markdown links `[text](url)` print their text, and embeds and images are
+  dropped (a line holding only an embed disappears).
+- **Unsaved text:** if the note is open in an editor, the export uses the
+  editor's current text, so a change typed a moment ago is included even
+  before Obsidian saves it.
 - **Where to start it:** the command **Export screenplay to PDF** in the
   command palette (you can bind a hotkey), and the same item in a script note's
   right-click / "…" menu. It is not shown for non-script notes. There is no
   ribbon icon.
+- **Errors:** if export fails, a notice names the note and the reason; the
+  details go to the developer console.
 - **Output:** saved next to the note as `<note name> <YYYY-MM-DD>.pdf`, in
   local time. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
   and so on, so nothing is overwritten. The PDF opens after export.
@@ -193,14 +227,32 @@ src/
     fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
                            No Obsidian imports; asks a host-supplied predicate whether
                            the note is a script note.
+  export/                  PDF export. Everything but pdf.ts and courierPrime.ts is pure.
+    inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds).
+    styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
+    page.ts                Page model (rows × columns of styled text) and text boxes.
+    layout.ts              Classified script lines → numbered, paginated pages.
+    titlePage.ts           Frontmatter → title page.
+    exportFileName.ts      `<note> <date>.pdf`, numbered so nothing is overwritten.
+    pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
+    courierPrime.ts        The bundled Courier Prime font files.
   obsidian/
     scriptFiles.ts         `isScriptFile`: the script-note rules applied to a vault file.
     fountainEditor.ts      Registers the editor styling and rechecks open editors on
                            rename, frontmatter change, and file open.
-tests/                     Unit tests for the pure modules and the editor field (Vitest).
+    pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
+assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
+tests/                     Unit tests for the pure modules, the editor field, and the
+                           PDF writer (Vitest).
 ```
 
-Planned additions: `export/` (layout and PDF) and `synonyms/`.
+Planned addition: `synonyms/`.
+
+**The page model.** Layout works on a monospaced grid: a page is 55 rows of
+60 columns, and every line is placed at a row and column. Courier Prime is
+monospaced, so this is exact, and it keeps all layout decisions (wrapping,
+alignment, pagination) in pure, testable code. `pdf.ts` only converts rows and
+columns to points and draws.
 
 **Principles**
 
@@ -230,6 +282,15 @@ Planned additions: `export/` (layout and PDF) and `synonyms/`.
 - TypeScript in strict mode, bundled with esbuild into a single `main.js`.
   Obsidian, CodeMirror, and Lezer modules are external, so the plugin uses the
   copies that ship with Obsidian (CodeMirror breaks if two copies are loaded).
+- The Courier Prime `.ttf` files are inlined into `main.js` as bytes
+  (esbuild's `binary` loader), because an Obsidian plugin ships only
+  `main.js`, `manifest.json`, and `styles.css`. `vitest.config.mjs` loads
+  `.ttf` the same way, so tests use the real font module.
+- **Bundle size:** `main.js` is about 1.8 MB, not the few hundred KB first
+  estimated. Most of it is `@pdf-lib/fontkit` (about 900 KB), which pdf-lib
+  needs to embed any custom font, and the inlined fonts (about 400 KB).
+- No Node type definitions are loaded (`"types": []`), so code in `src/`
+  can't use Node APIs by accident: the plugin must run on mobile.
 - Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,
   and Prettier for formatting.
 - GitHub Actions runs format check, lint, typecheck, tests, and build on every
@@ -245,11 +306,11 @@ Planned additions: `export/` (layout and PDF) and `synonyms/`.
 4. Title page and PDF export.
 5. Synonyms.
 
-Steps 1–3 are done.
+Steps 1–4 are done.
 
-### Step 4 plan
+### Step 4 plan (done)
 
-Build in this order, each part committed with its tests:
+Built in this order:
 
 1. **Layout** (`src/export/layout.ts`, pure, tested). Turns `classifyLines`
    output into positioned lines on numbered pages: wraps each element at its
