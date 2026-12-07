@@ -235,6 +235,32 @@ Planned additions: `export/` (layout and PDF) and `synonyms/`.
 4. Title page and PDF export.
 5. Synonyms.
 
+Steps 1–3 are done.
+
+### Step 4 plan
+
+Build in this order, each part committed with its tests:
+
+1. **Layout** (`src/export/layout.ts`, pure, tested). Turns `classifyLines`
+   output into positioned lines on numbered pages: wraps each element at its
+   width, paginates at about 55 lines per page, honors `===`, and splits
+   dialogue across pages with `(MORE)` / `(CONT'D)`. It never leaves a scene
+   heading or character name alone at the bottom of a page. Scene headings are
+   uppercased here. Comments and `#` headings are already removed by the
+   classifier; links become plain text (alias if present), and embeds and
+   images are dropped.
+2. **Title page** (`src/export/titlePage.ts`, pure, tested). Frontmatter (or
+   the filename for `title`) → title-page lines; empty fields are left off.
+3. **PDF writer** (`src/export/pdf.ts`). Draws laid-out pages with
+   [`pdf-lib`](https://pdf-lib.js.org/) using a bundled Courier Prime (SIL
+   Open Font License). Building the PDF in the plugin keeps export working on
+   mobile. These are the plugin's first runtime dependencies (a few hundred
+   KB), accepted as normal for a PDF-exporting plugin.
+4. **Obsidian wiring** (`src/obsidian/`). The **Export screenplay to PDF**
+   command and the file-menu item, both only for script notes (via
+   `isScriptFile`); saving with the dated, never-overwriting name; opening
+   the PDF.
+
 ## Later
 
 - Synonyms that match the word's form ("walked" → "strolled").
