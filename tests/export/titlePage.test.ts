@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  fieldLines,
+  layoutTitlePage,
+  scriptTitle,
+} from "../../src/export/titlePage";
+import { LINES_PER_PAGE } from "../../src/export/page";
+import type { Page } from "../../src/export/page";
+import { plainText } from "../../src/export/styledText";
+
+function texts(page: Page): string[] {
+  return page.lines.map((line) => plainText(line.runs));
+}
+
+function lineWithText(page: Page, text: string) {
+  return page.lines.find((line) => plainText(line.runs) === text);
+}
+
+describe("layoutTitlePage", () => {
+  const page = layoutTitlePage(
+    {
+      title: "The Drawer",
+      credit: "Written by",
+      author: "Mike",
+      draft_date: "2026-12-07",
+      contact: "you@example.com\n555-0100\n",
+    },
+    "draft",
+  );
+
+  it("stacks title, credit, and author with a blank line between", () => {
+    const rows = ["The Drawer", "Written by", "Mike"].map(
+      (text) => lineWithText(page, text)?.row,
+    );
+    expect(rows).toEqual([18, 20, 22]);
+  });
+
+  it("centers the title", () => {
+    expect(lineWithText(page, "The Drawer")?.column).toBe(25);
+  });
+
+  it("puts the contact in the bottom-left corner", () => {
+    expect(lineWithText(page, "you@example.com")).toMatchObject({
+      row: LINES_PER_PAGE - 2,
+      column: 0,
+    });
+    expect(lineWithText(page, "555-0100")?.row).toBe(LINES_PER_PAGE - 1);
+  });
+
+  it("puts the draft date in the bottom-right corner", () => {
+    expect(lineWithText(page, "2026-12-07")).toMatchObject({
+      row: LINES_PER_PAGE - 1,
+      column: 50,
+    });
+  });
+
+  it("has no page number", () => {
+    expect(page.numberLabel).toBeNull();
+  });
+
+  it("uses the file name when there is no title and leaves off empty fields", () => {
+    const fallback = layoutTitlePage({ credit: "", author: null }, "Heist");
+    expect(texts(fallback)).toEqual(["Heist"]);
+  });
+
+  it("prints emphasis in the title", () => {
+    const styled = layoutTitlePage({ title: "_HEIST_" }, "x");
+    expect(styled.lines[0]?.runs[0]?.style.underline).toBe(true);
+  });
+});
+
+describe("fieldLines", () => {
+  it.each([
+    ["a string", "Mike", ["Mike"]],
+    ["a multi-line string", "a\n\n b \n", ["a", "b"]],
+    ["a list", ["Mike", "Sam"], ["Mike", "Sam"]],
+    ["a number", 2026, ["2026"]],
+    ["a date", new Date("2026-12-07T00:00:00Z"), ["2026-12-07"]],
+    ["nothing", undefined, []],
+    ["a boolean", true, []],
+  ])("reads %s", (_reason, value, expected) => {
+    expect(fieldLines(value)).toEqual(expected);
+  });
+});
+
+describe("scriptTitle", () => {
+  it("joins a multi-line title", () => {
+    expect(scriptTitle({ title: "The\nDrawer" }, "x")).toBe("The Drawer");
+  });
+
+  it("falls back to the file name", () => {
+    expect(scriptTitle(undefined, "Heist")).toBe("Heist");
+  });
+});
