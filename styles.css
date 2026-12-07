@@ -24,7 +24,6 @@ body.is-phone .markdown-source-view.mod-cm6 {
 
 .markdown-source-view.mod-cm6 .cm-line.fn-character {
   text-align: center;
-  color: var(--text-accent);
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-dialogue {
