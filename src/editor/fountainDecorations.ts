@@ -14,6 +14,7 @@ const LINE_DECORATIONS: Partial<Record<LineKind, Decoration>> = {
   dialogue: Decoration.line({ class: "fn-dialogue" }),
   parenthetical: Decoration.line({ class: "fn-parenthetical" }),
   transition: Decoration.line({ class: "fn-transition" }),
+  fadeIn: Decoration.line({ class: "fn-transition fn-fade-in" }),
   centered: Decoration.line({ class: "fn-centered" }),
   pageBreak: Decoration.line({ class: "fn-page-break" }),
 };

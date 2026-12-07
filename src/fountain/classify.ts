@@ -9,6 +9,7 @@ export type LineKind =
   | "dialogue"
   | "parenthetical"
   | "transition"
+  | "fadeIn"
   | "centered"
   | "pageBreak";
 
@@ -27,7 +28,7 @@ interface LineContext {
 const ELEMENT_LINE = /^ {0,3}\S/;
 const SCENE_HEADING = /^(?:int\.?\/ext|ext\/int|int|ext|est|i\/e)[. ]/i;
 const FORCED_SCENE_HEADING = /^\.[\p{L}\p{N}]/u;
-const FADE_IN = /^>?\s*fade in[:.]?$/i;
+const FADE_IN = /^>?\s*fade in\b/i;
 const PAGE_BREAK = /^={3,}$/;
 const UPPERCASE_LETTER = /\p{Lu}/u;
 const LOWERCASE_LETTER = /\p{Ll}/u;
@@ -66,11 +67,11 @@ function classifyLine(text: string | null, context: LineContext): LineKind {
   if (context.inDialogue) {
     return isParenthetical(content) ? "parenthetical" : "dialogue";
   }
-  if (content.startsWith("!") || FADE_IN.test(content)) return "action";
+  if (content.startsWith("!")) return "action";
   if (PAGE_BREAK.test(content)) return "pageBreak";
-  if (content.startsWith(">")) {
-    return content.endsWith("<") ? "centered" : "transition";
-  }
+  if (content.startsWith(">") && content.endsWith("<")) return "centered";
+  if (FADE_IN.test(content)) return "fadeIn";
+  if (content.startsWith(">")) return "transition";
 
   const standsAlone = context.followsBoundary && context.precedesBoundary;
   if (standsAlone && isSceneHeading(content)) return "sceneHeading";

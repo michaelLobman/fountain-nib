@@ -3,7 +3,7 @@ import type { ClassifiedLine, LineKind } from "../fountain/classify";
 import { toStyledRuns } from "./inlineText";
 import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
 import type { Page, PageLine, PlacedText, TextBox } from "./page";
-import { plainRun, plainText, uppercaseRuns } from "./styledText";
+import { boldRuns, plainRun, plainText, uppercaseRuns } from "./styledText";
 import type { StyledRun } from "./styledText";
 
 type ElementKind = Exclude<LineKind, "markdown" | "blank" | "pageBreak">;
@@ -21,6 +21,7 @@ const ELEMENT_BOXES: Readonly<Record<ElementKind, TextBox>> = {
   dialogue: { column: 10, width: 35, align: "left" },
   parenthetical: { column: 16, width: 25, align: "left" },
   transition: { column: 0, width: COLUMNS_PER_LINE, align: "right" },
+  fadeIn: FULL_WIDTH,
   centered: { column: 0, width: COLUMNS_PER_LINE, align: "center" },
 };
 
@@ -30,7 +31,7 @@ const CONTINUED = "(CONT'D)";
 const ENDS_WITH_CONTINUED = /\(CONT'D\)\s*$/i;
 const PAGE_BREAK = "pageBreak";
 const SENTENCE_END = /[.?!…—-][)"'”’]*$/;
-const ACTION_FORCING_MARK = /^(?:!(?!\[)|>)/;
+const ACTION_FORCING_MARK = /^!(?!\[)/;
 
 type Row = PlacedText;
 
@@ -108,10 +109,8 @@ function toLayoutItem(group: readonly ClassifiedLine[]): LayoutItem | null {
         fixedBlock(rows, true),
       );
     case "transition":
-      return nonEmpty(
-        elementRows("transition", stripPrefix(first.text, ">")),
-        fixedBlock,
-      );
+    case "fadeIn":
+      return nonEmpty(transitionRows(first.kind, first.text), fixedBlock);
     case "character":
       return dialogueItem(first, rest);
     case "centered":
@@ -142,6 +141,11 @@ function sceneHeadingRows(text: string): Row[] {
     uppercaseRuns(toStyledRuns(heading)),
     ELEMENT_BOXES.sceneHeading,
   );
+}
+
+function transitionRows(kind: "transition" | "fadeIn", text: string): Row[] {
+  const transition = toStyledRuns(stripPrefix(text, ">").trim());
+  return fitToBox(boldRuns(transition), ELEMENT_BOXES[kind]);
 }
 
 function actionRows(text: string): Row[] {

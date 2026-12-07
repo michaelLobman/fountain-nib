@@ -36,7 +36,12 @@ body.is-phone .markdown-source-view.mod-cm6 {
 
 .markdown-source-view.mod-cm6 .cm-line.fn-transition {
   text-align: end;
+  font-weight: var(--bold-weight, 700);
   color: var(--text-accent);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-transition.fn-fade-in {
+  text-align: start;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-centered {

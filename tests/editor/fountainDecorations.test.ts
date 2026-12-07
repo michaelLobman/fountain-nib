@@ -88,6 +88,12 @@ describe("fountainEditorExtension", () => {
     expect(decoratedLines(state, "fn-page-break")).toEqual([9]);
   });
 
+  it("styles FADE IN as a transition that sits flush left", () => {
+    const state = createState(() => true, "FADE IN:\n\nCUT TO:");
+    expect(decoratedLines(state, "fn-transition fn-fade-in")).toEqual([1]);
+    expect(decoratedLines(state, "fn-transition")).toEqual([3]);
+  });
+
   it("marks _underline_ spans in screenplay text only", () => {
     const state = createState(
       () => true,

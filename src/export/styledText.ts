@@ -25,6 +25,10 @@ export function plainText(runs: readonly StyledRun[]): string {
   return runs.map((run) => run.text).join("");
 }
 
+export function boldRuns(runs: readonly StyledRun[]): StyledRun[] {
+  return runs.map((run) => ({ ...run, style: { ...run.style, bold: true } }));
+}
+
 export function uppercaseRuns(runs: readonly StyledRun[]): StyledRun[] {
   return runs.map((run) => ({ ...run, text: run.text.toUpperCase() }));
 }

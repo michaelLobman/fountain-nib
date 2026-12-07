@@ -206,16 +206,21 @@ describe("classifyLines: FADE IN", () => {
   it.each([
     "FADE IN:",
     "Fade in:",
+    "fade in",
     "FADE IN.",
-    "FADE IN",
+    "FADE IN ON:",
     ">FADE IN:",
     "> FADE IN:",
-  ])("reads %j as action", (line) => {
-    expect(classify(`\n${line}\n`)[1]).toBe("action");
+  ])("reads %j as FADE IN", (line) => {
+    expect(classify(`\n${line}\n`)[1]).toBe("fadeIn");
   });
 
-  it("reads FADE IN as action even with text right after it", () => {
-    expect(classify("FADE IN:\nA dark room.")).toEqual(["action", "action"]);
+  it("reads FADE IN even with text right after it", () => {
+    expect(classify("FADE IN:\nA dark room.")).toEqual(["fadeIn", "action"]);
+  });
+
+  it.each(["FADE INTO BLACK", "!FADE IN:"])("reads %j as action", (line) => {
+    expect(classify(line)).toEqual(["action"]);
   });
 
   it("keeps FADE IN as dialogue inside a speech", () => {

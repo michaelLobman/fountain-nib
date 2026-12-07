@@ -76,8 +76,8 @@ describe("layoutScript: elements", () => {
     ]);
   });
 
-  it("prints FADE IN flush left without its >", () => {
-    expect(pageText(layout(">FADE IN:")[0])).toEqual(["FADE IN:"]);
+  it.each(["FADE IN:", ">FADE IN:"])("prints %j flush left", (line) => {
+    expect(pageText(layout(line)[0])).toEqual(["FADE IN:"]);
   });
 
   it("wraps dialogue at 35 columns", () => {
@@ -113,6 +113,11 @@ describe("layoutScript: elements", () => {
       ].join("\n"),
     );
     expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual(["Go."]);
+  });
+
+  it.each(["CUT TO:", "FADE IN:"])("prints %j in bold", (text) => {
+    const line = layout(text)[0]?.lines[0];
+    expect(line?.runs.every((run) => run.style.bold)).toBe(true);
   });
 
   it("keeps emphasis styles", () => {
