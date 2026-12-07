@@ -6,7 +6,10 @@ import esbuild from "esbuild";
 const OUT_DIR = path.join("dist", "fountain-nib");
 const STATIC_FILES = ["manifest.json", "styles.css"];
 const PLUGIN_FILES = ["main.js", ...STATIC_FILES];
-const VAULT_PLUGIN_DIR = process.env.OBSIDIAN_PLUGIN_DIR?.trim() || null;
+const VAULT_PLUGIN_DIRS = (process.env.OBSIDIAN_PLUGIN_DIRS ?? "")
+  .split("\n")
+  .map((dir) => dir.trim())
+  .filter((dir) => dir !== "");
 const watch = process.argv.includes("--watch");
 
 const external = [
@@ -26,12 +29,12 @@ async function copyStaticFiles() {
 
 async function checkVaultPluginDir(dir) {
   if (!path.isAbsolute(dir)) {
-    throw new Error(`OBSIDIAN_PLUGIN_DIR must be an absolute path: ${dir}`);
+    throw new Error(`OBSIDIAN_PLUGIN_DIRS needs absolute paths: ${dir}`);
   }
   const stats = await lstat(dir).catch(() => null);
   if (stats?.isSymbolicLink()) {
     throw new Error(
-      `OBSIDIAN_PLUGIN_DIR is a symbolic link, which iCloud does not sync. ` +
+      `This plugin folder is a symbolic link, which iCloud does not sync. ` +
         `Replace it with a real folder: ${dir}`,
     );
   }
@@ -53,12 +56,12 @@ const copyFilesPlugin = {
     build.onEnd(async (result) => {
       if (result.errors.length > 0) return;
       await copyStaticFiles();
-      if (VAULT_PLUGIN_DIR) await copyToVault(VAULT_PLUGIN_DIR);
+      await Promise.all(VAULT_PLUGIN_DIRS.map(copyToVault));
     });
   },
 };
 
-if (VAULT_PLUGIN_DIR) await checkVaultPluginDir(VAULT_PLUGIN_DIR);
+await Promise.all(VAULT_PLUGIN_DIRS.map(checkVaultPluginDir));
 
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],

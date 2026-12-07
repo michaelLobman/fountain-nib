@@ -76,9 +76,9 @@ the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
 To update, rebuild, copy the folder again, and toggle the plugin off and on.
 
-To have every build copy the plugin into your vault, copy `.env.example` to
-`.env` and set `OBSIDIAN_PLUGIN_DIR` to the vault's
-`.obsidian/plugins/fountain-nib` folder. It must be a real folder, not a
+To have every build copy the plugin into your vaults, copy `.env.example` to
+`.env` and list each vault's `.obsidian/plugins/fountain-nib` folder in
+`OBSIDIAN_PLUGIN_DIRS`, one per line. Each must be a real folder, not a
 symbolic link: iCloud does not sync links, so a linked plugin never reaches
 your phone. With a synced vault, the phone picks up the new build after it
 syncs and Obsidian is restarted.
