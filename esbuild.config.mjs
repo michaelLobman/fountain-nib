@@ -1,10 +1,12 @@
 import { builtinModules } from "node:module";
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, lstat, mkdir } from "node:fs/promises";
 import path from "node:path";
 import esbuild from "esbuild";
 
 const OUT_DIR = path.join("dist", "fountain-nib");
 const STATIC_FILES = ["manifest.json", "styles.css"];
+const PLUGIN_FILES = ["main.js", ...STATIC_FILES];
+const VAULT_PLUGIN_DIR = process.env.OBSIDIAN_PLUGIN_DIR?.trim() || null;
 const watch = process.argv.includes("--watch");
 
 const external = [
@@ -22,14 +24,41 @@ async function copyStaticFiles() {
   );
 }
 
-const copyStaticFilesPlugin = {
-  name: "copy-static-files",
+async function checkVaultPluginDir(dir) {
+  if (!path.isAbsolute(dir)) {
+    throw new Error(`OBSIDIAN_PLUGIN_DIR must be an absolute path: ${dir}`);
+  }
+  const stats = await lstat(dir).catch(() => null);
+  if (stats?.isSymbolicLink()) {
+    throw new Error(
+      `OBSIDIAN_PLUGIN_DIR is a symbolic link, which iCloud does not sync. ` +
+        `Replace it with a real folder: ${dir}`,
+    );
+  }
+}
+
+async function copyToVault(dir) {
+  await mkdir(dir, { recursive: true });
+  await Promise.all(
+    PLUGIN_FILES.map((file) =>
+      copyFile(path.join(OUT_DIR, file), path.join(dir, file)),
+    ),
+  );
+  console.log(`Copied plugin to ${dir}`);
+}
+
+const copyFilesPlugin = {
+  name: "copy-files",
   setup(build) {
     build.onEnd(async (result) => {
-      if (result.errors.length === 0) await copyStaticFiles();
+      if (result.errors.length > 0) return;
+      await copyStaticFiles();
+      if (VAULT_PLUGIN_DIR) await copyToVault(VAULT_PLUGIN_DIR);
     });
   },
 };
+
+if (VAULT_PLUGIN_DIR) await checkVaultPluginDir(VAULT_PLUGIN_DIR);
 
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
@@ -43,7 +72,7 @@ const context = await esbuild.context({
   sourcemap: watch ? "inline" : false,
   minify: !watch,
   logLevel: "info",
-  plugins: [copyStaticFilesPlugin],
+  plugins: [copyFilesPlugin],
 });
 
 if (watch) {

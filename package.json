@@ -9,8 +9,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node esbuild.config.mjs --watch",
-    "build": "node esbuild.config.mjs",
+    "dev": "node --env-file-if-exists=.env esbuild.config.mjs --watch",
+    "build": "node --env-file-if-exists=.env esbuild.config.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
