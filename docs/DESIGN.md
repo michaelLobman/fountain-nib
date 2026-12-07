@@ -161,12 +161,17 @@ src/
   main.ts                  Plugin entry: registers extensions and commands. Wiring only.
   fountain/                Pure Fountain logic. No Obsidian or DOM imports.
     classify.ts            Text lines → element kind per line.
+  scripts/                 Pure script-note rules (folder names, `fountain: false`).
   editor/                  CodeMirror integration: turns classifications into decorations.
-tests/                     Unit tests for the pure modules (Vitest).
+                           No Obsidian imports; asks a host-supplied predicate whether
+                           the note is a script note.
+  obsidian/                Obsidian adapters. Supplies that predicate from the file's
+                           path and cached frontmatter, and rechecks open editors on
+                           rename, frontmatter change, and file open.
+tests/                     Unit tests for the pure modules and the editor field (Vitest).
 ```
 
-Planned additions: `scripts/` (recognizing script notes), `export/` (layout
-and PDF), and `synonyms/`.
+Planned additions: `export/` (layout and PDF) and `synonyms/`.
 
 **Principles**
 
@@ -181,6 +186,11 @@ and PDF), and `synonyms/`.
   the whole document whenever it changes. It is a single linear pass, and a
   feature-length script is a few thousand lines, so this is cheap. Revisit
   only if profiling shows a problem.
+- **One definition of "script note".** `obsidian/scriptNotes.ts`
+  (`isScriptFile`) is the only place that decides it, and every feature
+  asks it. Frontmatter comes from Obsidian's metadata cache, so adding
+  `fountain: false` takes effect once Obsidian has parsed the change (a moment
+  after typing), not on the keystroke itself.
 - **Namespaced CSS.** All classes start with `fn-`, so they don't collide with
   themes or other plugins.
 

@@ -1,9 +1,8 @@
 import { Plugin } from "obsidian";
-import { fountainDecorations } from "./editor/fountainDecorations";
+import { registerFountainEditor } from "./obsidian/scriptNotes";
 
 export default class FountainNibPlugin extends Plugin {
   override onload(): void {
-    // TODO(build step 2): limit this to script notes (see docs/DESIGN.md#script-notes).
-    this.registerEditorExtension(fountainDecorations);
+    registerFountainEditor(this);
   }
 }
