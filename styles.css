@@ -23,9 +23,14 @@ body.is-phone .markdown-source-view.mod-cm6 {
   --fn-parenthetical-end: 14%;
 }
 
+/*
+ * Shown in capitals, not rewritten: the note keeps what was typed
+ * (docs/DESIGN.md#editor-styling).
+ */
 .markdown-source-view.mod-cm6 .cm-line.fn-scene-heading {
   font-weight: var(--bold-weight, 700);
   color: var(--text-accent);
+  text-transform: uppercase;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-character {

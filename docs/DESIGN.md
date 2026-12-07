@@ -104,8 +104,14 @@ Script notes are still Markdown, so a few things clash. In script notes:
   transitions are right-aligned. Indents shrink on narrow (phone) screens so
   dialogue stays readable.
 - **Display only:** the note's text is never changed. Everything stays flush
-  left in the file, and turning the plugin off shows plain text. The plugin
-  also doesn't force capitals: what you see is what you typed.
+  left in the file, and turning the plugin off shows plain text.
+- **Capitals:** scene headings are _shown_ in capitals as soon as the line
+  becomes one (for example, on typing the period in `int.`), but the text
+  you typed is kept. This follows plain-text editors (Highland, Beat), which
+  never rewrite your source to change how it looks; rewriting text as you
+  type would also fight with undo and paste. The PDF prints headings in
+  capitals too. Other elements are shown as typed (a forced character such
+  as `@McCLANE` keeps its mixed case, as Fountain intends).
 - **Colors:** taken from the active theme (`--text-accent`, `--text-muted`,
   and so on), so the plugin works in light and dark mode with any theme. There
   are no color settings.
@@ -139,7 +145,8 @@ contact: |
 - **Format:** US Letter, Courier Prime 12pt, and standard screenplay margins
   and element positions. About 55 lines per page, page numbers from page 2,
   and `(MORE)` / `(CONT'D)` when dialogue splits across a page break. `===`
-  forces a page break.
+  forces a page break. Scene headings print in capitals, matching the
+  editor.
 - **Scene numbers:** off.
 - **Markdown content:** `%% %%` comments and `#` headings are left out,
   `[[links]]` print as plain text (their display text if they have an alias),
