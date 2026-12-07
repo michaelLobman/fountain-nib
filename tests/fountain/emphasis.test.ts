@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findUnderlineRanges } from "../../src/fountain/emphasis";
 
-/** The underlined substrings, for readable expectations. */
 function underlined(text: string): string[] {
   return findUnderlineRanges(text).map(({ from, to }) => text.slice(from, to));
 }
@@ -24,8 +23,14 @@ describe("findUnderlineRanges", () => {
     ["an escaped opener", "\\_not_"],
     ["double underscores", "__init__"],
     ["an unclosed span", "_open"],
+    ["a URL", "see https://example.com/_page_ now"],
+    ["inline code", "run `_init_` first"],
   ])("ignores %s", (_reason, text) => {
     expect(underlined(text)).toEqual([]);
+  });
+
+  it("finds spans next to inline code and URLs", () => {
+    expect(underlined("`code` _yes_ https://x.io")).toEqual(["_yes_"]);
   });
 
   it("returns offsets into the original text", () => {

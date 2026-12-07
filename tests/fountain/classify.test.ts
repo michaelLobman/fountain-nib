@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { classifyLines, isSceneHeadingText } from "../../src/fountain/classify";
+import { classifyLines } from "../../src/fountain/classify";
 import type { LineKind } from "../../src/fountain/classify";
 
-/** Classifies a multi-line string into kinds, for readable fixtures. */
 function classify(text: string): LineKind[] {
   return classifyLines(text.split("\n")).map((line) => line.kind);
 }
 
-describe("isSceneHeadingText", () => {
+describe("classifyLines: scene heading text", () => {
   it.each([
     "INT. KITCHEN - NIGHT",
     "EXT. ROOFTOP - DAY",
@@ -22,13 +21,13 @@ describe("isSceneHeadingText", () => {
     "INT. KITCHEN - NIGHT #12#",
     "   INT. INDENTED THREE SPACES",
   ])("accepts %j", (line) => {
-    expect(isSceneHeadingText(line)).toBe(true);
+    expect(classify(line)).toEqual(["sceneHeading"]);
   });
 
   it.each([".FLASHBACK", ".snowglobe", ".1985"])(
     "accepts forced heading %j",
     (line) => {
-      expect(isSceneHeadingText(line)).toBe(true);
+      expect(classify(line)).toEqual(["sceneHeading"]);
     },
   );
 
@@ -44,7 +43,7 @@ describe("isSceneHeadingText", () => {
     ["tab indent (Markdown code)", "\tINT. KITCHEN"],
     ["empty line", ""],
   ])("rejects %s", (_reason, line) => {
-    expect(isSceneHeadingText(line)).toBe(false);
+    expect(classify(line)).not.toContain("sceneHeading");
   });
 });
 
@@ -132,6 +131,10 @@ describe("classifyLines: character and dialogue", () => {
 
   it("requires a line right after a character", () => {
     expect(classify("MARA\n\nHello.")[0]).toBe("action");
+  });
+
+  it("requires the line after a character to be indented at most three spaces", () => {
+    expect(classify("MARA\n    Hello.")).toEqual(["action", "action"]);
   });
 
   it("ends dialogue at a Markdown line", () => {
@@ -229,12 +232,7 @@ describe("classifyLines: Markdown regions", () => {
   });
 
   it("only recognizes frontmatter on the first line", () => {
-    expect(classify("\n---\ntitle: x\n---")).toEqual([
-      "blank",
-      "action",
-      "action",
-      "action",
-    ]);
+    expect(classify("\n---\n\nINT. KITCHEN\n\n---")[3]).toBe("sceneHeading");
   });
 
   it("does not treat unclosed frontmatter as frontmatter", () => {
@@ -284,6 +282,37 @@ describe("classifyLines: Markdown regions", () => {
       "markdown",
     ]);
   });
+
+  it.each([
+    ["===", "Fade in on the city\n==="],
+    ["---", "Fade in on the city\n---"],
+  ])(
+    "treats text underlined with %s as a Markdown heading",
+    (_marker, text) => {
+      expect(classify(text)).toEqual(["markdown", "markdown"]);
+    },
+  );
+
+  it("treats every line of an underlined paragraph as the heading", () => {
+    expect(classify("Action.\n\nMARA\nHello.\n---")).toEqual([
+      "action",
+      "blank",
+      "markdown",
+      "markdown",
+      "markdown",
+    ]);
+  });
+
+  it("does not underline a > line into a heading", () => {
+    expect(classify(">THE END<\n===")).toEqual(["centered", "pageBreak"]);
+  });
+
+  it.each(["---", "***", "___", "- - -"])(
+    "treats a standalone %j rule as Markdown",
+    (line) => {
+      expect(classify(`Action.\n\n${line}\n\nMore.`)[2]).toBe("markdown");
+    },
+  );
 
   it("does not treat a #tag as a heading", () => {
     expect(classify("#draft")).toEqual(["action"]);

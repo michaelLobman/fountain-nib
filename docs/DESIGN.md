@@ -54,7 +54,7 @@ the Markdown adjustments listed below.
 | Element       | Recognized when                                                                                                                                                                                                                                                                                            | Editor styling         |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | Scene heading | Starts with `INT`, `EXT`, `EST`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E`, followed by `.` or a space (any case); or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it. | Bold, accent color     |
-| Character     | An all-caps line (containing at least one letter) with a blank line before it and a non-blank line right after it; or forced with a leading `@`. An optional `(V.O.)`-style extension is allowed.                                                                                                          | Centered, colored      |
+| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`. An optional `(V.O.)`-style extension is allowed.                                                                         | Centered, colored      |
 | Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                    | Narrow column          |
 | Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                   | Indented, muted        |
 | Transition    | An all-caps line ending in `TO:`, with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                                                                                    | Right-aligned, colored |
@@ -87,9 +87,13 @@ Script notes are still Markdown, so a few things clash. In script notes:
 - **`_text_`** means underline, as in Fountain, not italics as in Markdown.
 - **`_text_`** follows Markdown's rules for where it can start and end, so
   `snake_case` words are not underlined. An underlined span can't itself
-  contain `_`.
+  contain `_`, and underscores inside `` `inline code` `` and URLs are left
+  alone.
 - **`===` page breaks** need a blank line above them. Directly under a line
-  of text, Markdown reads `===` as turning that line into a heading.
+  of text, Markdown reads `===` (or `---`) as turning that paragraph into a
+  heading, and the plugin agrees: the paragraph and the underline are
+  Markdown and are left out of the PDF.
+- **Horizontal rules** (`---`, `***`, `___` on their own line) are Markdown.
 - **Ignored entirely:** frontmatter, fenced code blocks, and `%% %%` comments
   (whole-line, multi-line, or inline: the text around an inline comment is
   still screenplay text).
@@ -101,8 +105,10 @@ Script notes are still Markdown, so a few things clash. In script notes:
 
 - **Layout:** standard screenplay proportions. Character names are centered,
   dialogue sits in a narrow column, parentheticals are indented further, and
-  transitions are right-aligned. Indents shrink on narrow (phone) screens so
-  dialogue stays readable.
+  transitions are right-aligned. The indents are fractions of the editor's
+  line width, scaled from a printed page's 6" text area: dialogue starts 1"
+  in and is 3.5" wide, and parentheticals start 1.6" in and are about 2"
+  wide. Indents shrink on narrow (phone) screens so dialogue stays readable.
 - **Display only:** the note's text is never changed. Everything stays flush
   left in the file, and turning the plugin off shows plain text.
 - **Capitals:** scene headings are _shown_ in capitals as soon as the line
@@ -178,16 +184,18 @@ contact: |
 ```
 src/
   main.ts                  Plugin entry: registers extensions and commands. Wiring only.
-  fountain/                Pure Fountain logic. No Obsidian or DOM imports.
+  fountain/                Pure logic. No Obsidian or DOM imports.
     classify.ts            Text lines → element kind (and comment-free text) per line.
-    markdownRegions.ts     Separates Markdown (frontmatter, code, comments, headings).
+    markdownRegions.ts     Separates Markdown (frontmatter, code, comments, headings, rules).
     emphasis.ts            Finds `_underline_` spans.
-  scripts/                 Pure script-note rules (folder names, `fountain: false`).
-  editor/                  CodeMirror integration: turns classifications into decorations.
+    scriptNote.ts          Script-note rules (folder names, `fountain: false`).
+  editor/
+    fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
                            No Obsidian imports; asks a host-supplied predicate whether
                            the note is a script note.
-  obsidian/                Obsidian adapters. Supplies that predicate from the file's
-                           path and cached frontmatter, and rechecks open editors on
+  obsidian/
+    scriptFiles.ts         `isScriptFile`: the script-note rules applied to a vault file.
+    fountainEditor.ts      Registers the editor styling and rechecks open editors on
                            rename, frontmatter change, and file open.
 tests/                     Unit tests for the pure modules and the editor field (Vitest).
 ```
@@ -207,19 +215,21 @@ Planned additions: `export/` (layout and PDF) and `synonyms/`.
   the whole document whenever it changes. It is a single linear pass, and a
   feature-length script is a few thousand lines, so this is cheap. Revisit
   only if profiling shows a problem.
-- **One definition of "script note".** `obsidian/scriptNotes.ts`
+- **One definition of "script note".** `obsidian/scriptFiles.ts`
   (`isScriptFile`) is the only place that decides it, and every feature
   asks it. Frontmatter comes from Obsidian's metadata cache, so adding
   `fountain: false` takes effect once Obsidian has parsed the change (a moment
   after typing), not on the keystroke itself.
 - **Namespaced CSS.** All classes start with `fn-`, so they don't collide with
   themes or other plugins.
+- **No comments in code.** Names and tests say what the code does; the why
+  lives in this file.
 
 ## Tooling
 
 - TypeScript in strict mode, bundled with esbuild into a single `main.js`.
   Obsidian, CodeMirror, and Lezer modules are external, so the plugin uses the
-  copies that ship with Obsidian.
+  copies that ship with Obsidian (CodeMirror breaks if two copies are loaded).
 - Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,
   and Prettier for formatting.
 - GitHub Actions runs format check, lint, typecheck, tests, and build on every

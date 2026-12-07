@@ -3,7 +3,7 @@ import {
   isFountainDisabled,
   isInScriptFolder,
   isScriptNote,
-} from "../../src/scripts/scriptNote";
+} from "../../src/fountain/scriptNote";
 
 describe("isInScriptFolder", () => {
   it.each([

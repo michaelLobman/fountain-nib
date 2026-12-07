@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "node esbuild.config.mjs --watch",
-    "build": "npm run typecheck && node esbuild.config.mjs",
+    "build": "node esbuild.config.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",

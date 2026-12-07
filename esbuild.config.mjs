@@ -1,5 +1,3 @@
-// Bundles the plugin into dist/fountain-nib/, a folder ready to copy into a
-// vault's .obsidian/plugins/. Usage: `node esbuild.config.mjs [--watch]`.
 import { builtinModules } from "node:module";
 import { copyFile, mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -9,8 +7,6 @@ const OUT_DIR = path.join("dist", "fountain-nib");
 const STATIC_FILES = ["manifest.json", "styles.css"];
 const watch = process.argv.includes("--watch");
 
-// Modules Obsidian provides at runtime. Bundling our own copies would break
-// the editor, because CodeMirror requires a single shared instance.
 const external = [
   "obsidian",
   "electron",
@@ -26,7 +22,6 @@ async function copyStaticFiles() {
   );
 }
 
-/** @type {import("esbuild").Plugin} */
 const copyStaticFilesPlugin = {
   name: "copy-static-files",
   setup(build) {

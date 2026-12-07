@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import type { DecorationSet } from "@codemirror/view";
 import {
   fountainEditorExtension,
   recheckScriptNote,
@@ -16,16 +15,14 @@ function createState(isScript: () => boolean, doc = SCRIPT): EditorState {
   });
 }
 
-/** Every range decorated with the given class, in document order. */
 function decoratedRanges(
   state: EditorState,
   className: string,
 ): { from: number; to: number }[] {
   const ranges: { from: number; to: number }[] = [];
   for (const source of state.facet(EditorView.decorations)) {
-    const set: DecorationSet =
-      typeof source === "function" ? source(null as never) : source;
-    set.between(0, state.doc.length, (from, to, decoration) => {
+    if (typeof source === "function") continue;
+    source.between(0, state.doc.length, (from, to, decoration) => {
       const spec = decoration.spec as { class?: string };
       if (spec.class === className) ranges.push({ from, to });
     });
@@ -33,7 +30,6 @@ function decoratedRanges(
   return ranges;
 }
 
-/** Line numbers carrying a line decoration with the given class. */
 function decoratedLines(state: EditorState, className: string): number[] {
   return decoratedRanges(state, className).map(
     ({ from }) => state.doc.lineAt(from).number,

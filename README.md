@@ -53,32 +53,12 @@ npm run check   # format check, lint, typecheck, tests, production build
 Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
 `test:watch`. CI runs `npm run check` on every push and pull request.
 
-### Layout
-
-```
-src/
-  main.ts                    Plugin entry point (wiring only)
-  fountain/                  Pure Fountain logic, no Obsidian imports
-    classify.ts              Lines → element kinds (the one parser)
-    markdownRegions.ts       Markdown to ignore: frontmatter, code, comments, headings
-    emphasis.ts              Finds _underline_ spans
-  scripts/
-    scriptNote.ts            Which notes are script notes (pure rules)
-  editor/
-    fountainDecorations.ts   CodeMirror styling built from the classifier,
-                             shown only in script notes
-  obsidian/
-    scriptNotes.ts           Applies the script-note rules to Obsidian files
-                             and keeps open editors up to date
-tests/                       Vitest unit tests
-styles.css                   Editor styles (all classes prefixed fn-)
-docs/DESIGN.md               Design decisions
-```
-
 ### Conventions
 
-- Pure logic lives in `src/fountain/` and `src/scripts/` and has unit tests. Obsidian and
-  CodeMirror code only connects the pieces.
+- Pure logic lives in `src/fountain/` and has unit tests. Obsidian and
+  CodeMirror code only connects the pieces. The code layout is in
+  [docs/DESIGN.md](docs/DESIGN.md#architecture).
+- No comments in code; the reasons behind decisions go in `docs/DESIGN.md`.
 - When behavior changes, update `docs/DESIGN.md` in the same commit.
 
 ## License
