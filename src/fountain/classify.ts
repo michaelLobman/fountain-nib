@@ -1,8 +1,10 @@
 import { extractFountainText } from "./markdownRegions";
+import { findTitlePage } from "./titlePage";
 
 export type LineKind =
   | "markdown"
   | "blank"
+  | "titlePage"
   | "sceneHeading"
   | "action"
   | "character"
@@ -41,12 +43,16 @@ const DIALOGUE_KINDS: ReadonlySet<LineKind> = new Set([
 
 export function classifyLines(lines: readonly string[]): ClassifiedLine[] {
   const texts = extractFountainText(lines);
+  const titlePage = findTitlePage(texts);
+  const isTitlePage = (index: number): boolean =>
+    !!titlePage && index >= titlePage.from && index < titlePage.to;
   const isBoundary = (index: number): boolean => !texts[index]?.trim();
   const isElement = (index: number): boolean =>
     ELEMENT_LINE.test(texts[index] ?? "");
 
   let inDialogue = false;
   return texts.map((text, i) => {
+    if (isTitlePage(i)) return { kind: "titlePage", text: text ?? "" };
     const kind = classifyLine(text, {
       inDialogue,
       followsBoundary: isBoundary(i - 1),

@@ -99,6 +99,36 @@ describe("layoutScript: elements", () => {
     ]);
   });
 
+  it("puts two blank lines before a scene heading", () => {
+    expect(pageText(layout("Go.\n\nINT. HALL - DAY\n\nShe runs.")[0])).toEqual([
+      "Go.",
+      "",
+      "",
+      "INT. HALL - DAY",
+      "",
+      "She runs.",
+    ]);
+  });
+
+  it.each(["> cut to black.", "fade in:"])(
+    "prints transition %j in capitals",
+    (line) => {
+      expect(pageText(layout(line)[0])[0]?.trim()).toBe(
+        line.replace(">", "").trim().toUpperCase(),
+      );
+    },
+  );
+
+  it("prints scene headings in bold", () => {
+    const line = layout(".flashback")[0]?.lines[0];
+    expect(line?.runs.every((run) => run.style.bold)).toBe(true);
+  });
+
+  it("leaves out a Fountain title page", () => {
+    const pages = layout("Title: The Test\nAuthor: Mike\n\nGo.");
+    expect(pageText(pages[0])).toEqual(["Go."]);
+  });
+
   it("leaves out Markdown, comments, and embed-only lines", () => {
     const pages = layout(
       [
@@ -178,6 +208,12 @@ describe("layoutScript: pages", () => {
       "She runs.",
       "She stops.",
     ]);
+  });
+
+  it("starts a scene heading at the top of a page without blank lines", () => {
+    const filler = actionLines(LINES_PER_PAGE, "Fill");
+    const pages = layout(`${filler}\n\nINT. HALL - DAY\n\nShe runs.`);
+    expect(pageText(pages[1])).toEqual(["INT. HALL - DAY", "", "She runs."]);
   });
 
   it("does not leave a character name alone at the bottom of a page", () => {

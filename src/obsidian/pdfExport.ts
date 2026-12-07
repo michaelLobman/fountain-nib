@@ -5,9 +5,10 @@ import { exportPath } from "../export/exportFileName";
 import { layoutScript } from "../export/layout";
 import { renderPdf } from "../export/pdf";
 import { fieldLines, layoutTitlePage, scriptTitle } from "../export/titlePage";
+import { readTitlePage } from "../fountain/titlePage";
 import { isScriptFile } from "./scriptFiles";
 
-const COMMAND_NAME = "Export screenplay to PDF";
+const COMMAND_NAME = "Export to PDF";
 const MENU_ICON = "file-down";
 
 export function registerPdfExport(plugin: Plugin): void {
@@ -58,17 +59,19 @@ async function exportScript(app: App, file: TFile): Promise<void> {
 }
 
 async function buildPdf(app: App, file: TFile): Promise<Uint8Array> {
-  const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
-  const text = await currentText(app, file);
+  const lines = (await currentText(app, file)).split(/\r?\n/);
+  const titleFields = {
+    ...app.metadataCache.getFileCache(file)?.frontmatter,
+    ...readTitlePage(lines),
+  };
   const pages = [
-    layoutTitlePage(frontmatter, file.basename),
-    ...layoutScript(text.split(/\r?\n/)),
+    layoutTitlePage(titleFields, file.basename),
+    ...layoutScript(lines),
   ];
   return renderPdf(pages, COURIER_PRIME, {
-    title: scriptTitle(frontmatter, file.basename),
+    title: scriptTitle(titleFields, file.basename),
     author:
-      fieldLines(frontmatter?.author ?? frontmatter?.authors).join(", ") ||
-      null,
+      fieldLines(titleFields.author ?? titleFields.authors).join(", ") || null,
   });
 }
 

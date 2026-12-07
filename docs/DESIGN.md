@@ -112,11 +112,11 @@ Script notes are still Markdown, so a few things clash. In script notes:
   wide. Indents shrink on narrow (phone) screens so dialogue stays readable.
 - **Display only:** the note's text is never changed. Everything stays flush
   left in the file, and turning the plugin off shows plain text.
-- **Capitals:** scene headings are _shown_ in capitals as soon as the line
+- **Capitals:** scene headings and transitions are _shown_ in capitals as soon as the line
   becomes one (for example, on typing the period in `int.`), but the text
   you typed is kept. This follows plain-text editors (Highland, Beat), which
   never rewrite your source to change how it looks; rewriting text as you
-  type would also fight with undo and paste. The PDF prints headings in
+  type would also fight with undo and paste. The PDF prints them in
   capitals too. Other elements are shown as typed (a forced character such
   as `@McCLANE` keeps its mixed case, as Fountain intends).
 - **Colors:** taken from the active theme (`--text-accent`, `--text-muted`,
@@ -126,8 +126,17 @@ Script notes are still Markdown, so a few things clash. In script notes:
 
 ## Title page
 
-Title page fields come from the note's frontmatter (Obsidian properties), which
-Obsidian can collapse out of view:
+Title page fields come from a Fountain title page at the top of the script:
+`Key: value` lines, starting with a standard key (`Title`, `Credit`,
+`Author`, `Authors`, `Source`, `Draft date`, `Date`, `Contact`, `Copyright`,
+`Notes`, `Revision`) and ending at the first blank line. A value can continue
+on lines indented three spaces or a tab. Keys are case-insensitive, and spaces
+become underscores (`Draft date` → `draft_date`). The block is shown muted in
+the editor and is not printed in the script.
+
+Fields can also come from the note's frontmatter (Obsidian properties), which
+Obsidian can collapse out of view; if both give a field, the Fountain title
+page wins:
 
 ```yaml
 ---
@@ -159,7 +168,7 @@ contact: |
 - **Format:** US Letter, Courier Prime 12pt (10 characters per inch, 6 lines
   per inch), 1.5" left margin, 1" top and right margins. 55 lines per page.
   The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
-  Scene headings print in capitals, matching the editor.
+  Scene headings and transitions print in bold capitals, matching the editor.
 - **Element positions** (from the 1.5" left margin): action and scene
   headings use the full 6"; character names start 2.2" in; dialogue starts
   1" in and is 3.5" wide; parentheticals start 1.6" in and are 2.5" wide;
@@ -168,7 +177,8 @@ contact: |
   indent instead of being centered.
 - **Spacing:** consecutive lines of one element stay together, and elements
   are separated by exactly one blank line, however many blank lines the note
-  has.
+  has. Scene headings get two blank lines before them (Final Draft's default),
+  except at the top of a page.
 - **Page breaks:** a block never leaves a single line alone: action and
   dialogue split only with at least two lines on each page, and a shorter
   block moves to the next page whole. A scene heading always has the start
@@ -190,7 +200,7 @@ contact: |
 - **Unsaved text:** if the note is open in an editor, the export uses the
   editor's current text, so a change typed a moment ago is included even
   before Obsidian saves it.
-- **Where to start it:** the command **Export screenplay to PDF** in the
+- **Where to start it:** the command **Export to PDF** in the
   command palette (you can bind a hotkey), and the same item in a script note's
   right-click / "…" menu. It is not shown for non-script notes. There is no
   ribbon icon.
@@ -223,6 +233,7 @@ src/
     classify.ts            Text lines → element kind (and comment-free text) per line.
     markdownRegions.ts     Separates Markdown (frontmatter, code, comments, headings, rules).
     emphasis.ts            Finds `_underline_` spans.
+    titlePage.ts           Finds and reads a Fountain `Key: value` title page.
     scriptNote.ts          Script-note rules (folder names, `fountain: false`).
   editor/
     fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
@@ -233,7 +244,7 @@ src/
     styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
     page.ts                Page model (rows × columns of styled text) and text boxes.
     layout.ts              Classified script lines → numbered, paginated pages.
-    titlePage.ts           Frontmatter → title page.
+    titlePage.ts           Title page fields → title page.
     exportFileName.ts      `<note> <date>.pdf`, numbered so nothing is overwritten.
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
     courierPrime.ts        The bundled Courier Prime font files.
@@ -328,7 +339,7 @@ Built in this order:
    Open Font License). Building the PDF in the plugin keeps export working on
    mobile. These are the plugin's first runtime dependencies (a few hundred
    KB), accepted as normal for a PDF-exporting plugin.
-4. **Obsidian wiring** (`src/obsidian/`). The **Export screenplay to PDF**
+4. **Obsidian wiring** (`src/obsidian/`). The **Export to PDF**
    command and the file-menu item, both only for script notes (via
    `isScriptFile`); saving with the dated, never-overwriting name; opening
    the PDF.

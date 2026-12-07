@@ -6,7 +6,10 @@ import type { Page, PageLine, PlacedText, TextBox } from "./page";
 import { boldRuns, plainRun, plainText, uppercaseRuns } from "./styledText";
 import type { StyledRun } from "./styledText";
 
-type ElementKind = Exclude<LineKind, "markdown" | "blank" | "pageBreak">;
+type ElementKind = Exclude<
+  LineKind,
+  "markdown" | "blank" | "titlePage" | "pageBreak"
+>;
 
 const FULL_WIDTH: TextBox = {
   column: 0,
@@ -32,11 +35,14 @@ const ENDS_WITH_CONTINUED = /\(CONT'D\)\s*$/i;
 const PAGE_BREAK = "pageBreak";
 const SENTENCE_END = /[.?!…—-][)"'”’]*$/;
 const ACTION_FORCING_MARK = /^!(?!\[)/;
+const BLANK_ROWS_BETWEEN_BLOCKS = 1;
+const BLANK_ROWS_BEFORE_SCENE_HEADING = 2;
 
 type Row = PlacedText;
 
 interface Block {
   readonly rows: readonly Row[];
+  readonly blankRowsBefore: number;
   readonly minRowsOnPage: number;
   readonly keepWithNext: boolean;
   readonly split: (freeRows: number) => SplitBlock | null;
@@ -101,13 +107,12 @@ function toLayoutItem(group: readonly ClassifiedLine[]): LayoutItem | null {
   switch (first.kind) {
     case "markdown":
     case "blank":
+    case "titlePage":
       return null;
     case "pageBreak":
       return PAGE_BREAK;
     case "sceneHeading":
-      return nonEmpty(sceneHeadingRows(first.text), (rows) =>
-        fixedBlock(rows, true),
-      );
+      return nonEmpty(sceneHeadingRows(first.text), sceneHeadingBlock);
     case "transition":
     case "fadeIn":
       return nonEmpty(transitionRows(first.kind, first.text), fixedBlock);
@@ -138,14 +143,14 @@ function nonEmpty(
 function sceneHeadingRows(text: string): Row[] {
   const heading = stripPrefix(text.trim(), ".");
   return fitToBox(
-    uppercaseRuns(toStyledRuns(heading)),
+    boldRuns(uppercaseRuns(toStyledRuns(heading))),
     ELEMENT_BOXES.sceneHeading,
   );
 }
 
 function transitionRows(kind: "transition" | "fadeIn", text: string): Row[] {
   const transition = toStyledRuns(stripPrefix(text, ">").trim());
-  return fitToBox(boldRuns(transition), ELEMENT_BOXES[kind]);
+  return fitToBox(boldRuns(uppercaseRuns(transition)), ELEMENT_BOXES[kind]);
 }
 
 function actionRows(text: string): Row[] {
@@ -205,6 +210,7 @@ function dialogueBlock(
 
   return {
     rows,
+    blankRowsBefore: BLANK_ROWS_BETWEEN_BLOCKS,
     keepWithNext: false,
     minRowsOnPage:
       firstSplit === undefined
@@ -251,14 +257,29 @@ function dialogueSplitPoints(body: readonly DialogueRow[]): number[] {
   return points;
 }
 
-function fixedBlock(rows: readonly Row[], keepWithNext = false): Block {
-  return { rows, keepWithNext, minRowsOnPage: rows.length, split: () => null };
+function fixedBlock(rows: readonly Row[]): Block {
+  return {
+    rows,
+    blankRowsBefore: BLANK_ROWS_BETWEEN_BLOCKS,
+    keepWithNext: false,
+    minRowsOnPage: rows.length,
+    split: () => null,
+  };
+}
+
+function sceneHeadingBlock(rows: readonly Row[]): Block {
+  return {
+    ...fixedBlock(rows),
+    blankRowsBefore: BLANK_ROWS_BEFORE_SCENE_HEADING,
+    keepWithNext: true,
+  };
 }
 
 function splittableBlock(rows: readonly Row[]): Block {
   const canSplit = rows.length >= 2 * MIN_LINES_PER_PART;
   return {
     rows,
+    blankRowsBefore: BLANK_ROWS_BETWEEN_BLOCKS,
     keepWithNext: false,
     minRowsOnPage: canSplit ? MIN_LINES_PER_PART : rows.length,
     split: (freeRows) => {
@@ -280,8 +301,10 @@ function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
     if (current.length) pages.push(current);
     current = [];
   };
-  const place = (rows: readonly Row[]): void => {
-    if (current.length) current.push(null);
+  const blankRowsAbove = (block: Block): number =>
+    current.length ? block.blankRowsBefore : 0;
+  const place = (block: Block, rows: readonly Row[]): void => {
+    for (let i = blankRowsAbove(block); i > 0; i--) current.push(null);
     current.push(...rows);
   };
 
@@ -292,21 +315,20 @@ function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
     }
     let block = item;
     for (;;) {
-      const freeRows =
-        LINES_PER_PAGE - current.length - (current.length ? 1 : 0);
+      const freeRows = LINES_PER_PAGE - current.length - blankRowsAbove(block);
       if (rowsNeeded(block, items[index + 1]) <= freeRows) {
-        place(block.rows);
+        place(block, block.rows);
         return;
       }
       const piece = block.split(freeRows);
       if (piece) {
-        place(piece.head);
+        place(block, piece.head);
         startNewPage();
         block = piece.tail;
       } else if (current.length) {
         startNewPage();
       } else {
-        place(block.rows.slice(0, LINES_PER_PAGE));
+        place(block, block.rows.slice(0, LINES_PER_PAGE));
         const overflow = block.rows.slice(LINES_PER_PAGE);
         if (!overflow.length) return;
         startNewPage();
@@ -322,7 +344,7 @@ function rowsNeeded(block: Block, next: LayoutItem | undefined): number {
   if (!block.keepWithNext || next === undefined || next === PAGE_BREAK) {
     return block.rows.length;
   }
-  return block.rows.length + 1 + next.minRowsOnPage;
+  return block.rows.length + next.blankRowsBefore + next.minRowsOnPage;
 }
 
 function toPage(rows: readonly (Row | null)[], pageNumber: number): Page {

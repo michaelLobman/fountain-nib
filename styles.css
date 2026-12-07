@@ -12,6 +12,10 @@ body.is-phone .markdown-source-view.mod-cm6 {
   --fn-parenthetical-end: 14%;
 }
 
+.markdown-source-view.mod-cm6 .cm-line.fn-title-page {
+  color: var(--text-muted);
+}
+
 .markdown-source-view.mod-cm6 .cm-line.fn-scene-heading {
   font-weight: var(--bold-weight, 700);
   color: var(--text-accent);
@@ -38,6 +42,7 @@ body.is-phone .markdown-source-view.mod-cm6 {
   text-align: end;
   font-weight: var(--bold-weight, 700);
   color: var(--text-accent);
+  text-transform: uppercase;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-transition.fn-fade-in {

@@ -32,7 +32,21 @@ CUT TO:
 
 ## Title page and PDF
 
-Add title page fields as properties (frontmatter); any you leave out are left
+Write a Fountain title page at the top of the script, ending with a blank
+line:
+
+```
+Title: The Drawer
+Credit: Written by
+Author: Mike
+Draft date: 2026-12-07
+Contact:
+    you@example.com
+
+INT. KITCHEN - NIGHT
+```
+
+Or add the same fields as properties (frontmatter). Any you leave out are left
 off the page, and the note's name is used if there is no `title`:
 
 ```yaml
@@ -46,7 +60,7 @@ contact: |
 ---
 ```
 
-Run **Export screenplay to PDF** from the command palette (bind a hotkey if
+Run **Export to PDF** from the command palette (bind a hotkey if
 you like) or from the note's right-click / "…" menu. The PDF is saved next to
 the note as `<note name> <date>.pdf` and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.

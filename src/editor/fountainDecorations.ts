@@ -9,6 +9,7 @@ import { findUnderlineRanges } from "../fountain/emphasis";
 export const recheckScriptNote = StateEffect.define();
 
 const LINE_DECORATIONS: Partial<Record<LineKind, Decoration>> = {
+  titlePage: Decoration.line({ class: "fn-title-page" }),
   sceneHeading: Decoration.line({ class: "fn-scene-heading" }),
   character: Decoration.line({ class: "fn-character" }),
   dialogue: Decoration.line({ class: "fn-dialogue" }),
