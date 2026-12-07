@@ -202,6 +202,31 @@ describe("classifyLines: centered text and page breaks", () => {
   );
 });
 
+describe("classifyLines: FADE IN", () => {
+  it.each([
+    "FADE IN:",
+    "Fade in:",
+    "FADE IN.",
+    "FADE IN",
+    ">FADE IN:",
+    "> FADE IN:",
+  ])("reads %j as action", (line) => {
+    expect(classify(`\n${line}\n`)[1]).toBe("action");
+  });
+
+  it("reads FADE IN as action even with text right after it", () => {
+    expect(classify("FADE IN:\nA dark room.")).toEqual(["action", "action"]);
+  });
+
+  it("keeps FADE IN as dialogue inside a speech", () => {
+    expect(classify("MARA\nFade in.")[1]).toBe("dialogue");
+  });
+
+  it("keeps >FADE IN< centered", () => {
+    expect(classify(">FADE IN<")).toEqual(["centered"]);
+  });
+});
+
 describe("classifyLines: forced action", () => {
   it("keeps a ! line as action even when it looks like another element", () => {
     expect(classify("!INT. KITCHEN\n\n!CUT TO:\n\n!MARA\nHi.")).toEqual([
