@@ -2,9 +2,92 @@
  * Fountain Nib editor styles. Every class is prefixed `fn-` so it can't
  * collide with themes or other plugins. Colors come from the active theme, so
  * light and dark mode both work without settings.
+ *
+ * Indents follow screenplay proportions, as fractions of the editor's line
+ * width (a printed page's text area is 6"; dialogue starts 1" in and is 3.5"
+ * wide; parentheticals start 1.6" in and are about 2" wide).
  */
 
-.cm-line.fn-scene-heading {
+.markdown-source-view.mod-cm6 {
+  --fn-dialogue-start: 17%;
+  --fn-dialogue-end: 25%;
+  --fn-parenthetical-start: 27%;
+  --fn-parenthetical-end: 33%;
+}
+
+/* Phones: keep dialogue readable on a narrow screen. */
+body.is-phone .markdown-source-view.mod-cm6 {
+  --fn-dialogue-start: 8%;
+  --fn-dialogue-end: 8%;
+  --fn-parenthetical-start: 14%;
+  --fn-parenthetical-end: 14%;
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-scene-heading {
   font-weight: var(--bold-weight, 700);
   color: var(--text-accent);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-character {
+  text-align: center;
+  color: var(--text-accent);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-dialogue {
+  padding-inline-start: var(--fn-dialogue-start);
+  padding-inline-end: var(--fn-dialogue-end);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-parenthetical {
+  padding-inline-start: var(--fn-parenthetical-start);
+  padding-inline-end: var(--fn-parenthetical-end);
+  color: var(--text-muted);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-transition {
+  text-align: end;
+  color: var(--text-accent);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-centered {
+  text-align: center;
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-page-break {
+  color: var(--text-faint);
+  border-bottom: 1px dashed var(--background-modifier-border);
+}
+
+/*
+ * `>` lines (centered text, forced transitions) are blockquotes to Markdown.
+ * Drop the quote's border, background, indent, and text style so only the
+ * script styling shows.
+ */
+.markdown-source-view.mod-cm6
+  .cm-line.HyperMD-quote:is(.fn-centered, .fn-transition) {
+  background: none;
+  padding-inline-start: 0;
+}
+
+.markdown-source-view.mod-cm6
+  .cm-line.HyperMD-quote:is(.fn-centered, .fn-transition)::before {
+  content: none;
+}
+
+.markdown-source-view.mod-cm6
+  .cm-line:is(.fn-centered, .fn-transition)
+  .cm-quote {
+  color: inherit;
+  font-style: inherit;
+}
+
+/*
+ * `_text_` is underline in Fountain but italic in Markdown. The underline
+ * mark may sit inside or outside Obsidian's italic span, so cover both.
+ */
+.markdown-source-view.mod-cm6 .fn-underline,
+.markdown-source-view.mod-cm6 .fn-underline .cm-em,
+.markdown-source-view.mod-cm6 .cm-em .fn-underline {
+  font-style: normal;
+  text-decoration: underline;
 }

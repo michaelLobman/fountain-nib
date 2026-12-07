@@ -6,9 +6,8 @@ always-visible export buttons.
 
 What it does and why: [docs/DESIGN.md](docs/DESIGN.md).
 
-> **Status: early development (build step 2 of 5).** Right now the plugin only
-> highlights scene headings, in script notes. The rest of the editor styling is
-> step 3.
+> **Status: early development (build step 3 of 5).** Script notes get full
+> screenplay styling in the editor. Title page and PDF export are step 4.
 
 ## Writing a script
 
@@ -61,7 +60,8 @@ src/
   main.ts                    Plugin entry point (wiring only)
   fountain/                  Pure Fountain logic, no Obsidian imports
     classify.ts              Lines → element kinds (the one parser)
-    markdownRegions.ts       Frontmatter and code fences to ignore
+    markdownRegions.ts       Markdown to ignore: frontmatter, code, comments, headings
+    emphasis.ts              Finds _underline_ spans
   scripts/
     scriptNote.ts            Which notes are script notes (pure rules)
   editor/

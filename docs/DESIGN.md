@@ -60,7 +60,12 @@ the Markdown adjustments listed below.
 | Transition    | An all-caps line ending in `TO:`, with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                                                                                    | Right-aligned, colored |
 | Centered text | `>text<`                                                                                                                                                                                                                                                                                                   | Centered               |
 | Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                               | Subtle rule            |
-| Emphasis      | `*italic*`, `**bold**`, `***bold italic***`, `_underline_`                                                                                                                                                                                                                                                 | As named               |
+| Emphasis      | `*italic*`, `**bold**`, `***bold italic***` (rendered by Obsidian), and `_underline_` (by the plugin).                                                                                                                                                                                                     | As named               |
+| Action        | Any other line; forced with a leading `!`.                                                                                                                                                                                                                                                                 | Plain                  |
+
+Markdown-only lines (see below) separate elements the same way blank lines
+do: a heading or comment line between a character and the next line means
+that next line isn't dialogue.
 
 Fountain lets you indent elements, but Markdown treats a line indented by four
 or more spaces (or a tab) as code. Elements may therefore be indented by **up to
@@ -80,7 +85,14 @@ Script notes are still Markdown, so a few things clash. In script notes:
   Markdown. The plugin hides the blockquote styling and applies script styling
   instead.
 - **`_text_`** means underline, as in Fountain, not italics as in Markdown.
-- **Ignored entirely:** frontmatter, fenced code blocks, and `%% %%` comments.
+- **`_text_`** follows Markdown's rules for where it can start and end, so
+  `snake_case` words are not underlined. An underlined span can't itself
+  contain `_`.
+- **`===` page breaks** need a blank line above them. Directly under a line
+  of text, Markdown reads `===` as turning that line into a heading.
+- **Ignored entirely:** frontmatter, fenced code blocks, and `%% %%` comments
+  (whole-line, multi-line, or inline: the text around an inline comment is
+  still screenplay text).
   Nothing inside them is treated as screenplay text.
 - **Headings (`# …`)** stay Markdown headings. You can use them as private
   outline markers, and they are left out of the PDF.
@@ -160,7 +172,9 @@ contact: |
 src/
   main.ts                  Plugin entry: registers extensions and commands. Wiring only.
   fountain/                Pure Fountain logic. No Obsidian or DOM imports.
-    classify.ts            Text lines → element kind per line.
+    classify.ts            Text lines → element kind (and comment-free text) per line.
+    markdownRegions.ts     Separates Markdown (frontmatter, code, comments, headings).
+    emphasis.ts            Finds `_underline_` spans.
   scripts/                 Pure script-note rules (folder names, `fountain: false`).
   editor/                  CodeMirror integration: turns classifications into decorations.
                            No Obsidian imports; asks a host-supplied predicate whether

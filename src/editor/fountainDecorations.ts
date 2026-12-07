@@ -18,7 +18,9 @@ import type { EditorState, Extension, Text } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
 import { classifyLines } from "../fountain/classify";
-import type { LineKind } from "../fountain/classify";
+import type { ClassifiedLine, LineKind } from "../fountain/classify";
+import { findUnderlineRanges } from "../fountain/emphasis";
+import type { TextRange } from "../fountain/emphasis";
 
 /** Answers whether the note shown in this editor state is a script note. */
 export type ScriptNotePredicate = (state: EditorState) => boolean;
@@ -33,9 +35,25 @@ const scriptNotePredicate = Facet.define<
   combine: (predicates) => predicates[0] ?? (() => false),
 });
 
+/** One line class per screenplay element; `styles.css` defines the look. */
 const LINE_DECORATIONS: Partial<Record<LineKind, Decoration>> = {
   sceneHeading: Decoration.line({ class: "fn-scene-heading" }),
+  character: Decoration.line({ class: "fn-character" }),
+  dialogue: Decoration.line({ class: "fn-dialogue" }),
+  parenthetical: Decoration.line({ class: "fn-parenthetical" }),
+  transition: Decoration.line({ class: "fn-transition" }),
+  centered: Decoration.line({ class: "fn-centered" }),
+  pageBreak: Decoration.line({ class: "fn-page-break" }),
 };
+
+const UNDERLINE_DECORATION = Decoration.mark({ class: "fn-underline" });
+
+/** Kinds with no screenplay prose, so no `_underline_` to find. */
+const KINDS_WITHOUT_EMPHASIS: ReadonlySet<LineKind> = new Set([
+  "markdown",
+  "blank",
+  "pageBreak",
+]);
 
 interface FountainEditorState {
   readonly isScriptNote: boolean;
@@ -89,13 +107,23 @@ function computeState(
 }
 
 function buildDecorations(doc: Text): DecorationSet {
-  const kinds = classifyLines([...doc.iterLines()]);
+  const lines = classifyLines([...doc.iterLines()]);
   const builder = new RangeSetBuilder<Decoration>();
-  kinds.forEach((kind, index) => {
-    const decoration = LINE_DECORATIONS[kind];
-    if (!decoration) return;
+  lines.forEach((line, index) => {
+    // Decorations must be added in document order: the line decoration sits
+    // at the line start, before any marks within the line.
     const { from } = doc.line(index + 1);
-    builder.add(from, from, decoration);
+    const lineDecoration = LINE_DECORATIONS[line.kind];
+    if (lineDecoration) builder.add(from, from, lineDecoration);
+    for (const range of emphasisRanges(line)) {
+      builder.add(from + range.from, from + range.to, UNDERLINE_DECORATION);
+    }
   });
   return builder.finish();
+}
+
+function emphasisRanges(line: ClassifiedLine): readonly TextRange[] {
+  return KINDS_WITHOUT_EMPHASIS.has(line.kind)
+    ? []
+    : findUnderlineRanges(line.text);
 }

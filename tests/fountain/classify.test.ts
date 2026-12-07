@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { classifyLines, isSceneHeadingText } from "../../src/fountain/classify";
+import type { LineKind } from "../../src/fountain/classify";
 
-/** Classifies a multi-line string, for readable fixtures. */
-function classify(text: string): ReturnType<typeof classifyLines> {
-  return classifyLines(text.split("\n"));
+/** Classifies a multi-line string into kinds, for readable fixtures. */
+function classify(text: string): LineKind[] {
+  return classifyLines(text.split("\n")).map((line) => line.kind);
 }
 
 describe("isSceneHeadingText", () => {
@@ -50,20 +51,20 @@ describe("isSceneHeadingText", () => {
 describe("classifyLines: scene heading context", () => {
   it("requires a blank line before and after", () => {
     expect(classify("Action.\n\nINT. KITCHEN\n\nMore action.")).toEqual([
-      "other",
-      "other",
+      "action",
+      "blank",
       "sceneHeading",
-      "other",
-      "other",
+      "blank",
+      "action",
     ]);
   });
 
   it("rejects a heading with text directly above it", () => {
-    expect(classify("Action.\nINT. KITCHEN\n\nMore.")[1]).toBe("other");
+    expect(classify("Action.\nINT. KITCHEN\n\nMore.")[1]).toBe("action");
   });
 
-  it("rejects a heading with text directly below it", () => {
-    expect(classify("\nINT. KITCHEN\nAction.")[1]).toBe("other");
+  it("reads an all-caps heading with text directly below as a character", () => {
+    expect(classify("\nINT. KITCHEN\nAction.")[1]).toBe("character");
   });
 
   it("treats the start and end of the note as blank lines", () => {
@@ -71,7 +72,147 @@ describe("classifyLines: scene heading context", () => {
   });
 
   it("treats whitespace-only lines as blank", () => {
-    expect(classify("  \nINT. KITCHEN\n\t")[1]).toBe("sceneHeading");
+    expect(classify("  \nINT. KITCHEN\n\t")).toEqual([
+      "blank",
+      "sceneHeading",
+      "blank",
+    ]);
+  });
+});
+
+describe("classifyLines: character and dialogue", () => {
+  it("recognizes a character, parenthetical, and dialogue", () => {
+    expect(
+      classify("Action.\n\nMARA\n(quietly)\nWhere is it?\n\nMore action."),
+    ).toEqual([
+      "action",
+      "blank",
+      "character",
+      "parenthetical",
+      "dialogue",
+      "blank",
+      "action",
+    ]);
+  });
+
+  it("continues dialogue across lines and parentheticals", () => {
+    expect(classify("MARA\nWhere is it?\n(beat)\nTell me.")).toEqual([
+      "character",
+      "dialogue",
+      "parenthetical",
+      "dialogue",
+    ]);
+  });
+
+  it.each([
+    ["an extension", "MARA (V.O.)"],
+    ["a lower-case extension", "MARA (cont'd)"],
+    ["digits", "COP #2"],
+    ["accented capitals", "ÉLODIE"],
+    ["a forced lower-case name", "@McCLANE"],
+    ["up to three spaces of indent", "   MARA"],
+  ])("accepts a character with %s", (_reason, line) => {
+    expect(classify(`${line}\nHello.`)[0]).toBe("character");
+  });
+
+  it.each([
+    ["mixed case", "Mara"],
+    ["no letters", "1985"],
+    ["only an extension", "(V.O.)"],
+    ["a lone @", "@"],
+    ["forced action", "!MARA"],
+    ["four spaces of indent", "    MARA"],
+  ])("rejects a character with %s", (_reason, line) => {
+    expect(classify(`${line}\nHello.`)[0]).toBe("action");
+  });
+
+  it("requires a blank line before a character", () => {
+    expect(classify("Action.\nMARA\nHello.")[1]).toBe("action");
+  });
+
+  it("requires a line right after a character", () => {
+    expect(classify("MARA\n\nHello.")[0]).toBe("action");
+  });
+
+  it("ends dialogue at a Markdown line", () => {
+    expect(classify("MARA\nHello.\n%% note %%\nAction.")).toEqual([
+      "character",
+      "dialogue",
+      "markdown",
+      "action",
+    ]);
+  });
+
+  it("reads a parenthetical-looking line outside dialogue as action", () => {
+    expect(classify("(quietly)")).toEqual(["action"]);
+  });
+});
+
+describe("classifyLines: transitions", () => {
+  it.each(["CUT TO:", "SMASH CUT TO:", "  DISSOLVE TO:"])(
+    "accepts %j between blank lines",
+    (line) => {
+      expect(classify(`\n${line}\n`)[1]).toBe("transition");
+    },
+  );
+
+  it("rejects a mixed-case transition", () => {
+    expect(classify("Cut to:")).toEqual(["action"]);
+  });
+
+  it("requires blank lines around a transition", () => {
+    expect(classify("Action.\nCUT TO:")[1]).toBe("action");
+  });
+
+  it.each([">FADE OUT.", "> Fade to black."])(
+    "accepts forced transition %j anywhere",
+    (line) => {
+      expect(classify(`Action.\n${line}\nMore.`)[1]).toBe("transition");
+    },
+  );
+});
+
+describe("classifyLines: centered text and page breaks", () => {
+  it.each([">THE END<", "> THE END <", ">THE END<   "])(
+    "reads %j as centered",
+    (line) => {
+      expect(classify(line)).toEqual(["centered"]);
+    },
+  );
+
+  it("allows consecutive centered lines", () => {
+    expect(classify(">ACT ONE<\n>The Drawer<")).toEqual([
+      "centered",
+      "centered",
+    ]);
+  });
+
+  it.each(["===", "=====", " ===  "])("reads %j as a page break", (line) => {
+    expect(classify(line)).toEqual(["pageBreak"]);
+  });
+
+  it.each(["==", "=== x", "x ==="])(
+    "does not read %j as a page break",
+    (line) => {
+      expect(classify(line)).toEqual(["action"]);
+    },
+  );
+});
+
+describe("classifyLines: forced action", () => {
+  it("keeps a ! line as action even when it looks like another element", () => {
+    expect(classify("!INT. KITCHEN\n\n!CUT TO:\n\n!MARA\nHi.")).toEqual([
+      "action",
+      "blank",
+      "action",
+      "blank",
+      "action",
+      "action",
+    ]);
+  });
+
+  it("reads an embed as action", () => {
+    expect(classify("![[storyboard.png]]")).toEqual(["action"]);
   });
 });
 
@@ -83,16 +224,16 @@ describe("classifyLines: Markdown regions", () => {
       "markdown",
       "markdown",
       "sceneHeading",
-      "other",
+      "blank",
     ]);
   });
 
   it("only recognizes frontmatter on the first line", () => {
     expect(classify("\n---\ntitle: x\n---")).toEqual([
-      "other",
-      "other",
-      "other",
-      "other",
+      "blank",
+      "action",
+      "action",
+      "action",
     ]);
   });
 
@@ -119,7 +260,7 @@ describe("classifyLines: Markdown regions", () => {
       "markdown",
       "markdown",
       "markdown",
-      "other",
+      "blank",
       "sceneHeading",
     ]);
   });
@@ -134,5 +275,53 @@ describe("classifyLines: Markdown regions", () => {
 
   it("treats a code block as a boundary for the next heading", () => {
     expect(classify("```\ncode\n```\nINT. KITCHEN")[3]).toBe("sceneHeading");
+  });
+
+  it("treats # headings as Markdown and as boundaries", () => {
+    expect(classify("# Act One\nINT. KITCHEN\n## Notes")).toEqual([
+      "markdown",
+      "sceneHeading",
+      "markdown",
+    ]);
+  });
+
+  it("does not treat a #tag as a heading", () => {
+    expect(classify("#draft")).toEqual(["action"]);
+  });
+});
+
+describe("classifyLines: %% comments", () => {
+  it("treats a comment-only line as Markdown", () => {
+    expect(classify("%% fix this %%")).toEqual(["markdown"]);
+  });
+
+  it("treats every line of a multi-line comment as Markdown", () => {
+    expect(classify("%%\nINT. KITCHEN\n%%\n\nINT. HALL")).toEqual([
+      "markdown",
+      "markdown",
+      "markdown",
+      "blank",
+      "sceneHeading",
+    ]);
+  });
+
+  it("classifies the text around an inline comment", () => {
+    expect(classify("MARA %%rename?%%\nHello.")).toEqual([
+      "character",
+      "dialogue",
+    ]);
+  });
+
+  it("masks inline comments with spaces, keeping offsets", () => {
+    const [line] = classifyLines(["Hi %%x%% there"]);
+    expect(line?.text).toBe("Hi       there");
+  });
+
+  it("does not open a code fence inside a comment", () => {
+    expect(classify("%%\n```\n%%\n\nINT. HALL")[4]).toBe("sceneHeading");
+  });
+
+  it("does not open a comment inside a code fence", () => {
+    expect(classify("```\n%%\n```\n\nINT. HALL")[4]).toBe("sceneHeading");
   });
 });

@@ -9,25 +9,35 @@ import {
 
 const SCRIPT = "INT. KITCHEN - NIGHT\n\nMara slams the drawer.";
 
-function createState(isScript: () => boolean): EditorState {
+function createState(isScript: () => boolean, doc = SCRIPT): EditorState {
   return EditorState.create({
-    doc: SCRIPT,
+    doc,
     extensions: fountainEditorExtension(isScript),
   });
 }
 
-/** Line-start positions that carry a decoration with the given class. */
-function decoratedLines(state: EditorState, className: string): number[] {
-  const lines: number[] = [];
+/** Every range decorated with the given class, in document order. */
+function decoratedRanges(
+  state: EditorState,
+  className: string,
+): { from: number; to: number }[] {
+  const ranges: { from: number; to: number }[] = [];
   for (const source of state.facet(EditorView.decorations)) {
     const set: DecorationSet =
       typeof source === "function" ? source(null as never) : source;
-    set.between(0, state.doc.length, (from, _to, decoration) => {
+    set.between(0, state.doc.length, (from, to, decoration) => {
       const spec = decoration.spec as { class?: string };
-      if (spec.class === className) lines.push(state.doc.lineAt(from).number);
+      if (spec.class === className) ranges.push({ from, to });
     });
   }
-  return lines;
+  return ranges;
+}
+
+/** Line numbers carrying a line decoration with the given class. */
+function decoratedLines(state: EditorState, className: string): number[] {
+  return decoratedRanges(state, className).map(
+    ({ from }) => state.doc.lineAt(from).number,
+  );
 }
 
 describe("fountainEditorExtension", () => {
@@ -67,5 +77,29 @@ describe("fountainEditorExtension", () => {
     isScript = false;
     const after = before.update({ selection: { anchor: 1 } }).state;
     expect(decoratedLines(after, "fn-scene-heading")).toEqual([1]);
+  });
+
+  it("gives each element its own line class", () => {
+    const state = createState(
+      () => true,
+      "MARA\n(quietly)\nWhere is it?\n\nCUT TO:\n\n>THE END<\n\n===",
+    );
+    expect(decoratedLines(state, "fn-character")).toEqual([1]);
+    expect(decoratedLines(state, "fn-parenthetical")).toEqual([2]);
+    expect(decoratedLines(state, "fn-dialogue")).toEqual([3]);
+    expect(decoratedLines(state, "fn-transition")).toEqual([5]);
+    expect(decoratedLines(state, "fn-centered")).toEqual([7]);
+    expect(decoratedLines(state, "fn-page-break")).toEqual([9]);
+  });
+
+  it("marks _underline_ spans in screenplay text only", () => {
+    const state = createState(
+      () => true,
+      "She _never_ lies.\n%% _not this_ %%\n# _Nor this_",
+    );
+    const marks = decoratedRanges(state, "fn-underline").map(({ from, to }) =>
+      state.doc.sliceString(from, to),
+    );
+    expect(marks).toEqual(["_never_"]);
   });
 });

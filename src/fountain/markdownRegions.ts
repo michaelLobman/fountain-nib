@@ -1,11 +1,16 @@
 /**
- * Finds lines that belong to Markdown constructs Fountain must ignore:
- * frontmatter at the top of the note and fenced code blocks.
+ * Separates a script note's Markdown from its screenplay text. Fountain must
+ * ignore frontmatter, fenced code blocks, `%% %%` comments, and `#` headings
+ * (see docs/DESIGN.md#markdown-adjustments).
  */
 
 const FRONTMATTER_FENCE = /^---\s*$/;
 // CommonMark fences: up to three spaces of indent, then 3+ backticks or tildes.
 const CODE_FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
+// ATX headings: up to three spaces of indent, 1–6 `#`, then a space or the end.
+// `#tag` is a tag, not a heading.
+const ATX_HEADING = /^ {0,3}#{1,6}(?:\s|$)/;
+const COMMENT_DELIMITER = "%%";
 
 interface OpenFence {
   readonly char: string;
@@ -13,29 +18,74 @@ interface OpenFence {
 }
 
 /**
- * Returns, for each line, whether it is Markdown-only (frontmatter or fenced
- * code, including the fence lines themselves).
+ * Returns, for each line, its screenplay text, or null when the whole line is
+ * Markdown (frontmatter, fenced code, a heading, or only a comment).
+ *
+ * Inline comments are replaced by spaces rather than removed, so offsets in
+ * the returned text match offsets in the original line.
  */
-export function findMarkdownOnlyLines(lines: readonly string[]): boolean[] {
-  const markdownOnly = lines.map(() => false);
+export function extractFountainText(
+  lines: readonly string[],
+): (string | null)[] {
+  const result: (string | null)[] = [];
   const frontmatterEnd = findFrontmatterEnd(lines);
-  for (let i = 0; i <= frontmatterEnd; i++) markdownOnly[i] = true;
-
   let openFence: OpenFence | null = null;
-  for (let i = frontmatterEnd + 1; i < lines.length; i++) {
-    const line = lines[i] ?? "";
+  let inComment = false;
+
+  lines.forEach((line, i) => {
+    if (i <= frontmatterEnd) {
+      result.push(null);
+      return;
+    }
     if (openFence) {
-      markdownOnly[i] = true;
+      result.push(null);
       if (closesFence(line, openFence)) openFence = null;
-      continue;
+      return;
     }
-    const opened = parseFenceOpening(line);
-    if (opened) {
-      markdownOnly[i] = true;
-      openFence = opened;
+    if (!inComment) {
+      const opened = parseFenceOpening(line);
+      if (opened) {
+        result.push(null);
+        openFence = opened;
+        return;
+      }
     }
+    const masked = maskComments(line, inComment);
+    inComment = masked.endsInComment;
+    result.push(toFountainText(line, masked.text));
+  });
+  return result;
+}
+
+/** Null for comment-only lines and headings; otherwise the masked text. */
+function toFountainText(original: string, masked: string): string | null {
+  const isCommentOnly = masked.trim() === "" && original.trim() !== "";
+  if (isCommentOnly || ATX_HEADING.test(masked)) return null;
+  return masked;
+}
+
+/**
+ * Replaces `%% … %%` comment spans (delimiters included) with spaces.
+ * `startsInComment` carries an unclosed comment over from earlier lines.
+ */
+function maskComments(
+  line: string,
+  startsInComment: boolean,
+): { text: string; endsInComment: boolean } {
+  let text = "";
+  let inComment = startsInComment;
+  let position = 0;
+  while (position < line.length) {
+    const delimiter = line.indexOf(COMMENT_DELIMITER, position);
+    const segmentEnd = delimiter === -1 ? line.length : delimiter;
+    const segment = line.slice(position, segmentEnd);
+    text += inComment ? " ".repeat(segment.length) : segment;
+    if (delimiter === -1) break;
+    text += " ".repeat(COMMENT_DELIMITER.length);
+    inComment = !inComment;
+    position = delimiter + COMMENT_DELIMITER.length;
   }
-  return markdownOnly;
+  return { text, endsInComment: inComment };
 }
 
 /**
