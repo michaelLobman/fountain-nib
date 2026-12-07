@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import {
+  plainRun,
+  sliceRuns,
+  wrapRanges,
+  wrapRuns,
+} from "../../src/export/styledText";
+import type { StyledRun } from "../../src/export/styledText";
+
+const BOLD = { bold: true, italic: false, underline: false };
+
+function wrap(text: string, width: number): string[] {
+  return wrapRanges(text, width).map(({ from, to }) => text.slice(from, to));
+}
+
+describe("wrapRanges", () => {
+  it("keeps short text on one line", () => {
+    expect(wrap("Mara waits.", 20)).toEqual(["Mara waits."]);
+  });
+
+  it("breaks at the last space that fits", () => {
+    expect(wrap("one two three four", 9)).toEqual(["one two", "three", "four"]);
+  });
+
+  it("allows a line of exactly the width", () => {
+    expect(wrap("abcde fgh", 5)).toEqual(["abcde", "fgh"]);
+  });
+
+  it("splits words longer than the width", () => {
+    expect(wrap("abcdefghij", 4)).toEqual(["abcd", "efgh", "ij"]);
+  });
+
+  it("drops spaces at line edges", () => {
+    expect(wrap("  one   two  ", 4)).toEqual(["one", "two"]);
+  });
+
+  it("returns nothing for empty text", () => {
+    expect(wrap("   ", 10)).toEqual([]);
+  });
+});
+
+describe("wrapRuns and sliceRuns", () => {
+  const runs: StyledRun[] = [plainRun("go "), { text: "now", style: BOLD }];
+
+  it("keeps each run's style across a wrap", () => {
+    expect(wrapRuns(runs, 3)).toEqual([
+      [plainRun("go")],
+      [{ text: "now", style: BOLD }],
+    ]);
+  });
+
+  it("slices across run boundaries", () => {
+    expect(sliceRuns(runs, { from: 1, to: 4 })).toEqual([
+      plainRun("o "),
+      { text: "n", style: BOLD },
+    ]);
+  });
+});

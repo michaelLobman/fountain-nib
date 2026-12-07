@@ -1,0 +1,333 @@
+import { classifyLines } from "../fountain/classify";
+import type { ClassifiedLine, LineKind } from "../fountain/classify";
+import { toStyledRuns } from "./inlineText";
+import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
+import type { Page, PageLine, PlacedText, TextBox } from "./page";
+import { plainRun, plainText, uppercaseRuns } from "./styledText";
+import type { StyledRun } from "./styledText";
+
+type ElementKind = Exclude<LineKind, "markdown" | "blank" | "pageBreak">;
+
+const FULL_WIDTH: TextBox = {
+  column: 0,
+  width: COLUMNS_PER_LINE,
+  align: "left",
+};
+
+const ELEMENT_BOXES: Readonly<Record<ElementKind, TextBox>> = {
+  sceneHeading: FULL_WIDTH,
+  action: FULL_WIDTH,
+  character: { column: 22, width: 38, align: "left" },
+  dialogue: { column: 10, width: 35, align: "left" },
+  parenthetical: { column: 16, width: 25, align: "left" },
+  transition: { column: 0, width: COLUMNS_PER_LINE, align: "right" },
+  centered: { column: 0, width: COLUMNS_PER_LINE, align: "center" },
+};
+
+const MIN_LINES_PER_PART = 2;
+const MORE = "(MORE)";
+const CONTINUED = "(CONT'D)";
+const ENDS_WITH_CONTINUED = /\(CONT'D\)\s*$/i;
+const PAGE_BREAK = "pageBreak";
+const SENTENCE_END = /[.?!…—-][)"'”’]*$/;
+const ACTION_FORCING_MARK = /^(?:!(?!\[)|>)/;
+
+type Row = PlacedText;
+
+interface Block {
+  readonly rows: readonly Row[];
+  readonly minRowsOnPage: number;
+  readonly keepWithNext: boolean;
+  readonly split: (freeRows: number) => SplitBlock | null;
+}
+
+interface SplitBlock {
+  readonly head: readonly Row[];
+  readonly tail: Block;
+}
+
+interface DialogueRow {
+  readonly row: Row;
+  readonly canBreakAfter: boolean;
+}
+
+type LayoutItem = Block | typeof PAGE_BREAK;
+
+export function layoutScript(lines: readonly string[]): Page[] {
+  const items = toLayoutItems(classifyLines(lines));
+  return paginate(items).map((rows, index) => toPage(rows, index + 1));
+}
+
+function toLayoutItems(lines: readonly ClassifiedLine[]): LayoutItem[] {
+  const items: LayoutItem[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const group = takeGroup(lines, index);
+    index += group.length;
+    const item = toLayoutItem(group);
+    if (item) items.push(item);
+  }
+  return items;
+}
+
+function takeGroup(
+  lines: readonly ClassifiedLine[],
+  start: number,
+): readonly ClassifiedLine[] {
+  const first = lines[start];
+  if (!first) return [];
+  const belongs = groupMembership(first.kind);
+  let end = start + 1;
+  while (end < lines.length && belongs(lines[end]?.kind)) end++;
+  return lines.slice(start, end);
+}
+
+function groupMembership(kind: LineKind): (next?: LineKind) => boolean {
+  switch (kind) {
+    case "character":
+      return (next) => next === "dialogue" || next === "parenthetical";
+    case "action":
+    case "centered":
+      return (next) => next === kind;
+    default:
+      return () => false;
+  }
+}
+
+function toLayoutItem(group: readonly ClassifiedLine[]): LayoutItem | null {
+  const [first, ...rest] = group;
+  if (!first) return null;
+  switch (first.kind) {
+    case "markdown":
+    case "blank":
+      return null;
+    case "pageBreak":
+      return PAGE_BREAK;
+    case "sceneHeading":
+      return nonEmpty(sceneHeadingRows(first.text), (rows) =>
+        fixedBlock(rows, true),
+      );
+    case "transition":
+      return nonEmpty(
+        elementRows("transition", stripPrefix(first.text, ">")),
+        fixedBlock,
+      );
+    case "character":
+      return dialogueItem(first, rest);
+    case "centered":
+      return nonEmpty(
+        group.flatMap((line) => centeredRows(line.text)),
+        splittableBlock,
+      );
+    case "action":
+    case "dialogue":
+    case "parenthetical":
+      return nonEmpty(
+        group.flatMap((line) => actionRows(line.text)),
+        splittableBlock,
+      );
+  }
+}
+
+function nonEmpty(
+  rows: readonly Row[],
+  toBlock: (rows: readonly Row[]) => Block,
+): Block | null {
+  return rows.length ? toBlock(rows) : null;
+}
+
+function sceneHeadingRows(text: string): Row[] {
+  const heading = stripPrefix(text.trim(), ".");
+  return fitToBox(
+    uppercaseRuns(toStyledRuns(heading)),
+    ELEMENT_BOXES.sceneHeading,
+  );
+}
+
+function actionRows(text: string): Row[] {
+  return elementRows("action", text.trim().replace(ACTION_FORCING_MARK, ""));
+}
+
+function centeredRows(text: string): Row[] {
+  return elementRows("centered", text.trim().slice(1, -1));
+}
+
+function elementRows(kind: ElementKind, text: string): Row[] {
+  return fitToBox(toStyledRuns(text.trim()), ELEMENT_BOXES[kind]);
+}
+
+function stripPrefix(text: string, prefix: string): string {
+  const trimmed = text.trim();
+  return trimmed.startsWith(prefix) ? trimmed.slice(prefix.length) : trimmed;
+}
+
+function dialogueItem(
+  character: ClassifiedLine,
+  speech: readonly ClassifiedLine[],
+): Block | null {
+  const name = toStyledRuns(stripPrefix(character.text, "@").trim());
+  const body = speech.flatMap(toDialogueRows);
+  if (!body.length) return null;
+  const header = fitToBox(name, ELEMENT_BOXES.character);
+  const continuedHeader = fitToBox(
+    withContinued(name),
+    ELEMENT_BOXES.character,
+  );
+  return dialogueBlock(header, body, continuedHeader);
+}
+
+function toDialogueRows(line: ClassifiedLine): DialogueRow[] {
+  const kind = line.kind === "parenthetical" ? "parenthetical" : "dialogue";
+  return elementRows(kind, line.text).map((row) => ({
+    row,
+    canBreakAfter: kind === "dialogue",
+  }));
+}
+
+function withContinued(name: readonly StyledRun[]): StyledRun[] {
+  if (ENDS_WITH_CONTINUED.test(plainText(name))) return [...name];
+  return [...name, plainRun(` ${CONTINUED}`)];
+}
+
+function dialogueBlock(
+  header: readonly Row[],
+  body: readonly DialogueRow[],
+  continuedHeader: readonly Row[],
+): Block {
+  const rows = [...header, ...body.map((line) => line.row)];
+  const splitPoints = dialogueSplitPoints(body);
+  const firstSplit = splitPoints[0];
+  const more = fitToBox([plainRun(MORE)], ELEMENT_BOXES.character);
+
+  return {
+    rows,
+    keepWithNext: false,
+    minRowsOnPage:
+      firstSplit === undefined
+        ? rows.length
+        : header.length + firstSplit + more.length,
+    split: (freeRows) => {
+      const bodyRowsThatFit = freeRows - header.length - more.length;
+      const splitAt = bestDialogueSplit(
+        body,
+        splitPoints.filter((point) => point <= bodyRowsThatFit),
+      );
+      if (splitAt === undefined) return null;
+      return {
+        head: [...rows.slice(0, header.length + splitAt), ...more],
+        tail: dialogueBlock(
+          continuedHeader,
+          body.slice(splitAt),
+          continuedHeader,
+        ),
+      };
+    },
+  };
+}
+
+function bestDialogueSplit(
+  body: readonly DialogueRow[],
+  candidates: readonly number[],
+): number | undefined {
+  const atSentenceEnd = candidates.filter((point) =>
+    SENTENCE_END.test(plainText(body[point - 1]?.row.runs ?? [])),
+  );
+  return atSentenceEnd.at(-1) ?? candidates.at(-1);
+}
+
+function dialogueSplitPoints(body: readonly DialogueRow[]): number[] {
+  const points: number[] = [];
+  for (
+    let count = MIN_LINES_PER_PART;
+    count <= body.length - MIN_LINES_PER_PART;
+    count++
+  ) {
+    if (body[count - 1]?.canBreakAfter) points.push(count);
+  }
+  return points;
+}
+
+function fixedBlock(rows: readonly Row[], keepWithNext = false): Block {
+  return { rows, keepWithNext, minRowsOnPage: rows.length, split: () => null };
+}
+
+function splittableBlock(rows: readonly Row[]): Block {
+  const canSplit = rows.length >= 2 * MIN_LINES_PER_PART;
+  return {
+    rows,
+    keepWithNext: false,
+    minRowsOnPage: canSplit ? MIN_LINES_PER_PART : rows.length,
+    split: (freeRows) => {
+      const splitAt = Math.min(freeRows, rows.length - MIN_LINES_PER_PART);
+      if (splitAt < MIN_LINES_PER_PART) return null;
+      return {
+        head: rows.slice(0, splitAt),
+        tail: splittableBlock(rows.slice(splitAt)),
+      };
+    },
+  };
+}
+
+function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
+  const pages: (Row | null)[][] = [];
+  let current: (Row | null)[] = [];
+
+  const startNewPage = (): void => {
+    if (current.length) pages.push(current);
+    current = [];
+  };
+  const place = (rows: readonly Row[]): void => {
+    if (current.length) current.push(null);
+    current.push(...rows);
+  };
+
+  items.forEach((item, index) => {
+    if (item === PAGE_BREAK) {
+      startNewPage();
+      return;
+    }
+    let block = item;
+    for (;;) {
+      const freeRows =
+        LINES_PER_PAGE - current.length - (current.length ? 1 : 0);
+      if (rowsNeeded(block, items[index + 1]) <= freeRows) {
+        place(block.rows);
+        return;
+      }
+      const piece = block.split(freeRows);
+      if (piece) {
+        place(piece.head);
+        startNewPage();
+        block = piece.tail;
+      } else if (current.length) {
+        startNewPage();
+      } else {
+        place(block.rows.slice(0, LINES_PER_PAGE));
+        const overflow = block.rows.slice(LINES_PER_PAGE);
+        if (!overflow.length) return;
+        startNewPage();
+        block = fixedBlock(overflow);
+      }
+    }
+  });
+  startNewPage();
+  return pages;
+}
+
+function rowsNeeded(block: Block, next: LayoutItem | undefined): number {
+  if (!block.keepWithNext || next === undefined || next === PAGE_BREAK) {
+    return block.rows.length;
+  }
+  return block.rows.length + 1 + next.minRowsOnPage;
+}
+
+function toPage(rows: readonly (Row | null)[], pageNumber: number): Page {
+  const lines: PageLine[] = [];
+  rows.forEach((row, index) => {
+    if (row) lines.push({ row: index, ...row });
+  });
+  return {
+    numberLabel: pageNumber > 1 ? `${String(pageNumber)}.` : null,
+    lines,
+  };
+}

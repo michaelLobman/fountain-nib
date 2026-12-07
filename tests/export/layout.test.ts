@@ -1,0 +1,238 @@
+import { describe, expect, it } from "vitest";
+import { layoutScript } from "../../src/export/layout";
+import { LINES_PER_PAGE } from "../../src/export/page";
+import type { Page } from "../../src/export/page";
+import { plainText } from "../../src/export/styledText";
+
+function layout(script: string): Page[] {
+  return layoutScript(script.split("\n"));
+}
+
+function pageText(page: Page | undefined): string[] {
+  if (!page) return [];
+  const rows: string[] = new Array<string>(lastRow(page) + 1).fill("");
+  for (const line of page.lines) {
+    rows[line.row] = " ".repeat(line.column) + plainText(line.runs);
+  }
+  return rows;
+}
+
+function lastRow(page: Page): number {
+  return Math.max(-1, ...page.lines.map((line) => line.row));
+}
+
+function actionLines(count: number, label = "Line"): string {
+  return Array.from(
+    { length: count },
+    (_, i) => `${label} ${String(i + 1)}.`,
+  ).join("\n");
+}
+
+describe("layoutScript: elements", () => {
+  it("places each element at its screenplay position", () => {
+    const pages = layout(
+      [
+        "int. kitchen - night",
+        "",
+        "Mara slams the drawer.",
+        "",
+        "MARA",
+        "(quietly)",
+        "Where is it?",
+        "",
+        "CUT TO:",
+        "",
+        ">THE END<",
+      ].join("\n"),
+    );
+    expect(pageText(pages[0])).toEqual([
+      "INT. KITCHEN - NIGHT",
+      "",
+      "Mara slams the drawer.",
+      "",
+      " ".repeat(22) + "MARA",
+      " ".repeat(16) + "(quietly)",
+      " ".repeat(10) + "Where is it?",
+      "",
+      " ".repeat(53) + "CUT TO:",
+      "",
+      " ".repeat(26) + "THE END",
+    ]);
+  });
+
+  it("removes forcing characters", () => {
+    const pages = layout(
+      ".flashback\n\n!SILENCE.\n\n@McCLANE\nYippee.\n\n> FADE OUT.",
+    );
+    expect(pageText(pages[0]).map((row) => row.trim())).toEqual([
+      "FLASHBACK",
+      "",
+      "SILENCE.",
+      "",
+      "McCLANE",
+      "Yippee.",
+      "",
+      "FADE OUT.",
+    ]);
+  });
+
+  it("prints FADE IN flush left without its >", () => {
+    expect(pageText(layout(">FADE IN:")[0])).toEqual(["FADE IN:"]);
+  });
+
+  it("wraps dialogue at 35 columns", () => {
+    const speech = "I told you a hundred times not to open that drawer.";
+    const rows = pageText(layout(`MARA\n${speech}`)[0]);
+    expect(rows.slice(1).map((row) => row.trim())).toEqual([
+      "I told you a hundred times not to",
+      "open that drawer.",
+    ]);
+    expect(rows[1]?.startsWith(" ".repeat(10) + "I")).toBe(true);
+  });
+
+  it("keeps consecutive action lines together and separates blocks with one blank line", () => {
+    expect(pageText(layout("One.\nTwo.\n\n\n\nThree.")[0])).toEqual([
+      "One.",
+      "Two.",
+      "",
+      "Three.",
+    ]);
+  });
+
+  it("leaves out Markdown, comments, and embed-only lines", () => {
+    const pages = layout(
+      [
+        "---",
+        "title: X",
+        "---",
+        "# Act one",
+        "",
+        "Go. %% note %%",
+        "",
+        "![[board.png]]",
+      ].join("\n"),
+    );
+    expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual(["Go."]);
+  });
+
+  it("keeps emphasis styles", () => {
+    const line = layout("She *never* lies.")[0]?.lines[0];
+    expect(line?.runs.map((run) => run.style.italic)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it("returns no pages for an empty script", () => {
+    expect(layout("")).toEqual([]);
+  });
+});
+
+describe("layoutScript: pages", () => {
+  it("numbers pages from page 2", () => {
+    const pages = layout(`One.\n\n===\n\nTwo.\n\n===\n\nThree.`);
+    expect(pages.map((page) => page.numberLabel)).toEqual([null, "2.", "3."]);
+  });
+
+  it("starts a new page at ===", () => {
+    const pages = layout("One.\n\n===\n\nTwo.");
+    expect(pages.map((page) => pageText(page))).toEqual([["One."], ["Two."]]);
+  });
+
+  it("ignores === at the start of a page", () => {
+    expect(layout("===\n\nOne.\n\n===\n\n===\n\nTwo.")).toHaveLength(2);
+  });
+
+  it("fills a page with at most 55 lines", () => {
+    const pages = layout(actionLines(LINES_PER_PAGE + 3));
+    expect(pages.map((page) => page.lines.length)).toEqual([LINES_PER_PAGE, 3]);
+  });
+
+  it("splits long action, leaving at least two lines on each page", () => {
+    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const pages = layout(`${filler}\n\n${actionLines(4)}`);
+    expect(pageText(pages[0]).slice(-2)).toEqual(["Line 1.", "Line 2."]);
+    expect(pageText(pages[1])).toEqual(["Line 3.", "Line 4."]);
+  });
+
+  it("moves short action to the next page rather than split off one line", () => {
+    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const pages = layout(`${filler}\n\n${actionLines(3)}`);
+    expect(pageText(pages[1])).toEqual(["Line 1.", "Line 2.", "Line 3."]);
+  });
+
+  it("does not leave a scene heading alone at the bottom of a page", () => {
+    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const pages = layout(
+      `${filler}\n\nINT. HALL - DAY\n\nShe runs.\nShe stops.`,
+    );
+    expect(pageText(pages[1])).toEqual([
+      "INT. HALL - DAY",
+      "",
+      "She runs.",
+      "She stops.",
+    ]);
+  });
+
+  it("does not leave a character name alone at the bottom of a page", () => {
+    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const pages = layout(`${filler}\n\nMARA\nOne.\nTwo.`);
+    expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
+      "MARA",
+      "One.",
+      "Two.",
+    ]);
+  });
+
+  it("splits long dialogue with (MORE) and (CONT'D)", () => {
+    const filler = actionLines(LINES_PER_PAGE - 5, "Fill");
+    const pages = layout(`${filler}\n\nMARA (V.O.)\n${actionLines(6)}`);
+    expect(
+      pageText(pages[0])
+        .slice(-5)
+        .map((row) => row.trim()),
+    ).toEqual(["", "MARA (V.O.)", "Line 1.", "Line 2.", "(MORE)"]);
+    expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
+      "MARA (V.O.) (CONT'D)",
+      "Line 3.",
+      "Line 4.",
+      "Line 5.",
+      "Line 6.",
+    ]);
+  });
+
+  it("does not end a page on a parenthetical", () => {
+    const filler = actionLines(LINES_PER_PAGE - 6, "Fill");
+    const pages = layout(
+      `${filler}\n\nMARA\nOne.\nTwo.\n(beat)\nThree.\nFour.`,
+    );
+    expect(
+      pageText(pages[0])
+        .slice(-2)
+        .map((row) => row.trim()),
+    ).toEqual(["Two.", "(MORE)"]);
+    expect(pageText(pages[1])[1]?.trim()).toBe("(beat)");
+  });
+
+  it("prefers to split dialogue after a sentence ends", () => {
+    const filler = actionLines(LINES_PER_PAGE - 7, "Fill");
+    const speech = ["One.", "Two.", "three", "four", "five", "six"].join("\n");
+    const pages = layout(`${filler}\n\nMARA\n${speech}`);
+    expect(
+      pageText(pages[0])
+        .slice(-3)
+        .map((row) => row.trim()),
+    ).toEqual(["One.", "Two.", "(MORE)"]);
+    expect(pageText(pages[1])[1]?.trim()).toBe("three");
+  });
+
+  it("splits a speech longer than a page more than once", () => {
+    const pages = layout(`MARA\n${actionLines(120)}`);
+    expect(pages.length).toBe(3);
+    expect(pages.every((page) => page.lines.length <= LINES_PER_PAGE)).toBe(
+      true,
+    );
+    expect(pageText(pages[2])[0]?.trim()).toBe("MARA (CONT'D)");
+  });
+});
