@@ -22,20 +22,37 @@ const LINE_DECORATIONS: Partial<Record<LineKind, Decoration>> = {
 
 const UNDERLINE_DECORATION = Decoration.mark({ class: "fn-underline" });
 
+const SCRIPT_EDITOR_ATTRIBUTES = { class: "fn-script" };
+
+interface ScriptEditorState {
+  readonly isScript: boolean;
+  readonly decorations: DecorationSet;
+}
+
 export function fountainEditorExtension(
   isScriptNote: (state: EditorState) => boolean,
 ): Extension {
-  const decorationsFor = (state: EditorState): DecorationSet =>
-    isScriptNote(state) ? buildDecorations(state.doc) : Decoration.none;
+  const scriptStateFor = (state: EditorState): ScriptEditorState => {
+    const isScript = isScriptNote(state);
+    return {
+      isScript,
+      decorations: isScript ? buildDecorations(state.doc) : Decoration.none,
+    };
+  };
 
-  return StateField.define<DecorationSet>({
-    create: decorationsFor,
-    update: (decorations, transaction) =>
+  return StateField.define<ScriptEditorState>({
+    create: scriptStateFor,
+    update: (value, transaction) =>
       transaction.docChanged ||
       transaction.effects.some((effect) => effect.is(recheckScriptNote))
-        ? decorationsFor(transaction.state)
-        : decorations,
-    provide: (field) => EditorView.decorations.from(field),
+        ? scriptStateFor(transaction.state)
+        : value,
+    provide: (field) => [
+      EditorView.decorations.from(field, (value) => value.decorations),
+      EditorView.editorAttributes.from(field, (value) =>
+        value.isScript ? SCRIPT_EDITOR_ATTRIBUTES : {},
+      ),
+    ],
   });
 }
 

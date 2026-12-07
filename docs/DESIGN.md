@@ -121,7 +121,12 @@ Script notes are still Markdown, so a few things clash. In script notes:
   as `@McCLANE` keeps its mixed case, as Fountain intends).
 - **Colors:** taken from the active theme (`--text-accent`, `--text-muted`,
   and so on), so the plugin works in light and dark mode with any theme. There
-  are no color settings.
+  are no color settings. The one exception: in dark mode, a script note's tab
+  uses Highland Pro's Monokai page colors (background `#232323`, text
+  `#f7f7f7`) and a pink caret (`#f62d73`). The editor of a script note carries
+  the `fn-script` class, which these styles key on.
+- **Font:** script notes are written in Courier Prime (bundled, the same font
+  as the PDF and Highland Pro's screenplay font), at the theme's text size.
 - **Modes:** Live Preview and Source mode. Reading view is plain Markdown.
 
 ## Title page
@@ -237,6 +242,7 @@ src/
     scriptNote.ts          Script-note rules (folder names, `fountain: false`).
   editor/
     fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
+                           Marks a script note's editor with the `fn-script` class.
                            No Obsidian imports; asks a host-supplied predicate whether
                            the note is a script note.
   export/                  PDF export. Everything but pdf.ts and courierPrime.ts is pure.
@@ -253,6 +259,7 @@ src/
     fountainEditor.ts      Registers the editor styling and rechecks open editors on
                            rename, frontmatter change, and file open.
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
+    editorFont.ts          Registers the bundled Courier Prime for script-note editors.
 assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
 tests/                     Unit tests for the pure modules, the editor field, and the
                            PDF writer (Vitest).

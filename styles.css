@@ -12,6 +12,23 @@ body.is-phone .markdown-source-view.mod-cm6 {
   --fn-parenthetical-end: 14%;
 }
 
+/* Script notes use Courier Prime, Highland Pro's screenplay font. */
+.cm-editor.fn-script .cm-content {
+  font-family: "Fountain Nib Courier Prime", var(--font-monospace);
+}
+
+/* Dark mode: script notes use Highland Pro's Monokai page and caret colors. */
+.theme-dark .workspace-leaf-content:has(.cm-editor.fn-script) {
+  --background-primary: #232323;
+  --text-normal: #f7f7f7;
+  --caret-color: #f62d73;
+  background-color: var(--background-primary);
+}
+
+.theme-dark .cm-editor.fn-script .cm-content {
+  caret-color: var(--caret-color);
+}
+
 .markdown-source-view.mod-cm6 .cm-line.fn-title-page {
   color: var(--text-muted);
 }

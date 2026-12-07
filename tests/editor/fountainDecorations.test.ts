@@ -104,4 +104,20 @@ describe("fountainEditorExtension", () => {
     );
     expect(marks).toEqual(["_never_"]);
   });
+
+  it("marks the editor of a script note", () => {
+    expect(editorClasses(createState(() => true))).toContain("fn-script");
+  });
+
+  it("does not mark the editor of other notes", () => {
+    expect(editorClasses(createState(() => false))).not.toContain("fn-script");
+  });
 });
+
+function editorClasses(state: EditorState): string[] {
+  return state
+    .facet(EditorView.editorAttributes)
+    .flatMap((source) =>
+      typeof source === "function" ? [] : [source.class ?? ""],
+    );
+}
