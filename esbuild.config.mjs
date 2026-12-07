@@ -38,6 +38,7 @@ const context = await esbuild.context({
   platform: "browser",
   target: "es2022",
   external,
+  loader: { ".ttf": "binary" },
   outfile: path.join(OUT_DIR, "main.js"),
   sourcemap: watch ? "inline" : false,
   minify: !watch,
