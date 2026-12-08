@@ -2,7 +2,7 @@
   "id": "fountain-nib",
   "name": "Fountain Nib",
   "version": "0.1.0",
-  "minAppVersion": "1.14.4",
+  "minAppVersion": "1.15.1",
   "description": "Fountain screenwriting: script-style highlighting, title pages, and PDF export that stay out of your way.",
   "author": "Mike",
   "isDesktopOnly": false
