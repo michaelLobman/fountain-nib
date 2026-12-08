@@ -1,6 +1,6 @@
 {
   "name": "fountain-nib",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Write screenplays in Fountain syntax with minimal styling and PDF export.",
   "license": "MIT",
