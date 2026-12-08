@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toStyledRuns } from "../../src/export/inlineText";
-import type { StyledRun } from "../../src/export/styledText";
+import { toStyledRuns } from "../../src/fountain/inlineText";
+import type { StyledRun } from "../../src/fountain/inlineText";
 
 function describeRuns(text: string): string[] {
   return toStyledRuns(text).map(describeRun);
@@ -56,5 +56,32 @@ describe("toStyledRuns: links and embeds", () => {
 
   it("expands tabs", () => {
     expect(describeRuns("a\tb")).toEqual(["a    b"]);
+  });
+});
+
+describe("toStyledRuns: Obsidian-only syntax", () => {
+  it.each([
+    ["a highlight", "She ==never== lies.", ["She never lies."]],
+    ["a strikethrough", "She ~~never~~ lies.", ["She never lies."]],
+    ["emphasis inside a highlight", "==*now*==", ["i:now"]],
+    ["inline code", "Type `ls` now.", ["Type ls now."]],
+    ["asterisks inside inline code", "`*x*` and _y_", ["*x* and ", "u:y"]],
+  ])("prints %s without its markers", (_reason, text, expected) => {
+    expect(describeRuns(text)).toEqual(expected);
+  });
+
+  it.each([
+    ["a tag", "She waits. #draft", "She waits."],
+    ["a tag mid-line", "She #todo/fix waits.", "She waits."],
+    ["a footnote reference", "She lies.[^1]", "She lies."],
+    ["an inline footnote", "She lies.^[Or does she?]", "She lies."],
+  ])("leaves out %s", (_reason, text, expected) => {
+    expect(describeRuns(text).join("")).toBe(expected);
+  });
+
+  it("keeps a number sign that isn't a tag", () => {
+    expect(describeRuns("Room #12, then#3.").join("")).toBe(
+      "Room #12, then#3.",
+    );
   });
 });

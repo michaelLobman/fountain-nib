@@ -1,21 +1,6 @@
 import type { TextRange } from "../fountain/emphasis";
-
-export interface TextStyle {
-  readonly bold: boolean;
-  readonly italic: boolean;
-  readonly underline: boolean;
-}
-
-export interface StyledRun {
-  readonly text: string;
-  readonly style: TextStyle;
-}
-
-export const PLAIN: TextStyle = {
-  bold: false,
-  italic: false,
-  underline: false,
-};
+import { PLAIN } from "../fountain/inlineText";
+import type { StyledRun } from "../fountain/inlineText";
 
 export function plainRun(text: string): StyledRun {
   return { text, style: PLAIN };

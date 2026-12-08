@@ -1,9 +1,9 @@
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { COURIER_PRIME } from "../../src/export/courierPrime";
 import { layoutScript } from "../../src/export/layout";
 import { renderPdf } from "../../src/export/pdf";
 import { layoutTitlePage } from "../../src/export/titlePage";
+import { COURIER_PRIME } from "../../src/fonts/courierPrime";
 
 describe("renderPdf", () => {
   it("writes a US Letter page for the title page and each script page", async () => {

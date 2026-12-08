@@ -1,5 +1,5 @@
+import type { StyledRun } from "../fountain/inlineText";
 import { plainText, wrapRuns } from "./styledText";
-import type { StyledRun } from "./styledText";
 
 export const LINES_PER_PAGE = 55;
 export const COLUMNS_PER_LINE = 60;

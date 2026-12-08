@@ -6,11 +6,14 @@ import esbuild from "esbuild";
 const OUT_DIR = path.join("dist", "fountain-nib");
 const STATIC_FILES = ["manifest.json", "styles.css"];
 const PLUGIN_FILES = ["main.js", ...STATIC_FILES];
-const VAULT_PLUGIN_DIRS = (process.env.OBSIDIAN_PLUGIN_DIRS ?? "")
-  .split("\n")
-  .map((dir) => dir.trim())
-  .filter((dir) => dir !== "");
 const watch = process.argv.includes("--watch");
+const skipVaults = process.argv.includes("--skip-vaults");
+const VAULT_PLUGIN_DIRS = skipVaults
+  ? []
+  : (process.env.OBSIDIAN_PLUGIN_DIRS ?? "")
+      .split("\n")
+      .map((dir) => dir.trim())
+      .filter((dir) => dir !== "");
 
 const external = [
   "obsidian",

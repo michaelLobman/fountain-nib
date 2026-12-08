@@ -8,7 +8,11 @@ import {
 } from "../../src/reading/scriptSection";
 
 function linesOf(...kinds: LineKind[]): ClassifiedLine[] {
-  return kinds.map((kind) => ({ kind, text: "" }));
+  return kinds.map((kind) => scriptLine(kind, ""));
+}
+
+function scriptLine(kind: LineKind, text: string): ClassifiedLine {
+  return { kind, text, printText: text };
 }
 
 function classesOf(element: Element | null | undefined): string[] {
@@ -110,7 +114,7 @@ describe("styleScriptSection", () => {
       "<p>She <em>really</em> means it, <em>really</em>.</p>",
     );
     styleScriptSection(element, [
-      { kind: "action", text: "She *really* means it, _really_." },
+      scriptLine("action", "She *really* means it, _really_."),
     ]);
     const emphasis = Array.from(element.querySelectorAll("em"));
     expect(emphasis.map((em) => em.className)).toEqual(["", "fn-underline"]);
@@ -118,8 +122,20 @@ describe("styleScriptSection", () => {
 
   it("matches underlines that contain other emphasis", () => {
     const element = section("<p><em><strong>now</strong></em></p>");
-    styleScriptSection(element, [{ kind: "action", text: "_**now**_" }]);
+    styleScriptSection(element, [scriptLine("action", "_**now**_")]);
     expect(element.querySelector("em")?.className).toBe("fn-underline");
+  });
+
+  it("keeps matching after an emphasis span that wasn't rendered", () => {
+    const element = section("<p>She <em>never</em> lies, <em>really</em>.</p>");
+    styleScriptSection(element, [
+      scriptLine("action", "She *gone* _never_ lies, _really_."),
+    ]);
+    const emphasis = Array.from(element.querySelectorAll("em"));
+    expect(emphasis.map((em) => em.className)).toEqual([
+      "fn-underline",
+      "fn-underline",
+    ]);
   });
 
   it("keeps runs of spaces, without turning line ends into blank lines", () => {

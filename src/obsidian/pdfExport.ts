@@ -1,11 +1,11 @@
 import { MarkdownView, Notice, TFile } from "obsidian";
 import type { App, Plugin } from "obsidian";
-import { COURIER_PRIME } from "../export/courierPrime";
 import { exportPath } from "../export/exportFileName";
 import { layoutScript } from "../export/layout";
 import { renderPdf } from "../export/pdf";
 import { fieldLines, layoutTitlePage, scriptTitle } from "../export/titlePage";
-import { readTitlePage } from "../fountain/titlePage";
+import { COURIER_PRIME } from "../fonts/courierPrime";
+import { mergeTitleFields, readTitlePage } from "../fountain/titlePage";
 import { isScriptFile } from "./scriptFiles";
 
 const COMMAND_NAME = "Export to PDF";
@@ -13,6 +13,17 @@ const MENU_ICON = "file-down";
 
 export function registerPdfExport(plugin: Plugin): void {
   const { app } = plugin;
+  const exporting = new Set<TFile>();
+
+  const startExport = (file: TFile): void => {
+    if (exporting.has(file)) return;
+    exporting.add(file);
+    const progress = new Notice(`Exporting “${file.basename}” to PDF…`, 0);
+    void exportScript(app, file).finally(() => {
+      progress.hide();
+      exporting.delete(file);
+    });
+  };
 
   plugin.addCommand({
     id: "export-pdf",
@@ -20,7 +31,7 @@ export function registerPdfExport(plugin: Plugin): void {
     checkCallback: (checking) => {
       const file = app.workspace.getActiveFile();
       if (!file || !isScriptFile(app, file)) return false;
-      if (!checking) void exportScript(app, file);
+      if (!checking) startExport(file);
       return true;
     },
   });
@@ -32,7 +43,9 @@ export function registerPdfExport(plugin: Plugin): void {
         item
           .setTitle(COMMAND_NAME)
           .setIcon(MENU_ICON)
-          .onClick(() => void exportScript(app, file)),
+          .onClick(() => {
+            startExport(file);
+          }),
       );
     }),
   );
@@ -60,10 +73,10 @@ async function exportScript(app: App, file: TFile): Promise<void> {
 
 async function buildPdf(app: App, file: TFile): Promise<Uint8Array> {
   const lines = (await currentText(app, file)).split(/\r?\n/);
-  const titleFields = {
-    ...app.metadataCache.getFileCache(file)?.frontmatter,
-    ...readTitlePage(lines),
-  };
+  const titleFields = mergeTitleFields(
+    app.metadataCache.getFileCache(file)?.frontmatter,
+    readTitlePage(lines),
+  );
   const pages = [
     layoutTitlePage(titleFields, file.basename),
     ...layoutScript(lines),

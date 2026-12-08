@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyLines } from "../../src/fountain/classify";
-import { readTitlePage } from "../../src/fountain/titlePage";
+import { mergeTitleFields, readTitlePage } from "../../src/fountain/titlePage";
 
 function read(text: string) {
   return readTitlePage(text.split("\n"));
@@ -25,6 +25,12 @@ describe("readTitlePage", () => {
     });
   });
 
+  it("leaves inline comments out of values", () => {
+    expect(read("Title: The %%working%% Drawer\n\nGo.")).toEqual({
+      title: "The Drawer",
+    });
+  });
+
   it("starts after frontmatter and leading blank lines", () => {
     expect(read("---\nfoo: bar\n---\n\nTitle: The Test\n\nGo.")).toEqual({
       title: "The Test",
@@ -37,6 +43,26 @@ describe("readTitlePage", () => {
       expect(read(text)).toEqual({});
     },
   );
+});
+
+describe("mergeTitleFields", () => {
+  it("lets the title page win over frontmatter", () => {
+    expect(
+      mergeTitleFields({ title: "Old", credit: "by" }, { title: "New" }),
+    ).toEqual({ title: "New", credit: "by" });
+  });
+
+  it("reads frontmatter keys in any case, with spaces", () => {
+    expect(
+      mergeTitleFields({ Title: "X", "Draft date": "Monday" }, {}),
+    ).toEqual({ title: "X", draft_date: "Monday" });
+  });
+
+  it("treats author and authors as one field", () => {
+    expect(mergeTitleFields({ author: "Old" }, { authors: "New" })).toEqual({
+      authors: "New",
+    });
+  });
 });
 
 describe("classifyLines: title page", () => {

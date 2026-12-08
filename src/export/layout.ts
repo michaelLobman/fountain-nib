@@ -1,10 +1,10 @@
 import { classifyLines } from "../fountain/classify";
 import type { ClassifiedLine, LineKind } from "../fountain/classify";
-import { toStyledRuns } from "./inlineText";
+import { toStyledRuns } from "../fountain/inlineText";
+import type { StyledRun } from "../fountain/inlineText";
 import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
 import type { Page, PageLine, PlacedText, TextBox } from "./page";
 import { boldRuns, plainRun, plainText, uppercaseRuns } from "./styledText";
-import type { StyledRun } from "./styledText";
 
 type ElementKind = Exclude<
   LineKind,
@@ -112,22 +112,22 @@ function toLayoutItem(group: readonly ClassifiedLine[]): LayoutItem | null {
     case "pageBreak":
       return PAGE_BREAK;
     case "sceneHeading":
-      return nonEmpty(sceneHeadingRows(first.text), sceneHeadingBlock);
+      return nonEmpty(sceneHeadingRows(first.printText), sceneHeadingBlock);
     case "transition":
     case "fadeIn":
-      return nonEmpty(transitionRows(first.kind, first.text), fixedBlock);
+      return nonEmpty(transitionRows(first.kind, first.printText), fixedBlock);
     case "character":
       return dialogueItem(first, rest);
     case "centered":
       return nonEmpty(
-        group.flatMap((line) => centeredRows(line.text)),
+        group.flatMap((line) => centeredRows(line.printText)),
         splittableBlock,
       );
     case "action":
     case "dialogue":
     case "parenthetical":
       return nonEmpty(
-        group.flatMap((line) => actionRows(line.text)),
+        group.flatMap((line) => actionRows(line.printText)),
         splittableBlock,
       );
   }
@@ -174,7 +174,7 @@ function dialogueItem(
   character: ClassifiedLine,
   speech: readonly ClassifiedLine[],
 ): Block | null {
-  const name = toStyledRuns(stripPrefix(character.text, "@").trim());
+  const name = toStyledRuns(stripPrefix(character.printText, "@").trim());
   const body = speech.flatMap(toDialogueRows);
   if (!body.length) return null;
   const header = fitToBox(name, ELEMENT_BOXES.character);
@@ -187,7 +187,7 @@ function dialogueItem(
 
 function toDialogueRows(line: ClassifiedLine): DialogueRow[] {
   const kind = line.kind === "parenthetical" ? "parenthetical" : "dialogue";
-  return elementRows(kind, line.text).map((row) => ({
+  return elementRows(kind, line.printText).map((row) => ({
     row,
     canBreakAfter: kind === "dialogue",
   }));

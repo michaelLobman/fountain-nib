@@ -109,7 +109,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
   The indents are fractions of the editor's line width, scaled from a
   printed page's 6" text area: character names start 2.2" in, dialogue
   starts 1" in and is 3.5" wide, and parentheticals start 1.6" in and are
-  about 2" wide. Indents shrink on narrow (phone) screens so dialogue stays
+  2.5" wide. Indents shrink on narrow (phone) screens so dialogue stays
   readable.
 - **Why names aren't centered:** dialogue sits left of center (1" in from
   the left, 1.5" from the right), so a name centered on the whole line
@@ -152,7 +152,7 @@ predictable; ratios are against the background.
 | Background                           | neutral 6   | `#131313` | n/a      |
 | Text                                 | neutral 90  | `#e2e2e2` | 14.3:1   |
 | Muted text (parentheticals, title)   | neutral 70  | `#ababab` | 8.1:1    |
-| Faint text (page breaks)             | neutral 50  | `#777777` | 4.1:1    |
+| Faint text (page breaks)             | neutral 55  | `#848484` | 5.0:1    |
 | Accent (scene headings, transitions) | sky blue 80 | `#83cfff` | 10.9:1   |
 | Caret                                | orange 70   | `#ff8e33` | 8.1:1    |
 | Selection                            | orange 30   | `#693b19` | n/a      |
@@ -160,6 +160,8 @@ predictable; ratios are against the background.
 - **Why not black:** pure black next to bright text causes halation (text
   seems to glow and smear), and makes it hard to show depth. Tone 6 is
   Material 3's dark surface.
+- **Faint text** is tone 55, not 50, so the `===` of a page break still
+  meets WCAG AA (4.5:1); tone 50 (`#777777`) gave 4.1:1.
 - **Why not white text:** near-white at full strength is glaring over hours;
   tone 90 keeps contrast far above WCAG AAA (7:1).
 - **Two hues, two jobs:** sky blue (HCT hue 238) marks the script; orange
@@ -193,10 +195,15 @@ classifier as the editor, and adds the same `fn-` classes:
   example, with Obsidian's "Strict line breaks" on, which joins lines), the
   block is left unstyled rather than guessed at.
 - **Underline:** Obsidian renders `_text_` as italics. The plugin finds each
-  line's emphasis with the PDF's parser (`export/inlineText.ts`), which
+  line's emphasis with the PDF's parser (`fountain/inlineText.ts`), which
   knows which spans are `_underline_` and which are `*italic*`, and matches
   them in order to the rendered `<em>` elements, so `*really*` and
-  `_really_` on one line are told apart.
+  `_really_` on one line are told apart. A span with no rendered `<em>` is
+  skipped, so one mismatch doesn't stop the underlines after it.
+- **Refreshing:** when a note becomes or stops being a script note (renamed
+  into or out of a script folder, or `fountain: false` added or removed),
+  its reading view is rendered again (`obsidian/scriptViews.ts`), as the
+  editor is rechecked.
 - **Spaces:** HTML collapses runs of spaces, so `INT.  KITCHEN` (two
   spaces) would show one. Script paragraphs keep their spaces
   (`white-space: pre-wrap`), as in the editor and PDF. The newline Obsidian
@@ -217,7 +224,8 @@ the editor and is not printed in the script.
 
 Fields can also come from the note's frontmatter (Obsidian properties), which
 Obsidian can collapse out of view; if both give a field, the Fountain title
-page wins:
+page wins (`author` and `authors` count as one field). Property names work in
+any case and with spaces (`Draft date` is `draft_date`):
 
 ```yaml
 ---
@@ -231,6 +239,9 @@ contact: |
 ```
 
 - If there is no `title`, the note's filename is used.
+- As in Fountain, a script whose first line starts with a title-page key
+  (`Notes: she left early.`) is read as a title page. Start the line with
+  `!` to keep it as action.
 - Each script carries its own author and contact. There are no defaults in
   settings.
 - Empty or missing fields are simply left off the title page.
@@ -276,7 +287,13 @@ contact: |
 - **Markdown content:** `%% %%` comments and `#` headings are left out,
   `[[links]]` print as plain text (their display text if they have an alias),
   Markdown links `[text](url)` print their text, and embeds and images are
-  dropped (a line holding only an embed disappears).
+  dropped (a line holding only an embed disappears). An inline comment
+  leaves no gap: `Mara %%note%% waits.` prints as `Mara waits.`
+- **Obsidian-only syntax:** `==highlights==`, `~~strikethrough~~`, and
+  `` `inline code` `` print their text without the markers (and nothing
+  inside code is treated as emphasis). Tags (`#draft`) and footnotes
+  (`[^1]`, `^[note]`) are left out. Strikethrough prints as plain text
+  because Fountain has no strikethrough; delete text you want cut.
 - **Unsaved text:** if the note is open in an editor, the export uses the
   editor's current text, so a change typed a moment ago is included even
   before Obsidian saves it.
@@ -284,6 +301,8 @@ contact: |
   command palette (you can bind a hotkey), and the same item in a script note's
   right-click / "…" menu. It is not shown for non-script notes. There is no
   ribbon icon.
+- **Progress:** a notice shows while the PDF is being built. Starting the
+  same note's export again before it finishes does nothing.
 - **Errors:** if export fails, a notice names the note and the reason; the
   details go to the developer console.
 - **Output:** saved next to the note as `<note name> <YYYY-MM-DD>.pdf`, in
@@ -315,6 +334,8 @@ src/
     emphasis.ts            Finds `_underline_` spans.
     titlePage.ts           Finds and reads a Fountain `Key: value` title page.
     scriptNote.ts          Script-note rules (folder names, `fountain: false`).
+    inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds,
+                           Obsidian-only syntax). Shared by the PDF and reading view.
     lineClasses.ts         Element kind → `fn-` CSS classes, shared by editor and reading view.
   editor/
     fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
@@ -324,23 +345,25 @@ src/
   reading/
     scriptSection.ts       Adds `fn-` classes to a rendered reading-view block, splitting
                            mixed blocks into lines. DOM only, no Obsidian imports.
-  export/                  PDF export. Everything but pdf.ts and courierPrime.ts is pure.
-    inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds).
+  export/                  PDF export. Everything but pdf.ts is pure.
     styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
     page.ts                Page model (rows × columns of styled text) and text boxes.
     layout.ts              Classified script lines → numbered, paginated pages.
     titlePage.ts           Title page fields → title page.
     exportFileName.ts      `<note> <date>.pdf`, numbered so nothing is overwritten.
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
-    courierPrime.ts        The bundled Courier Prime font files.
+  fonts/
+    courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
   obsidian/
     scriptFiles.ts         `isScriptFile`: the script-note rules applied to a vault file.
     fountainEditor.ts      Registers the editor styling and rechecks open editors on
                            rename, frontmatter change, and file open.
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
-    editorFont.ts          Registers the bundled Courier Prime for script-note editors.
+    editorFont.ts          Registers the bundled Courier Prime for script-note editors,
+                           in the main window and every pop-out window.
     scriptViews.ts         Marks script-note tabs with `fn-script-view` (dark palette,
-                           reading-view font).
+                           reading-view font), and re-renders reading view when a
+                           note's script status changes.
     readingView.ts         Reading-view post-processor: classifies the note and styles
                            each rendered block.
 assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
@@ -398,6 +421,9 @@ columns to points and draws.
 - GitHub Actions runs format check, lint, typecheck, tests, and build on every
   push and pull request.
 - Node version pinned in `.nvmrc`.
+- `npm run build` and `npm run dev` copy the plugin into the vaults listed in
+  `.env`. `npm run check` builds without copying (`--skip-vaults`), so
+  checking unfinished work doesn't send it to your phone.
 
 ## Build order
 

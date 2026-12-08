@@ -5,7 +5,7 @@ import {
   wrapRanges,
   wrapRuns,
 } from "../../src/export/styledText";
-import type { StyledRun } from "../../src/export/styledText";
+import type { StyledRun } from "../../src/fountain/inlineText";
 
 const BOLD = { bold: true, italic: false, underline: false };
 

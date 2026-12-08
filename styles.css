@@ -4,7 +4,7 @@
   --fn-dialogue-start: 17%;
   --fn-dialogue-end: 25%;
   --fn-parenthetical-start: 27%;
-  --fn-parenthetical-end: 33%;
+  --fn-parenthetical-end: 32%;
 }
 
 body.is-phone :is(.markdown-source-view.mod-cm6, .markdown-preview-view) {
@@ -24,7 +24,7 @@ body.is-phone :is(.markdown-source-view.mod-cm6, .markdown-preview-view) {
   --background-primary: #131313;
   --text-normal: #e2e2e2;
   --text-muted: #ababab;
-  --text-faint: #777777;
+  --text-faint: #848484;
   --text-accent: #83cfff;
   --text-selection: #693b19;
   --caret-color: #ff8e33;

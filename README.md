@@ -7,7 +7,8 @@ always-visible export buttons.
 What it does and why: [docs/DESIGN.md](docs/DESIGN.md).
 
 > **Status: early development (build step 4 of 5).** Script notes get full
-> screenplay styling in the editor and export to PDF with a title page.
+> screenplay styling in the editor and in reading view, and export to PDF
+> with a title page.
 > Synonyms are step 5.
 
 ## Writing a script
@@ -91,6 +92,7 @@ Requires Node 24 (pinned in `.nvmrc`; run `nvm use`).
 npm install
 npm run dev     # rebuild dist/fountain-nib/ on every change
 npm run check   # format check, lint, typecheck, tests, production build
+                # (does not copy into your vaults)
 ```
 
 Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,

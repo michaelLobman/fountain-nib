@@ -145,6 +145,18 @@ describe("layoutScript: elements", () => {
     expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual(["Go."]);
   });
 
+  it("closes the gap an inline comment leaves", () => {
+    const pages = layout(
+      "Mara %%check this later%% waits.\n\nMARA\nWhere %%todo%% is it?",
+    );
+    expect(pageText(pages[0])).toEqual([
+      "Mara waits.",
+      "",
+      " ".repeat(22) + "MARA",
+      " ".repeat(10) + "Where is it?",
+    ]);
+  });
+
   it.each(["CUT TO:", "FADE IN:"])("prints %j in bold", (text) => {
     const line = layout(text)[0]?.lines[0];
     expect(line?.runs.every((run) => run.style.bold)).toBe(true);

@@ -1,5 +1,5 @@
+import { toStyledRuns } from "../fountain/inlineText";
 import type { Frontmatter } from "../fountain/scriptNote";
-import { toStyledRuns } from "./inlineText";
 import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
 import type { Page, PageLine, PlacedText, TextBox } from "./page";
 

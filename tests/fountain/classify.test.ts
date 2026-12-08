@@ -376,6 +376,16 @@ describe("classifyLines: %% comments", () => {
     expect(line?.text).toBe("Hi       there");
   });
 
+  it.each([
+    ["mid-line", ["Hi %%x%% there"], "Hi there"],
+    ["with no spaces around it", ["Hi%%x%%there"], "Hithere"],
+    ["at the start", ["%%x%% Hi."], "Hi."],
+    ["at the end", ["Hi. %%x%%"], "Hi. "],
+    ["closing a multi-line comment", ["%%", "x %% Hi."], "Hi."],
+  ])("removes a comment %s from the print text", (_where, lines, expected) => {
+    expect(classifyLines(lines).at(-1)?.printText).toBe(expected);
+  });
+
   it("does not open a code fence inside a comment", () => {
     expect(classify("%%\n```\n%%\n\nINT. HALL")[4]).toBe("sceneHeading");
   });

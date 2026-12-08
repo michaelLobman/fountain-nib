@@ -1,19 +1,42 @@
-import { findUnderlineRanges } from "../fountain/emphasis";
-import type { StyledRun, TextStyle } from "./styledText";
+import { findUnderlineRanges } from "./emphasis";
+
+export interface TextStyle {
+  readonly bold: boolean;
+  readonly italic: boolean;
+  readonly underline: boolean;
+}
+
+export interface StyledRun {
+  readonly text: string;
+  readonly style: TextStyle;
+}
+
+export const PLAIN: TextStyle = {
+  bold: false,
+  italic: false,
+  underline: false,
+};
 
 const EMBED = /\s*!\[\[[^\]]*\]\]/g;
 const IMAGE = /\s*!\[[^\]]*\]\([^)]*\)/g;
 const WIKI_LINK = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
 const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
+const FOOTNOTE = /\[\^[^\]]+\]|\^\[[^\]]*\]/g;
+const TAG = /(^|\s)#([\p{L}\p{N}_/-]+)/gu;
+const DIGITS_ONLY = /^\d+$/;
+const INLINE_CODE = /(`+)(.+?)(?<!`)\1(?!`)/g;
 const ESCAPE = /\\[!-/:-@[-`{-~]/g;
 const TAB = /\t/g;
 const MASK = "\0";
+const CODE_MASK = "\u0001";
 
-const ASTERISK_SPANS: readonly {
+interface DelimitedSpan {
   readonly pattern: RegExp;
   readonly markerLength: number;
   readonly style: Partial<TextStyle>;
-}[] = [
+}
+
+const DELIMITED_SPANS: readonly DelimitedSpan[] = [
   {
     pattern: /\*\*\*(?=[^\s*])(.+?)(?<=[^\s*])\*\*\*/g,
     markerLength: 3,
@@ -29,6 +52,16 @@ const ASTERISK_SPANS: readonly {
     markerLength: 1,
     style: { italic: true },
   },
+  {
+    pattern: /==(?=[^\s=])(.+?)(?<=[^\s=])==/g,
+    markerLength: 2,
+    style: {},
+  },
+  {
+    pattern: /~~(?=[^\s~])(.+?)(?<=[^\s~])~~/g,
+    markerLength: 2,
+    style: {},
+  },
 ];
 
 interface CharacterStyles {
@@ -39,20 +72,24 @@ interface CharacterStyles {
 }
 
 export function toStyledRuns(markdown: string): StyledRun[] {
-  const text = replaceLinksAndEmbeds(markdown).replace(TAB, "    ");
+  const text = replaceObsidianSyntax(markdown).replace(TAB, "    ");
   const styles = emptyStyles(text.length);
-  let scan = maskEscapes(text, styles);
-  for (const span of ASTERISK_SPANS) {
-    scan = applyAsteriskSpans(scan, span, styles);
+  let scan = maskEscapes(maskInlineCode(text, styles), styles);
+  for (const span of DELIMITED_SPANS) {
+    scan = applyDelimitedSpan(scan, span, styles);
   }
   applyUnderlines(scan, styles);
   return buildRuns(text, styles);
 }
 
-export function replaceLinksAndEmbeds(text: string): string {
+function replaceObsidianSyntax(text: string): string {
   return text
     .replace(EMBED, "")
     .replace(IMAGE, "")
+    .replace(FOOTNOTE, "")
+    .replace(TAG, (tag, _space, name: string) =>
+      DIGITS_ONLY.test(name) ? tag : "",
+    )
     .replace(WIKI_LINK, (_link, target: string, alias?: string) =>
       (alias ?? target).trim(),
     )
@@ -69,16 +106,31 @@ function emptyStyles(length: number): CharacterStyles {
   };
 }
 
-function maskEscapes(text: string, styles: CharacterStyles): string {
-  return text.replace(ESCAPE, (escape, offset: number) => {
+function maskInlineCode(text: string, styles: CharacterStyles): string {
+  return text.replace(
+    INLINE_CODE,
+    (match, fence: string, code: string, offset: number) => {
+      hide(styles, offset, offset + fence.length);
+      hide(styles, offset + match.length - fence.length, offset + match.length);
+      return (
+        MASK.repeat(fence.length) +
+        CODE_MASK.repeat(code.length) +
+        MASK.repeat(fence.length)
+      );
+    },
+  );
+}
+
+function maskEscapes(scan: string, styles: CharacterStyles): string {
+  return scan.replace(ESCAPE, (escape, offset: number) => {
     styles.hidden[offset] = true;
     return MASK.repeat(escape.length);
   });
 }
 
-function applyAsteriskSpans(
+function applyDelimitedSpan(
   scan: string,
-  span: (typeof ASTERISK_SPANS)[number],
+  span: DelimitedSpan,
   styles: CharacterStyles,
 ): string {
   return scan.replace(span.pattern, (match, inner: string, offset: number) => {

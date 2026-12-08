@@ -1,6 +1,6 @@
 import type { ClassifiedLine, LineKind } from "../fountain/classify";
+import { toStyledRuns } from "../fountain/inlineText";
 import { lineClasses } from "../fountain/lineClasses";
-import { toStyledRuns } from "../export/inlineText";
 
 export interface SectionLines {
   readonly lineStart: number;
@@ -43,7 +43,10 @@ function preserveSpaces(section: HTMLElement): void {
 }
 
 function textNodesIn(element: Element): Text[] {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const walker = element.ownerDocument.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT,
+  );
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
   return nodes;
@@ -77,7 +80,7 @@ function layOutLines(section: HTMLElement, kinds: readonly LineKind[]): void {
   if (renderedLines.length !== kinds.length) return;
   paragraph.replaceChildren(
     ...renderedLines.map((nodes, index) =>
-      lineElement(nodes, kinds[index] ?? firstKind),
+      lineElement(paragraph.ownerDocument, nodes, kinds[index] ?? firstKind),
     ),
   );
 }
@@ -87,10 +90,10 @@ interface EmphasisSpan {
   readonly underline: boolean;
 }
 
-function emphasisSpans({ text }: ClassifiedLine): EmphasisSpan[] {
+function emphasisSpans({ printText }: ClassifiedLine): EmphasisSpan[] {
   const spans: EmphasisSpan[] = [];
   let isInsideSpan = false;
-  for (const { text: runText, style } of toStyledRuns(text)) {
+  for (const { text: runText, style } of toStyledRuns(printText)) {
     if (!style.italic && !style.underline) {
       isInsideSpan = false;
       continue;
@@ -112,10 +115,12 @@ function underlineEmphasis(
 ): void {
   let next = 0;
   for (const emphasis of Array.from(section.querySelectorAll("em"))) {
-    const span = spans[next];
-    if (emphasis.textContent !== span?.text) continue;
-    if (span.underline) emphasis.classList.add("fn-underline");
-    next += 1;
+    const match = spans.findIndex(
+      (span, index) => index >= next && span.text === emphasis.textContent,
+    );
+    if (match === -1) continue;
+    if (spans[match]?.underline) emphasis.classList.add("fn-underline");
+    next = match + 1;
   }
 }
 
@@ -128,8 +133,12 @@ function splitAtLineBreaks(element: Element): Node[][] {
   return lines;
 }
 
-function lineElement(nodes: readonly Node[], kind: LineKind): HTMLElement {
-  const line = document.createElement("span");
+function lineElement(
+  doc: Document,
+  nodes: readonly Node[],
+  kind: LineKind,
+): HTMLElement {
+  const line = doc.createElement("span");
   line.classList.add("fn-line");
   addLineClasses(line, kind);
   line.append(...nodes);

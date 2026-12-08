@@ -1,4 +1,4 @@
-import { extractFountainText } from "./markdownRegions";
+import { extractFountainLines } from "./markdownRegions";
 import { findTitlePage } from "./titlePage";
 
 export type LineKind =
@@ -18,6 +18,7 @@ export type LineKind =
 export interface ClassifiedLine {
   readonly kind: LineKind;
   readonly text: string;
+  readonly printText: string;
 }
 
 interface LineContext {
@@ -42,7 +43,8 @@ const DIALOGUE_KINDS: ReadonlySet<LineKind> = new Set([
 ]);
 
 export function classifyLines(lines: readonly string[]): ClassifiedLine[] {
-  const texts = extractFountainText(lines);
+  const fountainLines = extractFountainLines(lines);
+  const texts = fountainLines.map((line) => line?.text ?? null);
   const titlePage = findTitlePage(texts);
   const isTitlePage = (index: number): boolean =>
     !!titlePage && index >= titlePage.from && index < titlePage.to;
@@ -52,7 +54,11 @@ export function classifyLines(lines: readonly string[]): ClassifiedLine[] {
 
   let inDialogue = false;
   return texts.map((text, i) => {
-    if (isTitlePage(i)) return { kind: "titlePage", text: text ?? "" };
+    const lineTexts = {
+      text: text ?? "",
+      printText: fountainLines[i]?.printText ?? "",
+    };
+    if (isTitlePage(i)) return { kind: "titlePage", ...lineTexts };
     const kind = classifyLine(text, {
       inDialogue,
       followsBoundary: isBoundary(i - 1),
@@ -60,7 +66,7 @@ export function classifyLines(lines: readonly string[]): ClassifiedLine[] {
       precedesElement: isElement(i + 1),
     });
     inDialogue = DIALOGUE_KINDS.has(kind);
-    return { kind, text: text ?? "" };
+    return { kind, ...lineTexts };
   });
 }
 

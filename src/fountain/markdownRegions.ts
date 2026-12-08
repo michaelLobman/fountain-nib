@@ -5,6 +5,13 @@ const SETEXT_UNDERLINE = /^ {0,3}(?:=+|-+)\s*$/;
 const THEMATIC_BREAK = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const BLOCKQUOTE = /^ {0,3}>/;
 const COMMENT_DELIMITER = "%%";
+const LEADING_SPACE = /^\s+/;
+const TRAILING_SPACE = /\s$/;
+
+export interface FountainText {
+  readonly text: string;
+  readonly printText: string;
+}
 
 interface OpenFence {
   readonly char: string;
@@ -14,12 +21,20 @@ interface OpenFence {
 export function extractFountainText(
   lines: readonly string[],
 ): (string | null)[] {
+  return extractFountainLines(lines).map((line) => line?.text ?? null);
+}
+
+export function extractFountainLines(
+  lines: readonly string[],
+): (FountainText | null)[] {
   const texts = maskBlocksAndComments(lines);
   removeSetextHeadingsAndRules(texts);
   return texts;
 }
 
-function maskBlocksAndComments(lines: readonly string[]): (string | null)[] {
+function maskBlocksAndComments(
+  lines: readonly string[],
+): (FountainText | null)[] {
   const frontmatterEnd = findFrontmatterEnd(lines);
   let openFence: OpenFence | null = null;
   let inComment = false;
@@ -36,50 +51,69 @@ function maskBlocksAndComments(lines: readonly string[]): (string | null)[] {
     }
     const masked = maskComments(line, inComment);
     inComment = masked.endsInComment;
-    return toFountainText(line, masked.text);
+    return toFountainText(line, masked);
   });
 }
 
-function removeSetextHeadingsAndRules(texts: (string | null)[]): void {
-  texts.forEach((text, i) => {
-    if (text === null) return;
-    if (SETEXT_UNDERLINE.test(text) && isParagraphText(texts[i - 1])) {
+function removeSetextHeadingsAndRules(texts: (FountainText | null)[]): void {
+  texts.forEach((line, i) => {
+    if (line === null) return;
+    if (SETEXT_UNDERLINE.test(line.text) && isParagraphText(texts[i - 1])) {
       for (let j = i - 1; isParagraphText(texts[j]); j--) texts[j] = null;
       texts[i] = null;
-    } else if (THEMATIC_BREAK.test(text)) {
+    } else if (THEMATIC_BREAK.test(line.text)) {
       texts[i] = null;
     }
   });
 }
 
-function isParagraphText(text: string | null | undefined): boolean {
-  return !!text?.trim() && !BLOCKQUOTE.test(text);
+function isParagraphText(line: FountainText | null | undefined): boolean {
+  return !!line?.text.trim() && !BLOCKQUOTE.test(line.text);
 }
 
-function toFountainText(original: string, masked: string): string | null {
-  const isCommentOnly = masked.trim() === "" && original.trim() !== "";
-  if (isCommentOnly || ATX_HEADING.test(masked)) return null;
+function toFountainText(
+  original: string,
+  masked: FountainText,
+): FountainText | null {
+  const isCommentOnly = masked.text.trim() === "" && original.trim() !== "";
+  if (isCommentOnly || ATX_HEADING.test(masked.text)) return null;
   return masked;
 }
 
 function maskComments(
   line: string,
   startsInComment: boolean,
-): { text: string; endsInComment: boolean } {
+): FountainText & { readonly endsInComment: boolean } {
   let text = "";
+  let printText = "";
   let inComment = startsInComment;
+  let followsComment = startsInComment;
   let position = 0;
   while (position < line.length) {
     const delimiter = line.indexOf(COMMENT_DELIMITER, position);
     const segmentEnd = delimiter === -1 ? line.length : delimiter;
     const segment = line.slice(position, segmentEnd);
-    text += inComment ? " ".repeat(segment.length) : segment;
+    if (inComment) {
+      text += " ".repeat(segment.length);
+    } else {
+      text += segment;
+      printText += followsComment
+        ? joinAfterComment(printText, segment)
+        : segment;
+    }
     if (delimiter === -1) break;
     text += " ".repeat(COMMENT_DELIMITER.length);
+    followsComment = inComment;
     inComment = !inComment;
     position = delimiter + COMMENT_DELIMITER.length;
   }
-  return { text, endsInComment: inComment };
+  return { text, printText, endsInComment: inComment };
+}
+
+function joinAfterComment(before: string, segment: string): string {
+  return TRAILING_SPACE.test(before) || before === ""
+    ? segment.replace(LEADING_SPACE, "")
+    : segment;
 }
 
 function findFrontmatterEnd(lines: readonly string[]): number {

@@ -3,15 +3,9 @@ import { PDFDocument, rgb } from "pdf-lib";
 import type { PDFFont, PDFPage } from "pdf-lib";
 import { COLUMNS_PER_LINE } from "./page";
 import type { Page, PageLine } from "./page";
-import { PLAIN } from "./styledText";
-import type { StyledRun, TextStyle } from "./styledText";
-
-export interface FontFiles {
-  readonly regular: Uint8Array;
-  readonly bold: Uint8Array;
-  readonly italic: Uint8Array;
-  readonly boldItalic: Uint8Array;
-}
+import type { FontFiles } from "../fonts/courierPrime";
+import { PLAIN } from "../fountain/inlineText";
+import type { StyledRun, TextStyle } from "../fountain/inlineText";
 
 export interface DocumentInfo {
   readonly title: string;
