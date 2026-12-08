@@ -20,7 +20,7 @@ same commit as the code.
 **Non-goals**
 
 - A separate screenwriting environment (navigator, sidebar, index cards, statistics).
-- Round-tripping with Highland, Final Draft, or other apps. Scripts leave
+- Round-tripping with other Fountain apps or Final Draft. Scripts leave
   Obsidian only as PDFs.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
 - A synonym lookup. One was built and removed to keep the plugin lean; its
@@ -58,7 +58,7 @@ The frontmatter is in Obsidian's metadata cache, so every feature can ask
 
 _Why `.md` and not `.fountain`:_ everything leaves Obsidian as a PDF, so
 nothing needs to stay in pure Fountain format, and `.md` keeps Obsidian's
-links, tags, search, and properties working. To bring in a Highland script,
+links, tags, search, and properties working. To bring in a script from other Fountain apps,
 export it as `.fountain`, rename it to `.md`, and add `fountain: true`.
 Change its Fountain notes (`[[ ]]`) to `%% %%` comments first: in Obsidian
 `[[ ]]` is a link, and the PDF prints its text.
@@ -133,8 +133,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   parentheticals are indented further, and transitions are right-aligned.
   The text column is as wide as a printed page's 6" text area, 60 Courier
   characters, whatever the font size or the "Readable line length" setting,
-  so lines wrap where the PDF wraps them (Highland's Narrow column does the
-  same). Courier Prime's characters are 0.6em wide, so the column is 36em,
+  so lines wrap where the PDF wraps them (other Fountain apps' narrow
+  columns do the same). Courier Prime's characters are 0.6em wide, so the column is 36em,
   which also holds whatever the font size. Character names start 22
   characters in (2.2"), dialogue starts 10 in and is 35 wide (1" and 3.5"),
   and parentheticals start 16 in and are 25 wide (1.6" and 2.5"). The
@@ -153,9 +153,9 @@ Script notes are still Markdown, so a few things clash. In script notes:
   shrinks in proportion, so very narrow lines keep room for text.
   _Why:_ three layouts were compared side by side at phone widths on
   2026-12-08. The page's proportions, scaled down, leave dialogue about 20
-  characters a line, and even short parentheticals wrap. Highland Pro's phone
-  editor (dialogue at 8 running to the margin, names at 12) was the first
-  compact layout. Even steps fit the most words per line and are the
+  characters a line, and even short parentheticals wrap. A phone layout used
+  by other Fountain apps (dialogue at 8 running to the margin, names at 12)
+  was the first compact layout. Even steps fit the most words per line and are the
   simplest rule; the 2-character right bound keeps dialogue from reading as
   action.
 - **Phone margins:** script notes get 16px side margins instead of
@@ -168,7 +168,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
   left in the file, and turning the plugin off shows plain text.
 - **Capitals:** scene headings and transitions are _shown_ in capitals as soon as the line
   becomes one (for example, on typing the period in `int.`), but the text
-  you typed is kept. This follows plain-text editors (Highland, Beat), which
+  you typed is kept. This follows other Fountain apps, which
   never rewrite your source to change how it looks; rewriting text as you
   type would also fight with undo and paste. The PDF prints them in
   capitals too. Other elements are shown as typed (a forced character such
@@ -177,7 +177,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
   so a CSS snippet can change any of them (see [Colors](#colors)). There
   are no color settings in the plugin.
 - **Font:** script notes are written in Courier Prime (bundled, the same font
-  as the PDF and Highland Pro's screenplay font), at the theme's text size.
+  as the PDF and a common screenplay font in other Fountain apps), at the theme's text size.
 - **Marking script notes:** a script note's editor carries the `fn-script`
   class (its font keys on this, so it works in any editor, including
   embedded ones), and its tab carries `fn-script-view` (the colors and the

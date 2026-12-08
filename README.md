@@ -37,8 +37,7 @@ plugin) and insert that into each new script.
 Use `%% comments %%` for notes to yourself; they never print. Fountain's
 boneyard (`/* … */`) and synopsis lines (`= …`) are also left out of the
 PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF
-prints their text. When you bring in a script from Highland or another
-Fountain app, change its `[[notes]]` to `%% notes %%` first.
+prints their text. When you bring in a script from other Fountain apps, change its `[[notes]]` to `%% notes %%` first.
 
 ## Title page and PDF
 
