@@ -173,8 +173,7 @@ predictable; ratios are against the background.
   selection is transient and a darker one would be hard to see.
 - **Highlights (`==text==`):** the caret's orange hue at the same tone and
   chroma as the selection, so the two warm marks (caret, highlights) match
-  and text contrast on a highlight is the same as on a selection. Obsidian
-  also uses this color for search matches.
+  and text contrast on a highlight is the same as on a selection.
 - Replaces the earlier Highland Pro Monokai colors (`#232323`, `#f7f7f7`, a
   pink caret).
 
