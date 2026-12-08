@@ -21,8 +21,6 @@ same commit as the code.
 **Non-goals**
 
 - A separate screenwriting environment (navigator, sidebar, index cards, statistics).
-- Screenplay layout in reading view. The PDF is the reading view. (Reading
-  view does get the script font and dark palette.)
 - Round-tripping with Highland, Final Draft, or other apps. Scripts leave
   Obsidian only as PDFs.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
@@ -55,12 +53,12 @@ the Markdown adjustments listed below.
 | Element       | Recognized when                                                                                                                                                                                                                                                                                            | Editor styling               |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | Scene heading | Starts with `INT`, `EXT`, `EST`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E`, followed by `.` or a space (any case); or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it. | Bold, accent color           |
-| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`. An optional `(V.O.)`-style extension is allowed.                                                                         | Centered                     |
+| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`. An optional `(V.O.)`-style extension is allowed.                                                                         | Indented 2.2"                |
 | Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                    | Narrow column                |
 | Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                   | Indented, muted              |
 | Transition    | An all-caps line ending in `TO:`, with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                                                                                    | Right-aligned, bold, colored |
 | FADE IN       | Any line starting with `FADE IN` (any case, anywhere, with or without `>`; `FADE INTO` doesn't count). A transition that opens the script, so it sits flush left as in a printed script.                                                                                                                   | Left-aligned, bold, colored  |
-| Centered text | `>text<`                                                                                                                                                                                                                                                                                                   | Centered                     |
+| Centered text | `>text<`                                                                                                                                                                                                                                                                                                   | Indented 2.2"                |
 | Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                               | Subtle rule                  |
 | Emphasis      | `*italic*`, `**bold**`, `***bold italic***` (rendered by Obsidian), and `_underline_` (by the plugin).                                                                                                                                                                                                     | As named                     |
 | Action        | Any other line; forced with a leading `!` (use `!FADE IN` to keep a sentence starting with "Fade in" as action).                                                                                                                                                                                           | Plain                        |
@@ -105,12 +103,18 @@ Script notes are still Markdown, so a few things clash. In script notes:
 
 ## Editor styling
 
-- **Layout:** standard screenplay proportions. Character names are centered,
-  dialogue sits in a narrow column, parentheticals are indented further, and
-  transitions are right-aligned. The indents are fractions of the editor's
-  line width, scaled from a printed page's 6" text area: dialogue starts 1"
-  in and is 3.5" wide, and parentheticals start 1.6" in and are about 2"
-  wide. Indents shrink on narrow (phone) screens so dialogue stays readable.
+- **Layout:** standard screenplay proportions, matching the PDF. Character
+  names start at a fixed indent, dialogue sits in a narrow column,
+  parentheticals are indented further, and transitions are right-aligned.
+  The indents are fractions of the editor's line width, scaled from a
+  printed page's 6" text area: character names start 2.2" in, dialogue
+  starts 1" in and is 3.5" wide, and parentheticals start 1.6" in and are
+  about 2" wide. Indents shrink on narrow (phone) screens so dialogue stays
+  readable.
+- **Why names aren't centered:** dialogue sits left of center (1" in from
+  the left, 1.5" from the right), so a name centered on the whole line
+  lands right of the dialogue under it and right of where the PDF prints
+  it. Names were centered at first, and looked pushed to the right.
 - **Display only:** the note's text is never changed. Everything stays flush
   left in the file, and turning the plugin off shows plain text.
 - **Capitals:** scene headings and transitions are _shown_ in capitals as soon as the line
@@ -130,8 +134,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   class (its font keys on this, so it works in any editor, including
   embedded ones), and its tab carries `fn-script-view` (the dark palette and
   reading-view font key on this, so they cover reading view too).
-- **Modes:** Live Preview and Source mode. Reading view gets the font and
-  dark palette, but not the screenplay layout.
+- **Modes:** Live Preview, Source mode, and reading view (see
+  [Reading view](#reading-view)).
 
 ### Dark mode palette
 
@@ -143,39 +147,58 @@ desaturated, light accent colors. The values are tones from Material 3's
 HCT tonal palettes (tone 0 is black, 100 is white), so their contrast is
 predictable; ratios are against the background.
 
-| Role                                 | Tone          | Value     | Contrast |
-| ------------------------------------ | ------------- | --------- | -------- |
-| Background                           | neutral 6     | `#131313` | n/a      |
-| Text                                 | neutral 90    | `#e2e2e2` | 14.3:1   |
-| Muted text (parentheticals, title)   | neutral 70    | `#ababab` | 8.1:1    |
-| Faint text (page breaks)             | neutral 50    | `#777777` | 4.1:1    |
-| Accent (scene headings, transitions) | sky blue 80   | `#83cfff` | 10.9:1   |
-| Caret                                | orange 70     | `#ff8e33` | 8.1:1    |
-| Selection                            | steel blue 30 | `#2d4960` | n/a      |
-| `==Highlight==` background           | orange 30     | `#693b19` | n/a      |
+| Role                                 | Tone        | Value     | Contrast |
+| ------------------------------------ | ----------- | --------- | -------- |
+| Background                           | neutral 6   | `#131313` | n/a      |
+| Text                                 | neutral 90  | `#e2e2e2` | 14.3:1   |
+| Muted text (parentheticals, title)   | neutral 70  | `#ababab` | 8.1:1    |
+| Faint text (page breaks)             | neutral 50  | `#777777` | 4.1:1    |
+| Accent (scene headings, transitions) | sky blue 80 | `#83cfff` | 10.9:1   |
+| Caret                                | orange 70   | `#ff8e33` | 8.1:1    |
+| Selection                            | orange 30   | `#693b19` | n/a      |
 
 - **Why not black:** pure black next to bright text causes halation (text
   seems to glow and smear), and makes it hard to show depth. Tone 6 is
   Material 3's dark surface.
 - **Why not white text:** near-white at full strength is glaring over hours;
   tone 90 keeps contrast far above WCAG AAA (7:1).
-- **Two hues, two jobs:** sky blue (HCT hue 238) marks the script, orange
-  is the caret. Scene headings and transitions are sky blue at tone 80
-  (Material 3's dark-theme accent tone), a light blue like Highland Pro's
-  scene headings. The caret is tone 70, a little stronger, because a
-  one-pixel line needs more color to find at a glance.
-- **Selection:** a muted steel blue (hue 245, chroma 24) at tone 30,
-  Material 3's dark "container" tone. Blue barely affects perceived
-  brightness, so it reads as clearly colored while staying dark; low chroma
-  keeps it calm when it is on screen for hours; and blue is the universal
-  selection color. Text keeps 7.2:1 on it (WCAG AAA) and scene headings
-  5.5:1. Muted text drops to 4.1:1 while selected, accepted because a
-  selection is transient and a darker one would be hard to see.
-- **Highlights (`==text==`):** the caret's orange hue at the same tone and
-  chroma as the selection, so the two warm marks (caret, highlights) match
-  and text contrast on a highlight is the same as on a selection.
+- **Two hues, two jobs:** sky blue (HCT hue 238) marks the script; orange
+  (hue 53) marks you: the caret and the selection. Scene headings and
+  transitions are sky blue at tone 80 (Material 3's dark-theme accent tone),
+  a light blue like Highland Pro's scene headings. The caret is tone 70, a
+  little stronger, because a one-pixel line needs more color to find at a
+  glance.
+- **Selection:** the caret's orange, muted (chroma 30) at tone 30, Material
+  3's dark "container" tone, so it reads as amber. Text keeps 7.2:1 on it
+  (WCAG AAA) and scene headings 5.5:1. Muted text drops to 4.1:1 while
+  selected, accepted because a selection is transient and a darker one would
+  be hard to see. Blue is the usual selection color and was tried first
+  (`#2d4960`); orange was chosen to match the caret and to keep blue for
+  scene headings alone. `==Highlights==` keep the theme's color.
 - Replaces the earlier Highland Pro Monokai colors (`#232323`, `#f7f7f7`, a
   pink caret).
+
+### Reading view
+
+Reading view gets the same styling as the editor: layout, colors, and font.
+A Markdown post-processor (`obsidian/readingView.ts`) asks Obsidian for each
+rendered block's source lines, classifies the whole note with the same
+classifier as the editor, and adds the same `fn-` classes:
+
+- A block whose lines are all one element (a scene heading, a transition, an
+  action paragraph) gets the class on its paragraph or blockquote.
+- A block mixing elements (a character, parenthetical, and dialogue) is
+  split at its line breaks into one `fn-line` per source line, each with its
+  own class. If the number of rendered lines doesn't match the source (for
+  example, with Obsidian's "Strict line breaks" on, which joins lines), the
+  block is left unstyled rather than guessed at.
+- **Underline:** Obsidian renders `_text_` as italics. The plugin finds each
+  line's emphasis with the PDF's parser (`export/inlineText.ts`), which
+  knows which spans are `_underline_` and which are `*italic*`, and matches
+  them in order to the rendered `<em>` elements, so `*really*` and
+  `_really_` on one line are told apart.
+- Reading view never has less styling than the editor. Like the editor, it
+  shows text as typed: forcing characters (`@`, `>`, `<`) stay visible.
 
 ## Title page
 
@@ -226,8 +249,7 @@ contact: |
   headings use the full 6"; character names start 2.2" in; dialogue starts
   1" in and is 3.5" wide; parentheticals start 1.6" in and are 2.5" wide;
   transitions are right-aligned; centered text is centered. These match the
-  editor's proportions, except that character names sit at the standard
-  indent instead of being centered.
+  editor's proportions.
 - **Spacing:** consecutive lines of one element stay together, and elements
   are separated by exactly one blank line, however many blank lines the note
   has. Scene headings get two blank lines before them (Final Draft's default),
@@ -288,11 +310,15 @@ src/
     emphasis.ts            Finds `_underline_` spans.
     titlePage.ts           Finds and reads a Fountain `Key: value` title page.
     scriptNote.ts          Script-note rules (folder names, `fountain: false`).
+    lineClasses.ts         Element kind → `fn-` CSS classes, shared by editor and reading view.
   editor/
     fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
                            Marks a script note's editor with the `fn-script` class.
                            No Obsidian imports; asks a host-supplied predicate whether
                            the note is a script note.
+  reading/
+    scriptSection.ts       Adds `fn-` classes to a rendered reading-view block, splitting
+                           mixed blocks into lines. DOM only, no Obsidian imports.
   export/                  PDF export. Everything but pdf.ts and courierPrime.ts is pure.
     inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds).
     styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
@@ -310,9 +336,11 @@ src/
     editorFont.ts          Registers the bundled Courier Prime for script-note editors.
     scriptViews.ts         Marks script-note tabs with `fn-script-view` (dark palette,
                            reading-view font).
+    readingView.ts         Reading-view post-processor: classifies the note and styles
+                           each rendered block.
 assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
-tests/                     Unit tests for the pure modules, the editor field, and the
-                           PDF writer (Vitest).
+tests/                     Unit tests for the pure modules, the editor field, the
+                           reading-view styling (in happy-dom), and the PDF writer (Vitest).
 ```
 
 Planned addition: `synonyms/`.

@@ -2,6 +2,7 @@ import { Plugin } from "obsidian";
 import { registerEditorFont } from "./obsidian/editorFont";
 import { registerFountainEditor } from "./obsidian/fountainEditor";
 import { registerPdfExport } from "./obsidian/pdfExport";
+import { registerReadingView } from "./obsidian/readingView";
 import { registerScriptViewClass } from "./obsidian/scriptViews";
 
 export default class FountainNibPlugin extends Plugin {
@@ -9,6 +10,7 @@ export default class FountainNibPlugin extends Plugin {
     registerEditorFont(this);
     registerFountainEditor(this);
     registerScriptViewClass(this);
+    registerReadingView(this);
     registerPdfExport(this);
   }
 }

@@ -1,11 +1,14 @@
-.markdown-source-view.mod-cm6 {
+.markdown-source-view.mod-cm6,
+.markdown-preview-view {
+  --fn-character-start: 37%;
   --fn-dialogue-start: 17%;
   --fn-dialogue-end: 25%;
   --fn-parenthetical-start: 27%;
   --fn-parenthetical-end: 33%;
 }
 
-body.is-phone .markdown-source-view.mod-cm6 {
+body.is-phone :is(.markdown-source-view.mod-cm6, .markdown-preview-view) {
+  --fn-character-start: 20%;
   --fn-dialogue-start: 8%;
   --fn-dialogue-end: 8%;
   --fn-parenthetical-start: 14%;
@@ -23,8 +26,7 @@ body.is-phone .markdown-source-view.mod-cm6 {
   --text-muted: #ababab;
   --text-faint: #777777;
   --text-accent: #83cfff;
-  --text-selection: #2d4960;
-  --text-highlight-bg: #693b19;
+  --text-selection: #693b19;
   --caret-color: #ff8e33;
   background-color: var(--background-primary);
 }
@@ -33,47 +35,56 @@ body.is-phone .markdown-source-view.mod-cm6 {
   caret-color: var(--caret-color);
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-title-page {
+.markdown-source-view.mod-cm6 .cm-line.fn-title-page,
+.markdown-preview-view .fn-title-page {
   color: var(--text-muted);
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-scene-heading {
+.markdown-source-view.mod-cm6 .cm-line.fn-scene-heading,
+.markdown-preview-view .fn-scene-heading {
   font-weight: var(--bold-weight, 700);
   color: var(--text-accent);
   text-transform: uppercase;
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-character {
-  text-align: center;
+.markdown-source-view.mod-cm6 .cm-line.fn-character,
+.markdown-preview-view .fn-character {
+  padding-inline-start: var(--fn-character-start);
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-dialogue {
+.markdown-source-view.mod-cm6 .cm-line.fn-dialogue,
+.markdown-preview-view .fn-dialogue {
   padding-inline-start: var(--fn-dialogue-start);
   padding-inline-end: var(--fn-dialogue-end);
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-parenthetical {
+.markdown-source-view.mod-cm6 .cm-line.fn-parenthetical,
+.markdown-preview-view .fn-parenthetical {
   padding-inline-start: var(--fn-parenthetical-start);
   padding-inline-end: var(--fn-parenthetical-end);
   color: var(--text-muted);
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-transition {
+.markdown-source-view.mod-cm6 .cm-line.fn-transition,
+.markdown-preview-view .fn-transition {
   text-align: end;
   font-weight: var(--bold-weight, 700);
   color: var(--text-accent);
   text-transform: uppercase;
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-transition.fn-fade-in {
+.markdown-source-view.mod-cm6 .cm-line.fn-transition.fn-fade-in,
+.markdown-preview-view .fn-transition.fn-fade-in {
   text-align: start;
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-centered {
+.markdown-source-view.mod-cm6 .cm-line.fn-centered,
+.markdown-preview-view .fn-centered {
   text-align: center;
 }
 
-.markdown-source-view.mod-cm6 .cm-line.fn-page-break {
+.markdown-source-view.mod-cm6 .cm-line.fn-page-break,
+.markdown-preview-view .fn-page-break {
   color: var(--text-faint);
   border-bottom: 1px dashed var(--background-modifier-border);
 }
@@ -96,9 +107,26 @@ body.is-phone .markdown-source-view.mod-cm6 {
   font-style: inherit;
 }
 
+.markdown-preview-view .fn-line {
+  display: block;
+}
+
+.markdown-preview-view blockquote:is(.fn-centered, .fn-transition) {
+  border-inline-start: none;
+  padding-inline-start: 0;
+  margin-inline: 0;
+  background: none;
+  font-style: normal;
+}
+
+.markdown-preview-view blockquote.fn-centered {
+  color: inherit;
+}
+
 .markdown-source-view.mod-cm6 .fn-underline,
 .markdown-source-view.mod-cm6 .fn-underline .cm-em,
-.markdown-source-view.mod-cm6 .cm-em .fn-underline {
+.markdown-source-view.mod-cm6 .cm-em .fn-underline,
+.markdown-preview-view em.fn-underline {
   font-style: normal;
   text-decoration: underline;
 }
