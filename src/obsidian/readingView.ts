@@ -24,9 +24,9 @@ function isScriptPath(
   return isScriptFile(app, app.vault.getFileByPath(sourcePath));
 }
 
-function classifyLastDocument(): (text: string) => ClassifiedLine[] {
+function classifyLastDocument(): (text: string) => readonly ClassifiedLine[] {
   let lastText: string | null = null;
-  let lastLines: ClassifiedLine[] = [];
+  let lastLines: readonly ClassifiedLine[] = [];
   return (text) => {
     if (text !== lastText) {
       lastText = text;

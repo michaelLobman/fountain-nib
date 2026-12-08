@@ -1,5 +1,7 @@
-import { extractFountainLines } from "./markdownRegions";
-import { findTitlePage } from "./titlePage";
+import { scanFountainLines, scanPassage } from "./markdownRegions";
+import type { FountainText, ScanState } from "./markdownRegions";
+import { findFirstBlock, findTitlePage } from "./titlePage";
+import type { LineRange } from "./titlePage";
 
 export type LineKind =
   | "markdown"
@@ -42,10 +44,59 @@ const DIALOGUE_KINDS: ReadonlySet<LineKind> = new Set([
   "parenthetical",
 ]);
 
-export function classifyLines(lines: readonly string[]): ClassifiedLine[] {
-  const fountainLines = extractFountainLines(lines);
+export interface ClassifiedPassage {
+  readonly lines: readonly ClassifiedLine[];
+  /** What is still open (code block, comment) at the end of each line. */
+  readonly states: readonly ScanState[];
+}
+
+export interface ClassifiedScript extends ClassifiedPassage {
+  /**
+   * An edit at or before this line can change the frontmatter or the title
+   * page, so the whole script must be classified again.
+   */
+  readonly headEnd: number;
+}
+
+export function classifyLines(
+  lines: readonly string[],
+): readonly ClassifiedLine[] {
+  return classifyScript(lines).lines;
+}
+
+export function classifyScript(lines: readonly string[]): ClassifiedScript {
+  const scanned = scanFountainLines(lines);
+  const texts = scanned.texts.map((line) => line?.text ?? null);
+  const firstBlock = findFirstBlock(texts);
+  return {
+    lines: classifyTexts(scanned.texts, findTitlePage(texts)),
+    states: scanned.states,
+    headEnd:
+      scanned.unclosedFrontmatter || !firstBlock ? lines.length : firstBlock.to,
+  };
+}
+
+/**
+ * Classifies lines from the body of a script (after its title page), given
+ * what was open at the end of the line before them. The first line must be
+ * blank, so nothing earlier can change how these lines read.
+ */
+export function classifyPassage(
+  lines: readonly string[],
+  start: ScanState,
+): ClassifiedPassage {
+  const scanned = scanPassage(lines, start);
+  return {
+    lines: classifyTexts(scanned.texts, null),
+    states: scanned.states,
+  };
+}
+
+function classifyTexts(
+  fountainLines: readonly (FountainText | null)[],
+  titlePage: LineRange | null,
+): ClassifiedLine[] {
   const texts = fountainLines.map((line) => line?.text ?? null);
-  const titlePage = findTitlePage(texts);
   const isTitlePage = (index: number): boolean =>
     !!titlePage && index >= titlePage.from && index < titlePage.to;
   const isBoundary = (index: number): boolean => !texts[index]?.trim();

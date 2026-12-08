@@ -42,10 +42,17 @@ export function mergeTitleFields(
 export function findTitlePage(
   texts: readonly (string | null)[],
 ): LineRange | null {
-  const from = texts.findIndex((text) => text !== null && text.trim() !== "");
-  const firstLine = texts[from];
-  if (from === -1 || !firstLine || !opensTitlePage(firstLine)) return null;
+  const block = findFirstBlock(texts);
+  const firstLine = block ? texts[block.from] : null;
+  return firstLine && opensTitlePage(firstLine) ? block : null;
+}
 
+/** The script's first run of non-blank lines: where a title page can be. */
+export function findFirstBlock(
+  texts: readonly (string | null)[],
+): LineRange | null {
+  const from = texts.findIndex((text) => text !== null && text.trim() !== "");
+  if (from === -1) return null;
   let to = from + 1;
   while (to < texts.length && texts[to]?.trim()) to++;
   return { from, to };

@@ -28,35 +28,91 @@ interface OpenFence {
   readonly length: number;
 }
 
+/** What is still open at the end of a line: a code block or a comment. */
+export interface ScanState {
+  readonly fence: OpenFence | null;
+  readonly comment: string | null;
+}
+
+export const INITIAL_SCAN_STATE: ScanState = { fence: null, comment: null };
+
+export interface ScannedLines {
+  readonly texts: (FountainText | null)[];
+  /** The state at the end of each line. */
+  readonly states: ScanState[];
+  /** The frontmatter opens but never closes, so any edit can change it. */
+  readonly unclosedFrontmatter: boolean;
+}
+
 export function extractFountainLines(
   lines: readonly string[],
 ): (FountainText | null)[] {
-  const texts = maskBlocksAndComments(lines);
-  removeSetextHeadingsAndRules(texts);
-  return texts;
+  return scanFountainLines(lines).texts;
 }
 
-function maskBlocksAndComments(
-  lines: readonly string[],
-): (FountainText | null)[] {
+/** Scans a whole note, frontmatter included. */
+export function scanFountainLines(lines: readonly string[]): ScannedLines {
   const frontmatterEnd = findFrontmatterEnd(lines);
-  let openFence: OpenFence | null = null;
-  let openComment: string | null = null;
+  return {
+    ...scan(lines, INITIAL_SCAN_STATE, frontmatterEnd),
+    unclosedFrontmatter: frontmatterEnd === -1 && opensFrontmatter(lines),
+  };
+}
 
-  return lines.map((line, i) => {
-    if (i <= frontmatterEnd) return null;
-    if (openFence) {
-      if (closesFence(line, openFence)) openFence = null;
+/** Scans lines from the middle of a note, starting in a known state. */
+export function scanPassage(
+  lines: readonly string[],
+  start: ScanState,
+): Omit<ScannedLines, "unclosedFrontmatter"> {
+  return scan(lines, start, -1);
+}
+
+export function sameScanState(a: ScanState, b: ScanState): boolean {
+  return (
+    a.comment === b.comment &&
+    a.fence?.char === b.fence?.char &&
+    a.fence?.length === b.fence?.length
+  );
+}
+
+function scan(
+  lines: readonly string[],
+  start: ScanState,
+  frontmatterEnd: number,
+): Omit<ScannedLines, "unclosedFrontmatter"> {
+  const states: ScanState[] = [];
+  let state = start;
+  const texts = lines.map((line, i) => {
+    if (i <= frontmatterEnd) {
+      states.push(state);
       return null;
     }
-    if (openComment === null) {
-      openFence = parseFenceOpening(line);
-      if (openFence) return null;
-    }
-    const masked = maskComments(line, openComment);
-    openComment = masked.openComment;
-    return toFountainText(line, masked);
+    const scanned = scanLine(line, state);
+    state = scanned.state;
+    states.push(state);
+    return scanned.text;
   });
+  removeSetextHeadingsAndRules(texts);
+  return { texts, states };
+}
+
+function scanLine(
+  line: string,
+  state: ScanState,
+): { readonly text: FountainText | null; readonly state: ScanState } {
+  if (state.fence) {
+    const fence = closesFence(line, state.fence) ? null : state.fence;
+    return { text: null, state: { fence, comment: null } };
+  }
+  if (state.comment === null) {
+    const fence = parseFenceOpening(line);
+    if (fence) return { text: null, state: { fence, comment: null } };
+  }
+  const masked = maskComments(line, state.comment);
+  return {
+    text: toFountainText(line, masked),
+    state: { fence: null, comment: masked.openComment },
+  };
 }
 
 function removeSetextHeadingsAndRules(texts: (FountainText | null)[]): void {
@@ -145,8 +201,12 @@ function joinAfterComment(before: string, segment: string): string {
     : segment;
 }
 
+function opensFrontmatter(lines: readonly string[]): boolean {
+  return FRONTMATTER_FENCE.test(lines[0] ?? "");
+}
+
 function findFrontmatterEnd(lines: readonly string[]): number {
-  if (!FRONTMATTER_FENCE.test(lines[0] ?? "")) return -1;
+  if (!opensFrontmatter(lines)) return -1;
   return lines.findIndex((line, i) => i > 0 && FRONTMATTER_FENCE.test(line));
 }
 

@@ -5,6 +5,7 @@ import {
   fountainEditorExtension,
   recheckScriptNote,
 } from "../../src/editor/fountainDecorations";
+import { EDIT_FIXTURE, randomEdit, seededRandom } from "../support/randomEdits";
 
 const SCRIPT = "INT. KITCHEN - NIGHT\n\nMara slams the drawer.";
 
@@ -129,5 +130,53 @@ describe("fountainEditorExtension rechecks", () => {
     const [beforeSet] = before.facet(EditorView.decorations);
     const [afterSet] = after.facet(EditorView.decorations);
     expect(afterSet).toBe(beforeSet);
+  });
+});
+
+function allDecorations(state: EditorState): string[] {
+  const found: string[] = [];
+  for (const source of state.facet(EditorView.decorations)) {
+    if (typeof source === "function") continue;
+    source.between(0, state.doc.length, (from, to, decoration) => {
+      const spec = decoration.spec as { class?: string };
+      found.push(`${String(from)}-${String(to)} ${spec.class ?? ""}`);
+    });
+  }
+  return found;
+}
+
+describe("fountainEditorExtension edits", () => {
+  it.each([1, 2, 3, 4, 5])(
+    "matches styling from scratch after random edits (seed %i)",
+    (seed) => {
+      const random = seededRandom(seed);
+      let state = createState(() => true, EDIT_FIXTURE);
+      for (let step = 0; step < 300; step++) {
+        const changes = randomEdit(state.doc.toString(), random);
+        state = state.update({ changes }).state;
+        expect(
+          allDecorations(state),
+          `seed ${String(seed)}, step ${String(step)}`,
+        ).toEqual(
+          allDecorations(createState(() => true, state.doc.toString())),
+        );
+      }
+    },
+  );
+
+  it("matches styling from scratch after several changes at once", () => {
+    const random = seededRandom(6);
+    let state = createState(() => true, EDIT_FIXTURE);
+    for (let step = 0; step < 100; step++) {
+      const text = state.doc.toString();
+      const first = randomEdit(text, random);
+      const second = randomEdit(text, random);
+      const [a, b] = [first, second].sort((x, y) => x.from - y.from);
+      if (!a || !b || a.to > b.from) continue;
+      state = state.update({ changes: [a, b] }).state;
+      expect(allDecorations(state), `step ${String(step)}`).toEqual(
+        allDecorations(createState(() => true, state.doc.toString())),
+      );
+    }
   });
 });
