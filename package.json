@@ -2,7 +2,7 @@
   "name": "fountain-nib",
   "version": "0.1.0",
   "private": true,
-  "description": "Fountain screenwriting in Obsidian: script-style highlighting, title pages, and PDF export that stay out of your way.",
+  "description": "Write screenplays in Fountain syntax with minimal styling and PDF export.",
   "license": "MIT",
   "type": "module",
   "engines": {
