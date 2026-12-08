@@ -30,15 +30,13 @@ notes with this property get script styling and **Export to PDF**.
 ---
 fountain: true
 ---
-INT. KITCHEN - NIGHT
+INT. OFFICE -- NIGHT
 
-Mara slams the drawer.
+Mike muses that someone should have figured out writing software long ago.
 
-MARA
-(quietly)
-Where is it?
-
-CUT TO:
+MIKE
+(to himself)
+I guess I'll just do it.
 ```
 
 To skip typing the property, keep it in a template (the core **Templates**
@@ -61,14 +59,14 @@ Write a Fountain title page at the top of the script, ending with a blank
 line:
 
 ```
-Title: The Drawer
+Title: Fountain Nib
 Credit: Written by
-Author: Mike
+Author: Michael Lobman
 Draft date: 2026-12-07
 Contact:
     you@example.com
 
-INT. KITCHEN - NIGHT
+INT. OFFICE -- NIGHT
 ```
 
 Title, credit, author, and source are centered; notes, copyright, and contact
@@ -80,9 +78,9 @@ leave out are left off the page, and the note's name is used if there is no
 ```yaml
 ---
 fountain: true
-title: The Drawer
+title: Fountain Nib
 credit: Written by
-author: Mike
+author: Michael Lobman
 draft_date: 2026-12-07
 contact: |
   you@example.com
