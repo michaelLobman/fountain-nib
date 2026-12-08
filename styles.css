@@ -28,11 +28,8 @@ body {
   --background-primary: var(--fn-background);
   --text-normal: var(--fn-text-color);
   --text-selection: var(--fn-selection-color);
+  --caret-color: var(--fn-caret-color);
   background-color: var(--fn-background);
-}
-
-.fn-script-view .cm-content {
-  caret-color: var(--fn-caret-color);
 }
 
 .fn-script-view,
