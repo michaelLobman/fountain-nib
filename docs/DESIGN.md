@@ -149,7 +149,7 @@ predictable; ratios are against the background.
 | Text                                 | neutral 90  | `#e2e2e2` | 14.3:1   |
 | Muted text (parentheticals, title)   | neutral 70  | `#ababab` | 8.1:1    |
 | Faint text (page breaks)             | neutral 50  | `#777777` | 4.1:1    |
-| Accent (scene headings, transitions) | green 80    | `#73dc82` | 10.9:1   |
+| Accent (scene headings, transitions) | sky blue 80 | `#83cfff` | 10.9:1   |
 | Caret                                | orange 70   | `#ff8e33` | 8.1:1    |
 | Selection                            | sky blue 35 | `#00587d` | n/a      |
 
@@ -158,16 +158,16 @@ predictable; ratios are against the background.
   Material 3's dark surface.
 - **Why not white text:** near-white at full strength is glaring over hours;
   tone 90 keeps contrast far above WCAG AAA (7:1).
-- **One hue per job:** green marks structure, orange is the caret, blue is
-  the selection, so none can be confused with another or with the text.
-  Accents are tone 80 (Material 3's dark-theme accent tone); the caret is
-  tone 70, a little stronger, because a one-pixel line needs more color to
-  find at a glance.
-- **Selection:** blue, the convention, in a sky blue (HCT hue 238, toward
-  Highland Pro's light-blue scene headings) rather than a royal blue, at
-  tone 35: one step lighter than Material 3's dark "container" tone 30.
-  Text keeps 6.0:1 on it and scene headings 4.6:1; any lighter and selected
-  text would drop below WCAG AA (4.5:1).
+- **Two hues, two jobs:** sky blue (HCT hue 238) marks the script, orange
+  is the caret. Scene headings and transitions are sky blue at tone 80
+  (Material 3's dark-theme accent tone), a light blue like Highland Pro's
+  scene headings. The caret is tone 70, a little stronger, because a
+  one-pixel line needs more color to find at a glance.
+- **Selection:** the same sky blue at tone 35, following Material 3's
+  pairing of a light accent with a dark "container" of the same hue (one
+  step lighter than its usual tone 30). Text keeps 6.0:1 on it and scene
+  headings 4.6:1; any lighter and selected text would drop below WCAG AA
+  (4.5:1).
 - Replaces the earlier Highland Pro Monokai colors (`#232323`, `#f7f7f7`, a
   pink caret).
 
