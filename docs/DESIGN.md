@@ -110,11 +110,29 @@ Script notes are still Markdown, so a few things clash. In script notes:
   characters, whatever the font size or the "Readable line length" setting,
   so lines wrap where the PDF wraps them (Highland's Narrow column does the
   same). Courier Prime's characters are 0.6em wide, so the column is 36em,
-  which also holds whatever the font size. Character names start 22 characters in (2.2"), dialogue starts 10
-  in and is 35 wide (1" and 3.5"), and parentheticals start 16 in and are 25
-  wide (1.6" and 2.5"). The indents are fractions of the column, so they
-  scale down in panes narrower than a page. Indents shrink further on phones
-  so dialogue stays readable.
+  which also holds whatever the font size. Character names start 22
+  characters in (2.2"), dialogue starts 10 in and is 35 wide (1" and 3.5"),
+  and parentheticals start 16 in and are 25 wide (1.6" and 2.5"). The
+  indents are fractions of the column, so they scale down in panes narrower
+  than a page.
+- **Narrow columns** (fewer than 45 characters, such as a phone held
+  upright, a split pane, or iPad Split View) use a compact layout instead of
+  the scaled page. The choice is made by the column's width in characters
+  (a CSS container query on the column, 45 × 0.6em = 27em), not by device,
+  so a phone held sideways gets the page layout. The compact layout follows
+  Highland Pro's phone editor, measured from screenshots of the same scene
+  at the same text size (about 35 characters a line). A narrow line is too
+  short for the page's dialogue column (a scaled page leaves dialogue about
+  20 characters), so dialogue runs to the right margin instead of being
+  indented on both sides. The indents are counts of characters, not
+  fractions of the line, so they mean the same at every width and text
+  size: dialogue starts 8 characters in and character names 12 (Highland:
+  7.9 and 12.1), keeping names clearly right of the dialogue.
+  Parentheticals start 10 in and stop 2 short of the margin (an estimate;
+  not yet measured). On a line shorter than 35 characters each indent
+  shrinks in proportion, so very narrow lines keep room for text.
+- **Phone margins:** script notes get 16px side margins instead of
+  Obsidian's 24px, which gives each line about two more characters.
 - **Why names aren't centered:** dialogue sits left of center (1" in from
   the left, 1.5" from the right), so a name centered on the whole line
   lands right of the dialogue under it and right of where the PDF prints
@@ -542,7 +560,6 @@ Built in this order:
   part-of-speech section, Obsidian's menu gets long; a layout that shows
   more at once (columns per section, or a searchable list) would read
   better.
-- Synonyms that match the word's form ("walked" → "strolled").
 - An offline source (e.g. Moby Thesaurus, ranked by word frequency) as a
   fallback when Datamuse can't be reached.
 - Publishing to the Obsidian community plugin list.

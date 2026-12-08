@@ -1,5 +1,11 @@
+.fn-script-view,
+.markdown-source-view.mod-cm6,
+.markdown-preview-view {
+  --fn-char-width: 0.6em;
+}
+
 .fn-script-view {
-  --fn-page-width: 36em;
+  --fn-page-width: calc(60 * var(--fn-char-width));
   --file-line-width: var(--fn-page-width);
 }
 
@@ -7,6 +13,7 @@
 .fn-script-view .markdown-preview-view .markdown-preview-sizer {
   max-width: var(--fn-page-width);
   margin-inline: auto;
+  container: fn-script-column / inline-size;
 }
 
 .fn-script-view .markdown-source-view.mod-cm6 :is(.cm-content, .cm-line) {
@@ -22,12 +29,30 @@
   --fn-parenthetical-end: calc(100% * 19 / 60);
 }
 
-body.is-phone :is(.markdown-source-view.mod-cm6, .markdown-preview-view) {
-  --fn-character-start: 20%;
-  --fn-dialogue-start: 8%;
-  --fn-dialogue-end: 8%;
-  --fn-parenthetical-start: 14%;
-  --fn-parenthetical-end: 14%;
+@container fn-script-column (width < 27em) {
+  :is(.fn-character, .fn-dialogue, .fn-parenthetical) {
+    --fn-character-start: min(
+      calc(12 * var(--fn-char-width)),
+      calc(100% * 12 / 35)
+    );
+    --fn-dialogue-start: min(
+      calc(8 * var(--fn-char-width)),
+      calc(100% * 8 / 35)
+    );
+    --fn-dialogue-end: 0px;
+    --fn-parenthetical-start: min(
+      calc(10 * var(--fn-char-width)),
+      calc(100% * 10 / 35)
+    );
+    --fn-parenthetical-end: min(
+      calc(2 * var(--fn-char-width)),
+      calc(100% * 2 / 35)
+    );
+  }
+}
+
+body.is-phone .fn-script-view {
+  --file-margins: var(--file-margins-y) var(--size-4-4);
 }
 
 .cm-editor.fn-script .cm-content,
