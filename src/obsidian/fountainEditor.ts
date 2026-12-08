@@ -1,25 +1,26 @@
 import { editorInfoField } from "obsidian";
 import type { Plugin, TFile } from "obsidian";
 import type { EditorState } from "@codemirror/state";
-import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import {
   fountainEditorExtension,
   recheckScriptNote,
 } from "../editor/fountainDecorations";
+import type { OpenEditors } from "./openEditors";
 import { isScriptFile } from "./scriptFiles";
 
-export function registerFountainEditor(plugin: Plugin): void {
+export function registerFountainEditor(
+  plugin: Plugin,
+  openEditors: OpenEditors,
+): void {
   const { app } = plugin;
-  const openEditors = new Set<EditorView>();
 
-  plugin.registerEditorExtension([
+  plugin.registerEditorExtension(
     fountainEditorExtension((state) => isScriptFile(app, fileOf(state))),
-    trackOpenEditors(openEditors),
-  ]);
+  );
 
   const recheck = (shouldRecheck: (view: EditorView) => boolean): void => {
-    for (const view of openEditors) {
+    for (const view of openEditors.views) {
       if (shouldRecheck(view)) {
         view.dispatch({ effects: recheckScriptNote.of(null) });
       }
@@ -40,11 +41,4 @@ export function registerFountainEditor(plugin: Plugin): void {
 
 function fileOf(state: EditorState): TFile | null {
   return state.field(editorInfoField, false)?.file ?? null;
-}
-
-function trackOpenEditors(views: Set<EditorView>): ViewPlugin<object> {
-  return ViewPlugin.define((view) => {
-    views.add(view);
-    return { destroy: () => views.delete(view) };
-  });
 }

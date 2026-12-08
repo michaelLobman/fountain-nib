@@ -109,7 +109,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   The text column is as wide as a printed page's 6" text area, 60 Courier
   characters, whatever the font size or the "Readable line length" setting,
   so lines wrap where the PDF wraps them (Highland's Narrow column does the
-  same). Character names start 22 characters in (2.2"), dialogue starts 10
+  same). Courier Prime's characters are 0.6em wide, so the column is 36em,
+  which also holds whatever the font size. Character names start 22 characters in (2.2"), dialogue starts 10
   in and is 35 wide (1" and 3.5"), and parentheticals start 16 in and are 25
   wide (1.6" and 2.5"). The indents are fractions of the column, so they
   scale down in panes narrower than a page. Indents shrink further on phones
@@ -315,20 +316,38 @@ contact: |
 ## Synonyms
 
 - **Command:** **Show synonyms**, which you bind to a hotkey. It works on the
-  word at or just before the cursor, or on the current selection. A selection
+  word at or just before the cursor (including just after punctuation:
+  `waits.|` looks up "waits"), or on the current selection. A selection
   of up to four words is looked up as a phrase (`look at` → `examine`,
   `regard`); a longer one gets a notice. Like every feature, it is available
   only in script notes.
 - **Popup:** Obsidian's own menu, opened at the cursor, so it matches the
   theme and closes with Esc or a click elsewhere. Arrow keys move through it
-  and Enter replaces the word. It has two labelled sections: **Synonyms**
-  (about 8) and **Related** (about 10). Choosing one is one undoable edit, and
-  capitalization is preserved (`Walked` → `Strolled`, `WALKED` → `STROLLED`).
+  and Enter replaces the word. It has a labelled section per part of speech
+  (**Verbs**, **Nouns**, **Adjectives**, **Adverbs**), up to 20 words each;
+  a section of one word is left out, as it is usually noise. Choosing one is
+  one undoable edit, and capitalization is preserved (`Walked` → `Strolled`,
+  `WALKED` → `STROLLED`).
 - **Data:** the free [Datamuse API](https://www.datamuse.com/api/) ("means
-  like" query, no key). Its results are WordNet's synonyms (tagged `syn`,
-  always first and alphabetical) followed by ranked related words. The
-  Synonyms section takes the first; Related takes the ranked rest, minus forms
-  of the looked-up word itself (`looke`, `lookin`).
+  like" query with part-of-speech tags, no key). Each result goes in the
+  section of its first part-of-speech tag, keeping Datamuse's order
+  (WordNet's synonyms first, then ranked related words). Results with no
+  part of speech are dropped, and so are forms of the looked-up word: a
+  suggestion whose first word is the looked-up word's first word plus `s`,
+  `es`, `d`, `ed`, `ing`, `e`, `in` or `'s`, or the reverse (`looke`,
+  `lookin`, `looking at` for "look"; `look` for "looked"). Other endings are
+  kept, so "door" still offers `doorway`. Sections follow Datamuse's ranking:
+  "angry" opens with adjectives, "door" with nouns.
+- **Third-person verbs:** a word like "looks" or "peers" is usually a verb in
+  an action line, but Datamuse reads it as a plural noun (appearance;
+  colleagues) and gives its part-of-speech tags only as a noun. So a word
+  ending in -s is also looked up as its base ("look") and as a verb ("to
+  look"). The verb sense's synonyms that can be verbs, then the base's
+  verbs, open the menu as **Verbs**, with -s added back (`watches`,
+  `stares`), so they drop into the sentence. The word's own results follow.
+  If there's no verb sense ("doors"), the Verbs section comes last. Verbs
+  that are already inflected (`strolling`, `strolled`, `laughs`, `went`)
+  are dropped, since adding -s to them can't work.
 - **Network:** each lookup sends the looked-up word or phrase, and nothing
   else from the note, to `api.datamuse.com`, only when you run the command.
   The README says so. Requests use Obsidian's `requestUrl` (desktop and
@@ -336,9 +355,13 @@ contact: |
   session, so repeat lookups are instant and send nothing.
 - **States:** the menu opens once results arrive; a slow request shows a brief
   "Looking up…" notice first. No results: "No synonyms for 'xyz'". Offline or
-  failed request: "Couldn't reach Datamuse. Check your connection."
-- **Base forms only** for now. "walked" offers "stroll", not "strolled".
-  Datamuse accepts inflected input, so looking up "walked" works.
+  failed request: "Couldn't reach Datamuse. Check your connection." If the
+  word was edited while the lookup ran, nothing is replaced and a notice
+  asks you to run the command again. The menu opens just below the word, in
+  whichever window (main or pop-out) holds the note.
+- **Other inflections** come from Datamuse as they are: it answers "walked"
+  with past forms and "walking" with -ing forms. Only the -s form needs the
+  extra lookups above.
 
 _Why Datamuse:_ we compared Open English WordNet, Datamuse and the Moby
 Thesaurus on the word "look", against 23 words a screenwriter would want
@@ -346,7 +369,7 @@ Thesaurus on the word "look", against 23 words a screenwriter would want
 sense, so a WordNet-only lookup would offer none of them. Moby offers all 23
 but as 298 unordered entries, and bundling it adds 6–9 MB compressed to
 `main.js`. Datamuse offers 17 of 23, ranked, with nothing to bundle. The cost
-is network use and no meaning groups.
+is network use, and part-of-speech sections instead of meaning groups.
 
 ## Architecture
 
@@ -370,6 +393,16 @@ src/
   reading/
     scriptSection.ts       Adds `fn-` classes to a rendered reading-view block, splitting
                            mixed blocks into lines. DOM only, no Obsidian imports.
+  synonyms/                Pure logic for Show synonyms. No Obsidian or DOM imports.
+    target.ts              Cursor or selection in a line → the word or phrase to look up.
+    matchCase.ts           Gives a replacement the capitalization of the word it replaces.
+    datamuse.ts            Datamuse request URL; validates and reads its response.
+    partOfSpeech.ts        Datamuse tags → part of speech; synonym and verb tags.
+    verbForms.ts           Third-person -s: finding the base, adding it back, and
+                           spotting verbs that are already inflected.
+    sections.ts            Datamuse results → the menu's part-of-speech sections.
+    lookup.ts              Runs the one or three Datamuse queries a word needs, with a
+                           session cache and timeout; the fetch is passed in.
   export/                  PDF export. Everything but pdf.ts is pure.
     styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
     page.ts                Page model (rows × columns of styled text) and text boxes.
@@ -380,6 +413,9 @@ src/
   fonts/
     courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
   obsidian/
+    openEditors.ts         Tracks open CodeMirror editor views, and finds the one behind
+                           an Obsidian `Editor` (to place the synonyms menu at the cursor).
+    synonyms.ts            The Show synonyms command: request, menu, replacement, notices.
     scriptFiles.ts         `isScriptFile`: the script-note rules applied to a vault file.
     fountainEditor.ts      Registers the editor styling and rechecks open editors on
                            rename, frontmatter change, and file open.
@@ -396,8 +432,10 @@ tests/                     Unit tests for the pure modules, the editor field, th
                            reading-view styling (in happy-dom), and the PDF writer (Vitest).
 ```
 
-Planned addition: `synonyms/` (pure: target word, case matching, response →
-sections) and `obsidian/synonyms.ts` (command, request, menu, notices).
+`obsidian/synonyms.ts` finds the editor view through `openEditors.ts`
+because Obsidian's `Editor` has no public way to get the cursor's screen
+position; CodeMirror's `coordsAtPos` gives it, and `editorInfoField` (public)
+links each CodeMirror view to its `Editor`.
 
 **The page model.** Layout works on a monospaced grid: a page is 55 rows of
 60 columns, and every line is placed at a row and column. Courier Prime is
@@ -460,7 +498,8 @@ columns to points and draws.
 4. Title page and PDF export.
 5. Synonyms.
 
-Steps 1–4 are done.
+Steps 1–4 are done. Step 5 is built; the menu's keyboard handling still
+needs checking in the app.
 
 ### Step 4 plan (done)
 
@@ -490,8 +529,8 @@ Built in this order:
 
 1. **Pure logic** (`src/synonyms/`, tested). Find the target (word at or
    before the cursor, or a selection of up to four words); match the
-   replacement's case to the original; turn a Datamuse response into the
-   Synonyms and Related sections, capped and filtered.
+   replacement's case to the original; turn Datamuse responses into
+   part-of-speech sections, capped and filtered.
 2. **Obsidian wiring** (`src/obsidian/synonyms.ts`). The command (script notes
    only), the `requestUrl` call with timeout and session cache, the menu at the
    cursor, and the notices. Check the menu's keyboard handling in the app.
@@ -499,6 +538,10 @@ Built in this order:
 
 ## Later
 
+- A synonyms popup suited to long lists. With up to 20 words per
+  part-of-speech section, Obsidian's menu gets long; a layout that shows
+  more at once (columns per section, or a searchable list) would read
+  better.
 - Synonyms that match the word's form ("walked" → "strolled").
 - An offline source (e.g. Moby Thesaurus, ranked by word frequency) as a
   fallback when Datamuse can't be reached.
