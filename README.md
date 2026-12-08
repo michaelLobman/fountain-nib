@@ -1,14 +1,24 @@
 # Fountain Nib
 
-Fountain screenwriting inside Obsidian. Script notes get a screenplay look while
-you write, and the PDF is the finished script. There are no panels, toolbars, or
-always-visible export buttons.
+Write screenplays in Obsidian using [Fountain](https://fountain.io/syntax).
+Script notes look like a screenplay while you write, in the editor and in
+reading view, and export to a PDF with a title page. There are no panels or
+toolbars to manage.
 
-What it does and why: [docs/DESIGN.md](docs/DESIGN.md).
+Works on desktop and mobile. The plugin makes no network requests.
 
-> **Status: early development.** Script notes get full screenplay styling in
-> the editor and in reading view, and export to PDF with a title page. The
-> plugin makes no network requests.
+What it does and why: [docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md).
+
+## Install
+
+From Obsidian: open **Settings → Community plugins → Browse**, search for
+**Fountain Nib**, then install and enable it.
+
+Manually: download `main.js`, `manifest.json`, and `styles.css` from the
+[latest release](https://github.com/michaelLobman/fountain-nib/releases/latest)
+into your vault's `.obsidian/plugins/fountain-nib/` folder. Then open
+**Settings → Community plugins**, reload the list, and turn on
+**Fountain Nib**.
 
 ## Writing a script
 
@@ -37,7 +47,13 @@ plugin) and insert that into each new script.
 Use `%% comments %%` for notes to yourself; they never print. Fountain's
 boneyard (`/* … */`) and synopsis lines (`= …`) are also left out of the
 PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF
-prints their text. When you bring in a script from other Fountain apps, change its `[[notes]]` to `%% notes %%` first.
+prints their text. When you bring in a script from other Fountain apps, change
+its `[[notes]]` to `%% notes %%` first.
+
+Not supported: dual dialogue (`^`), lyrics (`~`), and sections (`#`, which
+stay Markdown headings and are left out of the PDF). The full list of
+supported elements is in
+[docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md#fountain-support).
 
 ## Title page and PDF
 
@@ -123,24 +139,6 @@ selection. Save this as a snippet to use it:
 }
 ```
 
-## Install (manual)
-
-1. Build the plugin (see [Development](#development)). The result is
-   `dist/fountain-nib/`, which holds `main.js`, `manifest.json`, and
-   `styles.css`.
-2. Copy that folder into your vault at `.obsidian/plugins/fountain-nib/`.
-3. In Obsidian, open **Settings → Community plugins**, reload the list, and
-   turn on **Fountain Nib**.
-
-To update, rebuild, copy the folder again, and toggle the plugin off and on.
-
-To have every build copy the plugin into your vaults, copy `.env.example` to
-`.env` and list each vault's `.obsidian/plugins/fountain-nib` folder in
-`OBSIDIAN_PLUGIN_DIRS`, one per line. Each must be a real folder, not a
-symbolic link: iCloud does not sync links, so a linked plugin never reaches
-your phone. With a synced vault, the phone picks up the new build after it
-syncs and Obsidian is restarted.
-
 ## Development
 
 Requires Node 24 (pinned in `.nvmrc`; run `nvm use`).
@@ -155,15 +153,28 @@ npm run check   # format check, lint, typecheck, tests, production build
 Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
 `test:watch`. CI runs `npm run check` on every push and pull request.
 
+### Installing a build
+
+A build goes to `dist/fountain-nib/`, which holds `main.js`, `manifest.json`,
+and `styles.css`. Copy that folder into your vault at
+`.obsidian/plugins/fountain-nib/`, then toggle the plugin off and on.
+
+To have every build copy the plugin into your vaults, copy `.env.example` to
+`.env` and list each vault's `.obsidian/plugins/fountain-nib` folder in
+`OBSIDIAN_PLUGIN_DIRS`, one per line. Each must be a real folder, not a
+symbolic link: iCloud does not sync links, so a linked plugin never reaches
+your phone. With a synced vault, the phone picks up the new build after it
+syncs and Obsidian is restarted.
+
 ### Conventions
 
-- Pure logic lives in `src/fountain/` and `src/export/` and has unit tests. Obsidian and
-  CodeMirror code only connects the pieces. The code layout is in
-  [docs/DESIGN.md](docs/DESIGN.md#architecture).
+- Pure logic lives in `src/fountain/` and `src/export/` and has unit tests.
+  Obsidian and CodeMirror code only connects the pieces. The code layout is in
+  [docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md#architecture).
 - No comments in code; the reasons behind decisions go in `docs/DESIGN.md`.
 - When behavior changes, update `docs/DESIGN.md` in the same commit.
 
 ## License
 
-[MIT](LICENSE). The bundled Courier Prime font is under the SIL Open Font
-License ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)).
+[MIT](https://github.com/michaelLobman/fountain-nib/blob/main/LICENSE). The bundled Courier Prime font is under the SIL Open Font
+License ([assets/fonts/OFL.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL.txt)).
