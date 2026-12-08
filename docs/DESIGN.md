@@ -143,15 +143,16 @@ desaturated, light accent colors. The values are tones from Material 3's
 HCT tonal palettes (tone 0 is black, 100 is white), so their contrast is
 predictable; ratios are against the background.
 
-| Role                                 | Tone        | Value     | Contrast |
-| ------------------------------------ | ----------- | --------- | -------- |
-| Background                           | neutral 6   | `#131313` | n/a      |
-| Text                                 | neutral 90  | `#e2e2e2` | 14.3:1   |
-| Muted text (parentheticals, title)   | neutral 70  | `#ababab` | 8.1:1    |
-| Faint text (page breaks)             | neutral 50  | `#777777` | 4.1:1    |
-| Accent (scene headings, transitions) | sky blue 80 | `#83cfff` | 10.9:1   |
-| Caret                                | orange 70   | `#ff8e33` | 8.1:1    |
-| Selection                            | sky blue 35 | `#00587d` | n/a      |
+| Role                                 | Tone          | Value     | Contrast |
+| ------------------------------------ | ------------- | --------- | -------- |
+| Background                           | neutral 6     | `#131313` | n/a      |
+| Text                                 | neutral 90    | `#e2e2e2` | 14.3:1   |
+| Muted text (parentheticals, title)   | neutral 70    | `#ababab` | 8.1:1    |
+| Faint text (page breaks)             | neutral 50    | `#777777` | 4.1:1    |
+| Accent (scene headings, transitions) | sky blue 80   | `#83cfff` | 10.9:1   |
+| Caret                                | orange 70     | `#ff8e33` | 8.1:1    |
+| Selection                            | steel blue 30 | `#2d4960` | n/a      |
+| `==Highlight==` background           | orange 30     | `#693b19` | n/a      |
 
 - **Why not black:** pure black next to bright text causes halation (text
   seems to glow and smear), and makes it hard to show depth. Tone 6 is
@@ -163,11 +164,17 @@ predictable; ratios are against the background.
   (Material 3's dark-theme accent tone), a light blue like Highland Pro's
   scene headings. The caret is tone 70, a little stronger, because a
   one-pixel line needs more color to find at a glance.
-- **Selection:** the same sky blue at tone 35, following Material 3's
-  pairing of a light accent with a dark "container" of the same hue (one
-  step lighter than its usual tone 30). Text keeps 6.0:1 on it and scene
-  headings 4.6:1; any lighter and selected text would drop below WCAG AA
-  (4.5:1).
+- **Selection:** a muted steel blue (hue 245, chroma 24) at tone 30,
+  Material 3's dark "container" tone. Blue barely affects perceived
+  brightness, so it reads as clearly colored while staying dark; low chroma
+  keeps it calm when it is on screen for hours; and blue is the universal
+  selection color. Text keeps 7.2:1 on it (WCAG AAA) and scene headings
+  5.5:1. Muted text drops to 4.1:1 while selected, accepted because a
+  selection is transient and a darker one would be hard to see.
+- **Highlights (`==text==`):** the caret's orange hue at the same tone and
+  chroma as the selection, so the two warm marks (caret, highlights) match
+  and text contrast on a highlight is the same as on a selection. Obsidian
+  also uses this color for search matches.
 - Replaces the earlier Highland Pro Monokai colors (`#232323`, `#f7f7f7`, a
   pink caret).
 
