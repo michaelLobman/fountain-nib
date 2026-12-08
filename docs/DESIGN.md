@@ -309,19 +309,41 @@ contact: |
   local time. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
   and so on, so nothing is overwritten. The PDF opens after export.
 
-## Synonyms (v2)
+## Synonyms
 
 - **Command:** **Show synonyms**, which you bind to a hotkey. It works on the
-  word at or just before the cursor, or on the current selection.
-- **Popup:** a small menu at the cursor that matches the theme. Arrow keys move
-  through it, Enter replaces the word, and Esc or a click elsewhere closes it.
-  It's one undoable edit, and capitalization is preserved (`Walked` →
-  `Strolled`, `WALKED` → `STROLLED`).
-- **Data:** [Open English WordNet](https://en-word.net/), bundled with the
-  plugin. It works offline, sends nothing over the network, and groups
-  synonyms by meaning with short sense labels.
-- **Empty result:** a brief notice ("No synonyms for 'xyz'").
+  word at or just before the cursor, or on the current selection. A selection
+  of up to four words is looked up as a phrase (`look at` → `examine`,
+  `regard`); a longer one gets a notice. Like every feature, it is available
+  only in script notes.
+- **Popup:** Obsidian's own menu, opened at the cursor, so it matches the
+  theme and closes with Esc or a click elsewhere. Arrow keys move through it
+  and Enter replaces the word. It has two labelled sections: **Synonyms**
+  (about 8) and **Related** (about 10). Choosing one is one undoable edit, and
+  capitalization is preserved (`Walked` → `Strolled`, `WALKED` → `STROLLED`).
+- **Data:** the free [Datamuse API](https://www.datamuse.com/api/) ("means
+  like" query, no key). Its results are WordNet's synonyms (tagged `syn`,
+  always first and alphabetical) followed by ranked related words. The
+  Synonyms section takes the first; Related takes the ranked rest, minus forms
+  of the looked-up word itself (`looke`, `lookin`).
+- **Network:** each lookup sends the looked-up word or phrase, and nothing
+  else from the note, to `api.datamuse.com`, only when you run the command.
+  The README says so. Requests use Obsidian's `requestUrl` (desktop and
+  mobile) with a 5-second timeout. Results are cached in memory for the
+  session, so repeat lookups are instant and send nothing.
+- **States:** the menu opens once results arrive; a slow request shows a brief
+  "Looking up…" notice first. No results: "No synonyms for 'xyz'". Offline or
+  failed request: "Couldn't reach Datamuse. Check your connection."
 - **Base forms only** for now. "walked" offers "stroll", not "strolled".
+  Datamuse accepts inflected input, so looking up "walked" works.
+
+_Why Datamuse:_ we compared Open English WordNet, Datamuse and the Moby
+Thesaurus on the word "look", against 23 words a screenwriter would want
+(stare, glance, peer, gaze…). WordNet lists no synonyms at all for the main
+sense, so a WordNet-only lookup would offer none of them. Moby offers all 23
+but as 298 unordered entries, and bundling it adds 6–9 MB compressed to
+`main.js`. Datamuse offers 17 of 23, ranked, with nothing to bundle. The cost
+is network use and no meaning groups.
 
 ## Architecture
 
@@ -371,7 +393,8 @@ tests/                     Unit tests for the pure modules, the editor field, th
                            reading-view styling (in happy-dom), and the PDF writer (Vitest).
 ```
 
-Planned addition: `synonyms/`.
+Planned addition: `synonyms/` (pure: target word, case matching, response →
+sections) and `obsidian/synonyms.ts` (command, request, menu, notices).
 
 **The page model.** Layout works on a monospaced grid: a page is 55 rows of
 60 columns, and every line is placed at a row and column. Courier Prime is
@@ -460,8 +483,20 @@ Built in this order:
    `isScriptFile`); saving with the dated, never-overwriting name; opening
    the PDF.
 
+### Step 5 plan (synonyms)
+
+1. **Pure logic** (`src/synonyms/`, tested). Find the target (word at or
+   before the cursor, or a selection of up to four words); match the
+   replacement's case to the original; turn a Datamuse response into the
+   Synonyms and Related sections, capped and filtered.
+2. **Obsidian wiring** (`src/obsidian/synonyms.ts`). The command (script notes
+   only), the `requestUrl` call with timeout and session cache, the menu at the
+   cursor, and the notices. Check the menu's keyboard handling in the app.
+3. **Docs.** README: the command and exactly what it sends over the network.
+
 ## Later
 
 - Synonyms that match the word's form ("walked" → "strolled").
-- Moby Thesaurus as an additional source.
+- An offline source (e.g. Moby Thesaurus, ranked by word frequency) as a
+  fallback when Datamuse can't be reached.
 - Publishing to the Obsidian community plugin list.
