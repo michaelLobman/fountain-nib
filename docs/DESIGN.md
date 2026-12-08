@@ -21,7 +21,8 @@ same commit as the code.
 **Non-goals**
 
 - A separate screenwriting environment (navigator, sidebar, index cards, statistics).
-- Reading-view formatting. The PDF is the reading view.
+- Screenplay layout in reading view. The PDF is the reading view. (Reading
+  view does get the script font and dark palette.)
 - Round-tripping with Highland, Final Draft, or other apps. Scripts leave
   Obsidian only as PDFs.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
@@ -121,13 +122,51 @@ Script notes are still Markdown, so a few things clash. In script notes:
   as `@McCLANE` keeps its mixed case, as Fountain intends).
 - **Colors:** taken from the active theme (`--text-accent`, `--text-muted`,
   and so on), so the plugin works in light and dark mode with any theme. There
-  are no color settings. The one exception: in dark mode, a script note's tab
-  uses Highland Pro's Monokai page colors (background `#232323`, text
-  `#f7f7f7`) and a pink caret (`#f62d73`). The editor of a script note carries
-  the `fn-script` class, which these styles key on.
+  are no color settings. The one exception is dark mode (see
+  [Dark mode palette](#dark-mode-palette)).
 - **Font:** script notes are written in Courier Prime (bundled, the same font
   as the PDF and Highland Pro's screenplay font), at the theme's text size.
-- **Modes:** Live Preview and Source mode. Reading view is plain Markdown.
+- **Marking script notes:** a script note's editor carries the `fn-script`
+  class (its font keys on this, so it works in any editor, including
+  embedded ones), and its tab carries `fn-script-view` (the dark palette and
+  reading-view font key on this, so they cover reading view too).
+- **Modes:** Live Preview and Source mode. Reading view gets the font and
+  dark palette, but not the screenplay layout.
+
+### Dark mode palette
+
+In dark mode, a script note's tab uses its own palette, built for long
+writing sessions on the principles of
+[Material 3's dark theme](https://m3.material.io/styles/color/system/how-the-system-works):
+dark grey rather than black, off-white rather than white text, and
+desaturated, light accent colors. The values are tones from Material 3's
+HCT tonal palettes (tone 0 is black, 100 is white), so their contrast is
+predictable; ratios are against the background.
+
+| Role                                 | Tone       | Value     | Contrast |
+| ------------------------------------ | ---------- | --------- | -------- |
+| Background                           | neutral 6  | `#131313` | n/a      |
+| Text                                 | neutral 90 | `#e2e2e2` | 14.3:1   |
+| Muted text (parentheticals, title)   | neutral 70 | `#ababab` | 8.1:1    |
+| Faint text (page breaks)             | neutral 50 | `#777777` | 4.1:1    |
+| Accent (scene headings, transitions) | green 80   | `#73dc82` | 10.9:1   |
+| Caret                                | orange 70  | `#ff8e33` | 8.1:1    |
+| Selection                            | blue 30    | `#004493` | n/a      |
+
+- **Why not black:** pure black next to bright text causes halation (text
+  seems to glow and smear), and makes it hard to show depth. Tone 6 is
+  Material 3's dark surface.
+- **Why not white text:** near-white at full strength is glaring over hours;
+  tone 90 keeps contrast far above WCAG AAA (7:1).
+- **One hue per job:** green marks structure, orange is the caret, blue is
+  the selection, so none can be confused with another or with the text.
+  Accents are tone 80 (Material 3's dark-theme accent tone); the caret is
+  tone 70, a little stronger, because a one-pixel line needs more color to
+  find at a glance.
+- **Selection:** blue, the convention, at tone 30 (Material 3's dark
+  "container" tone), so text keeps 7.2:1 on it and scene headings 5.5:1.
+- Replaces the earlier Highland Pro Monokai colors (`#232323`, `#f7f7f7`, a
+  pink caret).
 
 ## Title page
 
@@ -260,6 +299,8 @@ src/
                            rename, frontmatter change, and file open.
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
     editorFont.ts          Registers the bundled Courier Prime for script-note editors.
+    scriptViews.ts         Marks script-note tabs with `fn-script-view` (dark palette,
+                           reading-view font).
 assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
 tests/                     Unit tests for the pure modules, the editor field, and the
                            PDF writer (Vitest).
