@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check tag matches manifest and versions.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          manifest_version=$(node -p "require('./manifest.json').version")
+          if [ "$TAG" != "$manifest_version" ]; then
+            echo "::error::Tag $TAG does not match manifest.json version $manifest_version"
+            exit 1
+          fi
+          if ! node -e "process.exit(require('./versions.json')[process.argv[1]] ? 0 : 1)" "$TAG"; then
+            echo "::error::versions.json has no entry for $TAG"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            --draft \
+            --verify-tag \
+            --title "$TAG" \
+            dist/fountain-nib/main.js \
+            dist/fountain-nib/manifest.json \
+            dist/fountain-nib/styles.css
