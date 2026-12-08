@@ -1,11 +1,5 @@
-const SCRIPT_FOLDER_NAMES: ReadonlySet<string> = new Set([
-  "screenplay",
-  "screenplays",
-  "script",
-  "scripts",
-]);
-
 const MARKDOWN_EXTENSION = ".md";
+const SCRIPT_PROPERTY = "fountain";
 
 export type Frontmatter = Readonly<Record<string, unknown>>;
 
@@ -16,25 +10,7 @@ export interface NoteDescriptor {
 
 export function isScriptNote(note: NoteDescriptor): boolean {
   return (
-    isMarkdownPath(note.path) &&
-    isInScriptFolder(note.path) &&
-    !isFountainDisabled(note.frontmatter)
+    note.path.toLowerCase().endsWith(MARKDOWN_EXTENSION) &&
+    note.frontmatter?.[SCRIPT_PROPERTY] === true
   );
-}
-
-function isMarkdownPath(path: string): boolean {
-  return path.toLowerCase().endsWith(MARKDOWN_EXTENSION);
-}
-
-export function isInScriptFolder(path: string): boolean {
-  const folders = path.split("/").slice(0, -1);
-  return folders.some((folder) =>
-    SCRIPT_FOLDER_NAMES.has(folder.toLowerCase()),
-  );
-}
-
-export function isFountainDisabled(
-  frontmatter: Frontmatter | undefined,
-): boolean {
-  return frontmatter?.fountain === false;
 }

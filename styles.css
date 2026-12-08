@@ -1,3 +1,40 @@
+body {
+  --fn-background: var(--background-primary);
+  --fn-text-color: var(--text-normal);
+  --fn-scene-heading-color: var(--text-accent);
+  --fn-transition-color: var(--text-accent);
+  --fn-character-color: var(--text-normal);
+  --fn-parenthetical-color: var(--text-muted);
+  --fn-title-page-color: var(--text-muted);
+  --fn-page-break-color: var(--text-faint);
+  --fn-caret-color: var(--text-normal);
+  --fn-selection-color: var(--text-selection);
+}
+
+:where(.theme-dark) .fn-script-view {
+  --fn-background: #131313;
+  --fn-text-color: #e2e2e2;
+  --fn-scene-heading-color: #83cfff;
+  --fn-transition-color: #83cfff;
+  --fn-character-color: #e2e2e2;
+  --fn-parenthetical-color: #ababab;
+  --fn-title-page-color: #ababab;
+  --fn-page-break-color: #848484;
+  --fn-caret-color: #ff8e33;
+  --fn-selection-color: #693b19;
+}
+
+.fn-script-view {
+  --background-primary: var(--fn-background);
+  --text-normal: var(--fn-text-color);
+  --text-selection: var(--fn-selection-color);
+  background-color: var(--fn-background);
+}
+
+.fn-script-view .cm-content {
+  caret-color: var(--fn-caret-color);
+}
+
 .fn-script-view,
 .markdown-source-view.mod-cm6,
 .markdown-preview-view {
@@ -60,36 +97,22 @@ body.is-phone .fn-script-view {
   font-family: "Fountain Nib Courier Prime", var(--font-monospace);
 }
 
-.theme-dark .fn-script-view {
-  --background-primary: #131313;
-  --text-normal: #e2e2e2;
-  --text-muted: #ababab;
-  --text-faint: #848484;
-  --text-accent: #83cfff;
-  --text-selection: #693b19;
-  --caret-color: #ff8e33;
-  background-color: var(--background-primary);
-}
-
-.theme-dark .fn-script-view .cm-content {
-  caret-color: var(--caret-color);
-}
-
 .markdown-source-view.mod-cm6 .cm-line.fn-title-page,
 .markdown-preview-view .fn-title-page {
-  color: var(--text-muted);
+  color: var(--fn-title-page-color);
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-scene-heading,
 .markdown-preview-view .fn-scene-heading {
   font-weight: var(--bold-weight, 700);
-  color: var(--text-accent);
+  color: var(--fn-scene-heading-color);
   text-transform: uppercase;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-character,
 .markdown-preview-view .fn-character {
   padding-inline-start: var(--fn-character-start);
+  color: var(--fn-character-color);
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-dialogue,
@@ -102,14 +125,14 @@ body.is-phone .fn-script-view {
 .markdown-preview-view .fn-parenthetical {
   padding-inline-start: var(--fn-parenthetical-start);
   padding-inline-end: var(--fn-parenthetical-end);
-  color: var(--text-muted);
+  color: var(--fn-parenthetical-color);
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-transition,
 .markdown-preview-view .fn-transition {
   text-align: end;
   font-weight: var(--bold-weight, 700);
-  color: var(--text-accent);
+  color: var(--fn-transition-color);
   text-transform: uppercase;
 }
 
@@ -125,7 +148,7 @@ body.is-phone .fn-script-view {
 
 .markdown-source-view.mod-cm6 .cm-line.fn-page-break,
 .markdown-preview-view .fn-page-break {
-  color: var(--text-faint);
+  color: var(--fn-page-break-color);
   border-bottom: 1px dashed var(--background-modifier-border);
 }
 

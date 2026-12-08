@@ -12,13 +12,14 @@ What it does and why: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Writing a script
 
-Put a Markdown note in a folder named `Scripts` (or `Script`, `Screenplay`,
-`Screenplays`; any depth, any case) and write in
-[Fountain](https://fountain.io/syntax). To keep an outline or research note in
-a script folder without script styling, add `fountain: false` to its
-properties.
+Add `fountain: true` to a note's properties (frontmatter) and write in
+[Fountain](https://fountain.io/syntax). The note can be in any folder. Only
+notes with this property get script styling and **Export to PDF**.
 
 ```
+---
+fountain: true
+---
 INT. KITCHEN - NIGHT
 
 Mara slams the drawer.
@@ -29,6 +30,9 @@ Where is it?
 
 CUT TO:
 ```
+
+To skip typing the property, keep it in a template (the core **Templates**
+plugin) and insert that into each new script.
 
 Use `%% comments %%` for notes to yourself; they never print. Fountain's
 boneyard (`/* … */`) and synopsis lines (`= …`) are also left out of the
@@ -60,6 +64,7 @@ leave out are left off the page, and the note's name is used if there is no
 
 ```yaml
 ---
+fountain: true
 title: The Drawer
 credit: Written by
 author: Mike
@@ -73,6 +78,31 @@ Run **Export to PDF** from the command palette (bind a hotkey if
 you like) or from the note's right-click / "…" menu. The PDF is saved next to
 the note as `<note name> <date>.pdf` and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
+
+## Colors
+
+Each colored part of a script has a CSS variable. In light mode they follow
+your theme (scene headings use its accent color); in dark mode script notes
+use their own palette. To change them, add a
+[CSS snippet](https://help.obsidian.md/snippets):
+
+```css
+/* Both modes */
+.fn-script-view {
+  --fn-scene-heading-color: #e5484d;
+}
+
+/* Dark mode only */
+.theme-dark .fn-script-view {
+  --fn-background: #1b1b1f;
+  --fn-caret-color: #ffd60a;
+}
+```
+
+The variables: `--fn-background`, `--fn-text-color`,
+`--fn-scene-heading-color`, `--fn-transition-color`, `--fn-character-color`,
+`--fn-parenthetical-color`, `--fn-title-page-color`, `--fn-page-break-color`,
+`--fn-caret-color`, and `--fn-selection-color`.
 
 ## Install (manual)
 

@@ -1,74 +1,32 @@
 import { describe, expect, it } from "vitest";
-import {
-  isFountainDisabled,
-  isInScriptFolder,
-  isScriptNote,
-} from "../../src/fountain/scriptNote";
+import { isScriptNote } from "../../src/fountain/scriptNote";
 
-describe("isInScriptFolder", () => {
+describe("isScriptNote", () => {
   it.each([
-    "Scripts/draft.md",
-    "Script/draft.md",
-    "Screenplay/draft.md",
-    "Screenplays/draft.md",
-    "scripts/draft.md",
-    "SCREENPLAYS/draft.md",
-    "Projects/Heist/scripts/draft.md",
-    "Scripts/Heist/Act One/draft.md",
-  ])("accepts %j", (path) => {
-    expect(isInScriptFolder(path)).toBe(true);
-  });
-
-  it.each([
-    ["note at the vault root", "draft.md"],
-    ["note named like a script folder", "Scripts.md"],
-    ["folder that only contains the word", "My Scripts/draft.md"],
-    ["folder with a suffix", "Scripts-old/draft.md"],
-    ["unrelated folder", "Notes/draft.md"],
-  ])("rejects %s", (_reason, path) => {
-    expect(isInScriptFolder(path)).toBe(false);
-  });
-});
-
-describe("isFountainDisabled", () => {
-  it("is true only for boolean false", () => {
-    expect(isFountainDisabled({ fountain: false })).toBe(true);
+    ["a note at the vault root", "draft.md"],
+    ["a note in any folder", "Projects/Heist/draft.md"],
+    ["an upper-case extension", "draft.MD"],
+  ])("accepts %s with fountain: true", (_reason, path) => {
+    expect(isScriptNote({ path, frontmatter: { fountain: true } })).toBe(true);
   });
 
   it.each([
     ["no frontmatter", undefined],
-    ["no fountain key", { title: "The Drawer" }],
-    ["fountain: true", { fountain: true }],
-    ["the string 'false'", { fountain: "false" }],
+    ["no fountain property", { title: "The Drawer" }],
+    ["fountain: false", { fountain: false }],
+    ["the string 'true'", { fountain: "true" }],
     ["null", { fountain: null }],
-  ])("is false for %s", (_reason, frontmatter) => {
-    expect(isFountainDisabled(frontmatter)).toBe(false);
-  });
-});
-
-describe("isScriptNote", () => {
-  it("accepts a Markdown note in a script folder", () => {
-    expect(isScriptNote({ path: "Scripts/draft.md" })).toBe(true);
+  ])("rejects a note with %s", (_reason, frontmatter) => {
+    expect(isScriptNote({ path: "draft.md", frontmatter })).toBe(false);
   });
 
-  it("accepts an upper-case extension", () => {
-    expect(isScriptNote({ path: "Scripts/draft.MD" })).toBe(true);
-  });
-
-  it("rejects a non-Markdown file in a script folder", () => {
-    expect(isScriptNote({ path: "Scripts/draft.fountain" })).toBe(false);
-  });
-
-  it("rejects a Markdown note outside a script folder", () => {
-    expect(isScriptNote({ path: "Notes/draft.md" })).toBe(false);
-  });
-
-  it("rejects a note that opts out with fountain: false", () => {
+  it("rejects a file that isn't Markdown", () => {
     expect(
-      isScriptNote({
-        path: "Scripts/characters.md",
-        frontmatter: { fountain: false },
-      }),
+      isScriptNote({ path: "draft.fountain", frontmatter: { fountain: true } }),
     ).toBe(false);
+  });
+
+  it("ignores the folder a note is in", () => {
+    expect(isScriptNote({ path: "Scripts/draft.md" })).toBe(false);
   });
 });

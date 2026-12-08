@@ -28,21 +28,38 @@ same commit as the code.
 
 ## Script notes
 
-A **script note** is a Markdown (`.md`) note that:
-
-1. sits inside a folder named `Screenplay`, `Screenplays`, `Script`, or
-   `Scripts`. The folder can be at any depth, and capitals don't matter
-   (`Projects/Heist/scripts/draft.md` counts); **and**
-2. does not have `fountain: false` in its frontmatter. Use this to keep
-   outlines, character notes, and research inside a script folder without
-   script styling.
+A **script note** is a Markdown (`.md`) note with `fountain: true` in its
+frontmatter (properties). It can be in any folder. Nothing else is styled or
+exported, so there is no opt-out.
 
 Every feature applies only to script notes: highlighting and export.
+
+_Why a property:_ the opt-in belongs to the file, so it survives moving the
+note and doesn't dictate how the vault is organized. Script notes were first
+marked by folder (`Scripts/`, any depth), which forced a script folder into
+every project and needed `fountain: false` for outlines kept beside the
+script. Other options were weighed on 2026-12-08:
+
+- **`Title:` as the first line** (the Fountain title page) is native
+  Fountain, but other notes start that way too (book notes), scripts
+  without a title page would need one, and a title kept in properties
+  couldn't count. Above all, Obsidian keeps no text in memory, only
+  frontmatter, so the file list's right-click **Export to PDF** would need
+  the plugin to read and index every note.
+- **`cssclasses: screenplay`** (Obsidian's built-in property) would make a
+  styling property also decide what can be exported.
+- **A tag** reads as a topic, not a file format, and a tag in the body is
+  screenplay text.
+- **The `.fountain` extension** loses Obsidian's properties, backlinks and
+  tag indexing, and clashes with other Fountain plugins that claim it.
+
+The frontmatter is in Obsidian's metadata cache, so every feature can ask
+"is this a script?" instantly, including the file menu.
 
 _Why `.md` and not `.fountain`:_ everything leaves Obsidian as a PDF, so
 nothing needs to stay in pure Fountain format, and `.md` keeps Obsidian's
 links, tags, search, and properties working. To bring in a Highland script,
-export it as `.fountain`, rename it to `.md`, and move it into a script folder.
+export it as `.fountain`, rename it to `.md`, and add `fountain: true`.
 Change its Fountain notes (`[[ ]]`) to `%% %%` comments first: in Obsidian
 `[[ ]]` is a link, and the PDF prints its text.
 
@@ -154,10 +171,9 @@ Script notes are still Markdown, so a few things clash. In script notes:
   type would also fight with undo and paste. The PDF prints them in
   capitals too. Other elements are shown as typed (a forced character such
   as `@McCLANE` keeps its mixed case, as Fountain intends).
-- **Colors:** taken from the active theme (`--text-accent`, `--text-muted`,
-  and so on), so the plugin works in light and dark mode with any theme. There
-  are no color settings. The one exception is dark mode (see
-  [Dark mode palette](#dark-mode-palette)).
+- **Colors:** each colored part of a script has its own CSS variable,
+  so a CSS snippet can change any of them (see [Colors](#colors)). There
+  are no color settings in the plugin.
 - **Font:** script notes are written in Courier Prime (bundled, the same font
   as the PDF and Highland Pro's screenplay font), at the theme's text size.
 - **Marking script notes:** a script note's editor carries the `fn-script`
@@ -167,9 +183,41 @@ Script notes are still Markdown, so a few things clash. In script notes:
 - **Modes:** Live Preview, Source mode, and reading view (see
   [Reading view](#reading-view)).
 
+### Colors
+
+| Variable                   | Colors                  | Default (light mode)   |
+| -------------------------- | ----------------------- | ---------------------- |
+| `--fn-background`          | The script tab          | `--background-primary` |
+| `--fn-text-color`          | Action and dialogue     | `--text-normal`        |
+| `--fn-scene-heading-color` | Scene headings          | `--text-accent`        |
+| `--fn-transition-color`    | Transitions and FADE IN | `--text-accent`        |
+| `--fn-character-color`     | Character names         | `--text-normal`        |
+| `--fn-parenthetical-color` | Parentheticals          | `--text-muted`         |
+| `--fn-title-page-color`    | The title page block    | `--text-muted`         |
+| `--fn-page-break-color`    | `===` page breaks       | `--text-faint`         |
+| `--fn-caret-color`         | The caret               | `--text-normal`        |
+| `--fn-selection-color`     | Selected text           | `--text-selection`     |
+
+- **Defaults:** in light mode each variable takes the active theme's color,
+  so the plugin works with any theme and the accent color setting. In dark
+  mode they take the [dark mode palette](#dark-mode-palette).
+- **Where they're set:** the defaults are set on `body`, the dark palette on
+  `:where(.theme-dark) .fn-script-view`. `:where()` keeps the palette's
+  specificity to one class, so a snippet's `.fn-script-view { … }` (both
+  modes) or `.theme-dark .fn-script-view { … }` (one mode) wins without
+  `!important`.
+- **Why separate variables instead of overriding the theme's:** a script tab
+  used to redefine `--text-accent` and the other theme colors, so nothing
+  could change just scene headings. The script tab now maps only the
+  background, text, and selection colors onto Obsidian's own variables, since
+  Obsidian draws those itself.
+- **No setting, no Style Settings block:** a snippet is a few lines, and
+  keeping customization in CSS keeps the plugin free of settings.
+
 ### Dark mode palette
 
-In dark mode, a script note's tab uses its own palette, built for long
+In dark mode, a script note's tab uses its own palette (the defaults of the
+[color variables](#colors)), built for long
 writing sessions on the principles of
 [Material 3's dark theme](https://m3.material.io/styles/color/system/how-the-system-works):
 dark grey rather than black, off-white rather than white text, and
@@ -230,8 +278,8 @@ classifier as the editor, and adds the same `fn-` classes:
   them in order to the rendered `<em>` elements, so `*really*` and
   `_really_` on one line are told apart. A span with no rendered `<em>` is
   skipped, so one mismatch doesn't stop the underlines after it.
-- **Refreshing:** when a note becomes or stops being a script note (renamed
-  into or out of a script folder, or `fountain: false` added or removed),
+- **Refreshing:** when a note becomes or stops being a script note
+  (`fountain: true` added or removed),
   its reading view is rendered again (`obsidian/scriptViews.ts`), as the
   editor is rechecked.
 - **Spaces:** HTML collapses runs of spaces, so `INT.  KITCHEN` (two
@@ -354,7 +402,7 @@ src/
     markdownRegions.ts     Separates Markdown (frontmatter, code, comments, headings, rules).
     emphasis.ts            Finds `_underline_` spans.
     titlePage.ts           Finds and reads a Fountain `Key: value` title page.
-    scriptNote.ts          Script-note rules (folder names, `fountain: false`).
+    scriptNote.ts          The script-note rule (`fountain: true`).
     inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds,
                            Obsidian-only syntax). Shared by the PDF and reading view.
     lineClasses.ts         Element kind → `fn-` CSS classes, shared by editor and reading view.
@@ -420,7 +468,7 @@ columns to points and draws.
   change the answer, so the editor and the tab class can't drift apart. A
   recheck that finds the status unchanged keeps the editor's decorations
   as they are. Frontmatter comes from Obsidian's metadata cache, so adding
-  `fountain: false` takes effect once Obsidian has parsed the change (a moment
+  `fountain: true` takes effect once Obsidian has parsed the change (a moment
   after typing), not on the keystroke itself.
 - **Namespaced CSS.** All classes start with `fn-`, so they don't collide with
   themes or other plugins.
