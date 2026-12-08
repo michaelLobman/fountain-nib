@@ -124,10 +124,14 @@ function toLayoutItem(group: readonly ClassifiedLine[]): LayoutItem | null {
         splittableBlock,
       );
     case "action":
+      return nonEmpty(
+        group.flatMap((line) => actionRows(line.printText)),
+        splittableBlock,
+      );
     case "dialogue":
     case "parenthetical":
       return nonEmpty(
-        group.flatMap((line) => actionRows(line.printText)),
+        elementRows(first.kind, first.printText),
         splittableBlock,
       );
   }

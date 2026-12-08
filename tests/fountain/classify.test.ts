@@ -394,3 +394,38 @@ describe("classifyLines: %% comments", () => {
     expect(classify("```\n%%\n```\n\nINT. HALL")[4]).toBe("sceneHeading");
   });
 });
+
+describe("classifyLines: Fountain boneyard and synopses", () => {
+  it("treats a /* */ boneyard as Markdown, across lines", () => {
+    expect(
+      classify("Mara waits.\n\n/* cut\nBOB\nHi. */\n\nBob leaves."),
+    ).toEqual([
+      "action",
+      "blank",
+      "markdown",
+      "markdown",
+      "markdown",
+      "blank",
+      "action",
+    ]);
+  });
+
+  it("keeps the text around an inline boneyard", () => {
+    const [line] = classifyLines(["Mara /* slowly */ waits."]);
+    expect(line?.printText).toBe("Mara waits.");
+  });
+
+  it.each(["= Mara finds the drawer.", "=Mara finds it", "  = indented"])(
+    "treats the synopsis %j as Markdown",
+    (line) => {
+      expect(classify(line)).toEqual(["markdown"]);
+    },
+  );
+
+  it.each(["===", "==highlight== here"])(
+    "does not read %j as a synopsis",
+    (line) => {
+      expect(classify(line)).not.toEqual(["markdown"]);
+    },
+  );
+});

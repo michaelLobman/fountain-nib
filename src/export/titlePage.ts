@@ -5,6 +5,7 @@ import type { Page, PageLine, PlacedText, TextBox } from "./page";
 
 const TITLE_ROW = 18;
 const CORNER_WIDTH = 30;
+const BLANK_ROWS_BETWEEN_FIELDS = 1;
 
 const CENTERED: TextBox = {
   column: 0,
@@ -29,18 +30,29 @@ export function layoutTitlePage(
   frontmatter: Frontmatter | undefined,
   fileName: string,
 ): Page {
-  const titleLines = fieldLines(frontmatter?.title);
+  const field = (key: string): string[] => fieldLines(frontmatter?.[key]);
+  const titleLines = field("title");
   const centeredGroups = [
     titleLines.length ? titleLines : [fileName],
-    fieldLines(frontmatter?.credit),
+    field("credit"),
     fieldLines(frontmatter?.author ?? frontmatter?.authors),
+    field("source"),
+  ];
+  const leftCornerGroups = [
+    field("notes"),
+    field("copyright"),
+    field("contact"),
+  ];
+  const rightCornerGroups = [
+    field("revision"),
+    fieldLines(frontmatter?.draft_date ?? frontmatter?.date),
   ];
   return {
     numberLabel: null,
     lines: [
       ...placeFromTop(centeredGroups, CENTERED),
-      ...placeAtBottom(fieldLines(frontmatter?.contact), BOTTOM_LEFT),
-      ...placeAtBottom(fieldLines(frontmatter?.draft_date), BOTTOM_RIGHT),
+      ...placeAtBottom(leftCornerGroups, BOTTOM_LEFT),
+      ...placeAtBottom(rightCornerGroups, BOTTOM_RIGHT),
     ],
   };
 }
@@ -60,20 +72,32 @@ function placeFromTop(
   groups: readonly (readonly string[])[],
   box: TextBox,
 ): PageLine[] {
+  return placeGroups(groups, box, TITLE_ROW);
+}
+
+function placeAtBottom(
+  groups: readonly (readonly string[])[],
+  box: TextBox,
+): PageLine[] {
+  const placed = placeGroups(groups, box, 0);
+  const lastRow = placed.at(-1)?.row ?? 0;
+  const shift = LINES_PER_PAGE - 1 - lastRow;
+  return placed.map((line) => ({ ...line, row: line.row + shift }));
+}
+
+function placeGroups(
+  groups: readonly (readonly string[])[],
+  box: TextBox,
+  firstRow: number,
+): PageLine[] {
   const lines: PageLine[] = [];
-  let row = TITLE_ROW;
+  let row = firstRow;
   for (const group of groups.filter((texts) => texts.length)) {
     for (const line of boxLines(group, box))
       lines.push({ row: row++, ...line });
-    row++;
+    row += BLANK_ROWS_BETWEEN_FIELDS;
   }
   return lines;
-}
-
-function placeAtBottom(texts: readonly string[], box: TextBox): PageLine[] {
-  const lines = boxLines(texts, box);
-  const firstRow = LINES_PER_PAGE - lines.length;
-  return lines.map((line, index) => ({ row: firstRow + index, ...line }));
 }
 
 function boxLines(texts: readonly string[], box: TextBox): PlacedText[] {

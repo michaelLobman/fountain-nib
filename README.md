@@ -6,9 +6,9 @@ always-visible export buttons.
 
 What it does and why: [docs/DESIGN.md](docs/DESIGN.md).
 
-> **Status: early development (build step 5 of 5).** Script notes get full
-> screenplay styling in the editor and in reading view, export to PDF with a
-> title page, and a synonym lookup.
+> **Status: early development.** Script notes get full screenplay styling in
+> the editor and in reading view, and export to PDF with a title page. The
+> plugin makes no network requests.
 
 ## Writing a script
 
@@ -30,6 +30,12 @@ Where is it?
 CUT TO:
 ```
 
+Use `%% comments %%` for notes to yourself; they never print. Fountain's
+boneyard (`/* … */`) and synopsis lines (`= …`) are also left out of the
+PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF
+prints their text. When you bring in a script from Highland or another
+Fountain app, change its `[[notes]]` to `%% notes %%` first.
+
 ## Title page and PDF
 
 Write a Fountain title page at the top of the script, ending with a blank
@@ -46,8 +52,11 @@ Contact:
 INT. KITCHEN - NIGHT
 ```
 
-Or add the same fields as properties (frontmatter). Any you leave out are left
-off the page, and the note's name is used if there is no `title`:
+Title, credit, author, and source are centered; notes, copyright, and contact
+go in the bottom-left corner; revision and draft date (or `Date`) in the
+bottom-right. Or add the same fields as properties (frontmatter). Any you
+leave out are left off the page, and the note's name is used if there is no
+`title`:
 
 ```yaml
 ---
@@ -64,25 +73,6 @@ Run **Export to PDF** from the command palette (bind a hotkey if
 you like) or from the note's right-click / "…" menu. The PDF is saved next to
 the note as `<note name> <date>.pdf` and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
-
-## Synonyms
-
-Bind a hotkey to **Show synonyms**. In a script note, it looks up the word at
-the cursor (or a selected phrase of up to four words) and opens a menu of
-words grouped as **Verbs**, **Nouns**, **Adjectives**, and **Adverbs**. Pick
-one with the arrow keys and Enter to replace the word; its capitalization is
-kept (`WALKED` → `STROLLED`). For an action-line verb like "peers", the verbs
-come first and already end in -s (`stares`, `gazes`).
-
-On a phone, add **Show synonyms** to the toolbar above the keyboard
-(**Settings → Mobile**), or run it from the command palette.
-
-**This is the plugin's only network use.** Each lookup sends the word or
-phrase being looked up, and nothing else from your note, to the free
-[Datamuse API](https://www.datamuse.com/api/) (`api.datamuse.com`). It
-happens only when you run the command, and each word is sent at most once
-per session. A word ending in -s is also sent as its base form ("peers" also
-sends "peer" and "to peer"). Lookups need an internet connection.
 
 ## Install (manual)
 
@@ -118,7 +108,7 @@ Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
 
 ### Conventions
 
-- Pure logic lives in `src/fountain/`, `src/export/`, and `src/synonyms/` and has unit tests. Obsidian and
+- Pure logic lives in `src/fountain/` and `src/export/` and has unit tests. Obsidian and
   CodeMirror code only connects the pieces. The code layout is in
   [docs/DESIGN.md](docs/DESIGN.md#architecture).
 - No comments in code; the reasons behind decisions go in `docs/DESIGN.md`.

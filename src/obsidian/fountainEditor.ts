@@ -1,42 +1,39 @@
 import { editorInfoField } from "obsidian";
 import type { Plugin, TFile } from "obsidian";
 import type { EditorState } from "@codemirror/state";
+import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import {
   fountainEditorExtension,
   recheckScriptNote,
 } from "../editor/fountainDecorations";
-import type { OpenEditors } from "./openEditors";
 import { isScriptFile } from "./scriptFiles";
+import { onScriptStatusMayChange } from "./scriptStatus";
 
-export function registerFountainEditor(
-  plugin: Plugin,
-  openEditors: OpenEditors,
-): void {
+export function registerFountainEditor(plugin: Plugin): void {
   const { app } = plugin;
+  const openViews = trackOpenViews(plugin);
 
   plugin.registerEditorExtension(
     fountainEditorExtension((state) => isScriptFile(app, fileOf(state))),
   );
 
-  const recheck = (shouldRecheck: (view: EditorView) => boolean): void => {
-    for (const view of openEditors.views) {
-      if (shouldRecheck(view)) {
-        view.dispatch({ effects: recheckScriptNote.of(null) });
-      }
+  onScriptStatusMayChange(plugin, () => {
+    for (const view of openViews) {
+      view.dispatch({ effects: recheckScriptNote.of(null) });
     }
-  };
-  const recheckAll = (): void => {
-    recheck(() => true);
-  };
+  });
+}
 
-  plugin.registerEvent(
-    app.metadataCache.on("changed", (file) => {
-      recheck((view) => fileOf(view.state) === file);
+function trackOpenViews(plugin: Plugin): ReadonlySet<EditorView> {
+  const views = new Set<EditorView>();
+  plugin.registerEditorExtension(
+    ViewPlugin.define((view) => {
+      views.add(view);
+      return { destroy: () => views.delete(view) };
     }),
   );
-  plugin.registerEvent(app.vault.on("rename", recheckAll));
-  plugin.registerEvent(app.workspace.on("file-open", recheckAll));
+  return views;
 }
 
 function fileOf(state: EditorState): TFile | null {

@@ -1,4 +1,4 @@
-import { findUnderlineRanges } from "./emphasis";
+import { INLINE_CODE, findUnderlineRanges } from "./emphasis";
 
 export interface TextStyle {
   readonly bold: boolean;
@@ -23,8 +23,7 @@ const WIKI_LINK = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
 const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
 const FOOTNOTE = /\[\^[^\]]+\]|\^\[[^\]]*\]/g;
 const TAG = /(^|\s)#([\p{L}\p{N}_/-]+)/gu;
-const DIGITS_ONLY = /^\d+$/;
-const INLINE_CODE = /(`+)(.+?)(?<!`)\1(?!`)/g;
+const STARTS_WITH_DIGIT = /^\d/;
 const ESCAPE = /\\[!-/:-@[-`{-~]/g;
 const TAB = /\t/g;
 const MASK = "\0";
@@ -72,7 +71,10 @@ interface CharacterStyles {
 }
 
 export function toStyledRuns(markdown: string): StyledRun[] {
-  const text = replaceObsidianSyntax(markdown).replace(TAB, "    ");
+  const text = replaceOutsideCode(markdown, replaceObsidianSyntax).replace(
+    TAB,
+    "    ",
+  );
   const styles = emptyStyles(text.length);
   let scan = maskEscapes(maskInlineCode(text, styles), styles);
   for (const span of DELIMITED_SPANS) {
@@ -82,13 +84,26 @@ export function toStyledRuns(markdown: string): StyledRun[] {
   return buildRuns(text, styles);
 }
 
+function replaceOutsideCode(
+  text: string,
+  replace: (prose: string) => string,
+): string {
+  let result = "";
+  let proseStart = 0;
+  for (const code of text.matchAll(INLINE_CODE)) {
+    result += replace(text.slice(proseStart, code.index)) + code[0];
+    proseStart = code.index + code[0].length;
+  }
+  return result + replace(text.slice(proseStart));
+}
+
 function replaceObsidianSyntax(text: string): string {
   return text
     .replace(EMBED, "")
     .replace(IMAGE, "")
     .replace(FOOTNOTE, "")
     .replace(TAG, (tag, _space, name: string) =>
-      DIGITS_ONLY.test(name) ? tag : "",
+      STARTS_WITH_DIGIT.test(name) ? tag : "",
     )
     .replace(WIKI_LINK, (_link, target: string, alias?: string) =>
       (alias ?? target).trim(),

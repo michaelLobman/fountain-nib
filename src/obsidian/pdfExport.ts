@@ -1,11 +1,9 @@
 import { MarkdownView, Notice, TFile } from "obsidian";
 import type { App, Plugin } from "obsidian";
 import { exportPath } from "../export/exportFileName";
-import { layoutScript } from "../export/layout";
 import { renderPdf } from "../export/pdf";
-import { fieldLines, layoutTitlePage, scriptTitle } from "../export/titlePage";
+import { layoutScriptDocument } from "../export/scriptDocument";
 import { COURIER_PRIME } from "../fonts/courierPrime";
-import { mergeTitleFields, readTitlePage } from "../fountain/titlePage";
 import { isScriptFile } from "./scriptFiles";
 
 const COMMAND_NAME = "Export to PDF";
@@ -72,20 +70,12 @@ async function exportScript(app: App, file: TFile): Promise<void> {
 }
 
 async function buildPdf(app: App, file: TFile): Promise<Uint8Array> {
-  const lines = (await currentText(app, file)).split(/\r?\n/);
-  const titleFields = mergeTitleFields(
+  const { pages, info } = layoutScriptDocument(
+    await currentText(app, file),
     app.metadataCache.getFileCache(file)?.frontmatter,
-    readTitlePage(lines),
+    file.basename,
   );
-  const pages = [
-    layoutTitlePage(titleFields, file.basename),
-    ...layoutScript(lines),
-  ];
-  return renderPdf(pages, COURIER_PRIME, {
-    title: scriptTitle(titleFields, file.basename),
-    author:
-      fieldLines(titleFields.author ?? titleFields.authors).join(", ") || null,
-  });
+  return renderPdf(pages, COURIER_PRIME, info);
 }
 
 async function currentText(app: App, file: TFile): Promise<string> {

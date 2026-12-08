@@ -5,7 +5,7 @@ export interface TextRange {
 
 const UNDERLINE =
   /(?<![\p{L}\p{N}_\\])_(?=[^\s_])(?:[^_\\]|\\.)*?(?<![\s\\])_(?![\p{L}\p{N}_])/gu;
-const INLINE_CODE = /(`+).+?(?<!`)\1(?!`)/g;
+export const INLINE_CODE = /(`+)(.+?)(?<!`)\1(?!`)/g;
 const URL = /\b[a-z][\w+.-]*:\/\/\S*/gi;
 
 export function findUnderlineRanges(text: string): TextRange[] {

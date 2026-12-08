@@ -34,21 +34,21 @@ interface ScriptEditorState {
 export function fountainEditorExtension(
   isScriptNote: (state: EditorState) => boolean,
 ): Extension {
-  const scriptStateFor = (state: EditorState): ScriptEditorState => {
-    const isScript = isScriptNote(state);
-    return {
-      isScript,
-      decorations: isScript ? buildDecorations(state.doc) : Decoration.none,
-    };
-  };
+  const scriptStateFor = (state: EditorState): ScriptEditorState =>
+    scriptState(state.doc, isScriptNote(state));
 
   return StateField.define<ScriptEditorState>({
     create: scriptStateFor,
-    update: (value, transaction) =>
-      transaction.docChanged ||
-      transaction.effects.some((effect) => effect.is(recheckScriptNote))
-        ? scriptStateFor(transaction.state)
-        : value,
+    update: (value, transaction) => {
+      if (transaction.docChanged) return scriptStateFor(transaction.state);
+      if (!transaction.effects.some((effect) => effect.is(recheckScriptNote))) {
+        return value;
+      }
+      const isScript = isScriptNote(transaction.state);
+      return isScript === value.isScript
+        ? value
+        : scriptState(transaction.state.doc, isScript);
+    },
     provide: (field) => [
       EditorView.decorations.from(field, (value) => value.decorations),
       EditorView.editorAttributes.from(field, (value) =>
@@ -56,6 +56,13 @@ export function fountainEditorExtension(
       ),
     ],
   });
+}
+
+function scriptState(doc: Text, isScript: boolean): ScriptEditorState {
+  return {
+    isScript,
+    decorations: isScript ? buildDecorations(doc) : Decoration.none,
+  };
 }
 
 function buildDecorations(doc: Text): DecorationSet {

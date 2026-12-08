@@ -121,3 +121,13 @@ function editorClasses(state: EditorState): string[] {
       typeof source === "function" ? [] : [source.class ?? ""],
     );
 }
+
+describe("fountainEditorExtension rechecks", () => {
+  it("keeps the same decorations when the script status is unchanged", () => {
+    const before = createState(() => true);
+    const after = before.update({ effects: recheckScriptNote.of(null) }).state;
+    const [beforeSet] = before.facet(EditorView.decorations);
+    const [afterSet] = after.facet(EditorView.decorations);
+    expect(afterSet).toBe(beforeSet);
+  });
+});

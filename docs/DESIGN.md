@@ -15,7 +15,6 @@ same commit as the code.
 - Script-style highlighting and layout for [Fountain](https://fountain.io/syntax)
   in ordinary Obsidian notes.
 - A correct, professional PDF with a title page.
-- A fast, keyboard-driven synonym lookup.
 - Stay out of the way: the plugin adds no UI except commands and one menu item.
 
 **Non-goals**
@@ -24,6 +23,8 @@ same commit as the code.
 - Round-tripping with Highland, Final Draft, or other apps. Scripts leave
   Obsidian only as PDFs.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
+- A synonym lookup. One was built and removed to keep the plugin lean; its
+  decisions are kept in [future/synonyms.md](future/synonyms.md).
 
 ## Script notes
 
@@ -36,12 +37,14 @@ A **script note** is a Markdown (`.md`) note that:
    outlines, character notes, and research inside a script folder without
    script styling.
 
-Every feature applies only to script notes: highlighting, export, and synonyms.
+Every feature applies only to script notes: highlighting and export.
 
 _Why `.md` and not `.fountain`:_ everything leaves Obsidian as a PDF, so
 nothing needs to stay in pure Fountain format, and `.md` keeps Obsidian's
 links, tags, search, and properties working. To bring in a Highland script,
 export it as `.fountain`, rename it to `.md`, and move it into a script folder.
+Change its Fountain notes (`[[ ]]`) to `%% %%` comments first: in Obsidian
+`[[ ]]` is a link, and the PDF prints its text.
 
 ## Fountain support
 
@@ -73,9 +76,14 @@ three spaces**. Anything indented further is ordinary text.
 
 ### Not supported
 
-Dual dialogue (`^`), lyrics (`~`), sections (`#`), synopses (`=`), Fountain
-notes (`[[ ]]`), and boneyard (`/* */`). Use Obsidian comments (`%% %%`) for
-notes to yourself.
+Dual dialogue (`^`), lyrics (`~`), sections (`#`), and Fountain notes
+(`[[ ]]`, which are links in Obsidian and print as text). Use Obsidian comments
+(`%% %%`) for notes to yourself.
+
+Synopses (`= text`) and boneyard (`/* */`) are not styled, but they are
+ignored like comments, so they never print. A Fountain script brought in from
+another app may hold both, and printing them would leak private notes into the
+finished PDF.
 
 ### Markdown adjustments
 
@@ -94,9 +102,9 @@ Script notes are still Markdown, so a few things clash. In script notes:
   heading, and the plugin agrees: the paragraph and the underline are
   Markdown and are left out of the PDF.
 - **Horizontal rules** (`---`, `***`, `___` on their own line) are Markdown.
-- **Ignored entirely:** frontmatter, fenced code blocks, and `%% %%` comments
-  (whole-line, multi-line, or inline: the text around an inline comment is
-  still screenplay text).
+- **Ignored entirely:** frontmatter, fenced code blocks, `%% %%` comments and
+  `/* */` boneyard (whole-line, multi-line, or inline: the text around an
+  inline comment is still screenplay text), and `= synopsis` lines.
   Nothing inside them is treated as screenplay text.
 - **Headings (`# …`)** stay Markdown headings. You can use them as private
   outline markers, and they are left out of the PDF.
@@ -267,10 +275,13 @@ contact: |
 - Each script carries its own author and contact. There are no defaults in
   settings.
 - Empty or missing fields are simply left off the title page.
-- **Layout:** title, credit, and author (`authors` also works) are centered,
-  starting about a third of the way down, with a blank line between them.
-  Contact sits in the bottom-left corner and the draft date in the
-  bottom-right, as in the Fountain recommendation. Fields print as typed
+- **Layout:** title, credit, author (`authors` also works), and source are
+  centered, starting about a third of the way down, with a blank line between
+  them. Notes, copyright, and contact are stacked in the bottom-left corner,
+  and revision and draft date in the bottom-right, ending on the page's last
+  line, as in the Fountain recommendation. `Date` is used when there is no
+  `Draft date`. Every standard key prints: a field the writer typed is never
+  silently dropped. Fields print as typed
   (emphasis works), so write the title in capitals if you want it that way.
 - **Values:** a field can be text, a multi-line block (`|`), or a list; each
   line or item prints on its own line. The title page has no page number.
@@ -313,8 +324,10 @@ contact: |
   leaves no gap: `Mara %%note%% waits.` prints as `Mara waits.`
 - **Obsidian-only syntax:** `==highlights==`, `~~strikethrough~~`, and
   `` `inline code` `` print their text without the markers (and nothing
-  inside code is treated as emphasis). Tags (`#draft`) and footnotes
-  (`[^1]`, `^[note]`) are left out. Strikethrough prints as plain text
+  inside code is treated as emphasis, a link, or a tag). Tags (`#draft`) and
+  footnotes (`[^1]`, `^[note]`) are left out, except tags that start with a
+  digit: `#4B` in `INT. APARTMENT #4B` is a room number far more often than a
+  tag, so it prints. Strikethrough prints as plain text
   because Fountain has no strikethrough; delete text you want cut.
 - **Unsaved text:** if the note is open in an editor, the export uses the
   editor's current text, so a change typed a moment ago is included even
@@ -330,64 +343,6 @@ contact: |
 - **Output:** saved next to the note as `<note name> <YYYY-MM-DD>.pdf`, in
   local time. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
   and so on, so nothing is overwritten. The PDF opens after export.
-
-## Synonyms
-
-- **Command:** **Show synonyms**, which you bind to a hotkey. It works on the
-  word at or just before the cursor (including just after punctuation:
-  `waits.|` looks up "waits"), or on the current selection. A selection
-  of up to four words is looked up as a phrase (`look at` → `examine`,
-  `regard`); a longer one gets a notice. Like every feature, it is available
-  only in script notes.
-- **Popup:** Obsidian's own menu, opened at the cursor, so it matches the
-  theme and closes with Esc or a click elsewhere. Arrow keys move through it
-  and Enter replaces the word. It has a labelled section per part of speech
-  (**Verbs**, **Nouns**, **Adjectives**, **Adverbs**), up to 20 words each;
-  a section of one word is left out, as it is usually noise. Choosing one is
-  one undoable edit, and capitalization is preserved (`Walked` → `Strolled`,
-  `WALKED` → `STROLLED`).
-- **Data:** the free [Datamuse API](https://www.datamuse.com/api/) ("means
-  like" query with part-of-speech tags, no key). Each result goes in the
-  section of its first part-of-speech tag, keeping Datamuse's order
-  (WordNet's synonyms first, then ranked related words). Results with no
-  part of speech are dropped, and so are forms of the looked-up word: a
-  suggestion whose first word is the looked-up word's first word plus `s`,
-  `es`, `d`, `ed`, `ing`, `e`, `in` or `'s`, or the reverse (`looke`,
-  `lookin`, `looking at` for "look"; `look` for "looked"). Other endings are
-  kept, so "door" still offers `doorway`. Sections follow Datamuse's ranking:
-  "angry" opens with adjectives, "door" with nouns.
-- **Third-person verbs:** a word like "looks" or "peers" is usually a verb in
-  an action line, but Datamuse reads it as a plural noun (appearance;
-  colleagues) and gives its part-of-speech tags only as a noun. So a word
-  ending in -s is also looked up as its base ("look") and as a verb ("to
-  look"). The verb sense's synonyms that can be verbs, then the base's
-  verbs, open the menu as **Verbs**, with -s added back (`watches`,
-  `stares`), so they drop into the sentence. The word's own results follow.
-  If there's no verb sense ("doors"), the Verbs section comes last. Verbs
-  that are already inflected (`strolling`, `strolled`, `laughs`, `went`)
-  are dropped, since adding -s to them can't work.
-- **Network:** each lookup sends the looked-up word or phrase, and nothing
-  else from the note, to `api.datamuse.com`, only when you run the command.
-  The README says so. Requests use Obsidian's `requestUrl` (desktop and
-  mobile) with a 5-second timeout. Results are cached in memory for the
-  session, so repeat lookups are instant and send nothing.
-- **States:** the menu opens once results arrive; a slow request shows a brief
-  "Looking up…" notice first. No results: "No synonyms for 'xyz'". Offline or
-  failed request: "Couldn't reach Datamuse. Check your connection." If the
-  word was edited while the lookup ran, nothing is replaced and a notice
-  asks you to run the command again. The menu opens just below the word, in
-  whichever window (main or pop-out) holds the note.
-- **Other inflections** come from Datamuse as they are: it answers "walked"
-  with past forms and "walking" with -ing forms. Only the -s form needs the
-  extra lookups above.
-
-_Why Datamuse:_ we compared Open English WordNet, Datamuse and the Moby
-Thesaurus on the word "look", against 23 words a screenwriter would want
-(stare, glance, peer, gaze…). WordNet lists no synonyms at all for the main
-sense, so a WordNet-only lookup would offer none of them. Moby offers all 23
-but as 298 unordered entries, and bundling it adds 6–9 MB compressed to
-`main.js`. Datamuse offers 17 of 23, ranked, with nothing to bundle. The cost
-is network use, and part-of-speech sections instead of meaning groups.
 
 ## Architecture
 
@@ -411,32 +366,22 @@ src/
   reading/
     scriptSection.ts       Adds `fn-` classes to a rendered reading-view block, splitting
                            mixed blocks into lines. DOM only, no Obsidian imports.
-  synonyms/                Pure logic for Show synonyms. No Obsidian or DOM imports.
-    target.ts              Cursor or selection in a line → the word or phrase to look up.
-    matchCase.ts           Gives a replacement the capitalization of the word it replaces.
-    datamuse.ts            Datamuse request URL; validates and reads its response.
-    partOfSpeech.ts        Datamuse tags → part of speech; synonym and verb tags.
-    verbForms.ts           Third-person -s: finding the base, adding it back, and
-                           spotting verbs that are already inflected.
-    sections.ts            Datamuse results → the menu's part-of-speech sections.
-    lookup.ts              Runs the one or three Datamuse queries a word needs, with a
-                           session cache and timeout; the fetch is passed in.
   export/                  PDF export. Everything but pdf.ts is pure.
     styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
     page.ts                Page model (rows × columns of styled text) and text boxes.
     layout.ts              Classified script lines → numbered, paginated pages.
     titlePage.ts           Title page fields → title page.
+    scriptDocument.ts      Note text and frontmatter → all pages and the PDF's metadata.
     exportFileName.ts      `<note> <date>.pdf`, numbered so nothing is overwritten.
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
   fonts/
     courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
   obsidian/
-    openEditors.ts         Tracks open CodeMirror editor views, and finds the one behind
-                           an Obsidian `Editor` (to place the synonyms menu at the cursor).
-    synonyms.ts            The Show synonyms command: request, menu, replacement, notices.
     scriptFiles.ts         `isScriptFile`: the script-note rules applied to a vault file.
-    fountainEditor.ts      Registers the editor styling and rechecks open editors on
-                           rename, frontmatter change, and file open.
+    scriptStatus.ts        The events after which a note may have become or stopped
+                           being a script note (rename, frontmatter change, file open).
+    fountainEditor.ts      Registers the editor styling, tracks open editors, and
+                           rechecks them when the script status may have changed.
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
     editorFont.ts          Registers the bundled Courier Prime for script-note editors,
                            in the main window and every pop-out window.
@@ -449,11 +394,6 @@ assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
 tests/                     Unit tests for the pure modules, the editor field, the
                            reading-view styling (in happy-dom), and the PDF writer (Vitest).
 ```
-
-`obsidian/synonyms.ts` finds the editor view through `openEditors.ts`
-because Obsidian's `Editor` has no public way to get the cursor's screen
-position; CodeMirror's `coordsAtPos` gives it, and `editorInfoField` (public)
-links each CodeMirror view to its `Editor`.
 
 **The page model.** Layout works on a monospaced grid: a page is 55 rows of
 60 columns, and every line is placed at a row and column. Courier Prime is
@@ -476,7 +416,10 @@ columns to points and draws.
   only if profiling shows a problem.
 - **One definition of "script note".** `obsidian/scriptFiles.ts`
   (`isScriptFile`) is the only place that decides it, and every feature
-  asks it. Frontmatter comes from Obsidian's metadata cache, so adding
+  asks it. `obsidian/scriptStatus.ts` is the only list of events that can
+  change the answer, so the editor and the tab class can't drift apart. A
+  recheck that finds the status unchanged keeps the editor's decorations
+  as they are. Frontmatter comes from Obsidian's metadata cache, so adding
   `fountain: false` takes effect once Obsidian has parsed the change (a moment
   after typing), not on the keystroke itself.
 - **Namespaced CSS.** All classes start with `fn-`, so they don't collide with
@@ -507,59 +450,6 @@ columns to points and draws.
   `.env`. `npm run check` builds without copying (`--skip-vaults`), so
   checking unfinished work doesn't send it to your phone.
 
-## Build order
-
-1. Repo scaffold, with the original scene-heading highlighter moved over and
-   fixed.
-2. Recognizing script notes (folder rule and `fountain: false`).
-3. All v1 editor styling, with tests.
-4. Title page and PDF export.
-5. Synonyms.
-
-Steps 1–4 are done. Step 5 is built; the menu's keyboard handling still
-needs checking in the app.
-
-### Step 4 plan (done)
-
-Built in this order:
-
-1. **Layout** (`src/export/layout.ts`, pure, tested). Turns `classifyLines`
-   output into positioned lines on numbered pages: wraps each element at its
-   width, paginates at about 55 lines per page, honors `===`, and splits
-   dialogue across pages with `(MORE)` / `(CONT'D)`. It never leaves a scene
-   heading or character name alone at the bottom of a page. Scene headings are
-   uppercased here. Comments and `#` headings are already removed by the
-   classifier; links become plain text (alias if present), and embeds and
-   images are dropped.
-2. **Title page** (`src/export/titlePage.ts`, pure, tested). Frontmatter (or
-   the filename for `title`) → title-page lines; empty fields are left off.
-3. **PDF writer** (`src/export/pdf.ts`). Draws laid-out pages with
-   [`pdf-lib`](https://pdf-lib.js.org/) using a bundled Courier Prime (SIL
-   Open Font License). Building the PDF in the plugin keeps export working on
-   mobile. These are the plugin's first runtime dependencies (a few hundred
-   KB), accepted as normal for a PDF-exporting plugin.
-4. **Obsidian wiring** (`src/obsidian/`). The **Export to PDF**
-   command and the file-menu item, both only for script notes (via
-   `isScriptFile`); saving with the dated, never-overwriting name; opening
-   the PDF.
-
-### Step 5 plan (synonyms)
-
-1. **Pure logic** (`src/synonyms/`, tested). Find the target (word at or
-   before the cursor, or a selection of up to four words); match the
-   replacement's case to the original; turn Datamuse responses into
-   part-of-speech sections, capped and filtered.
-2. **Obsidian wiring** (`src/obsidian/synonyms.ts`). The command (script notes
-   only), the `requestUrl` call with timeout and session cache, the menu at the
-   cursor, and the notices. Check the menu's keyboard handling in the app.
-3. **Docs.** README: the command and exactly what it sends over the network.
-
 ## Later
 
-- A synonyms popup suited to long lists. With up to 20 words per
-  part-of-speech section, Obsidian's menu gets long; a layout that shows
-  more at once (columns per section, or a searchable list) would read
-  better.
-- An offline source (e.g. Moby Thesaurus, ranked by word frequency) as a
-  fallback when Datamuse can't be reached.
 - Publishing to the Obsidian community plugin list.

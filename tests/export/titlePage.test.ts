@@ -92,3 +92,50 @@ describe("scriptTitle", () => {
     expect(scriptTitle(undefined, "Heist")).toBe("Heist");
   });
 });
+
+describe("layoutTitlePage with every field", () => {
+  const page = layoutTitlePage(
+    {
+      title: "Heist",
+      author: "Mike",
+      source: "Based on the novel by Sam",
+      date: "2026-01-01",
+      revision: "Blue draft",
+      notes: "Do not share",
+      copyright: "(c) 2026 Mike",
+      contact: "you@example.com",
+    },
+    "x",
+  );
+
+  it("centers the source under the author", () => {
+    expect(lineWithText(page, "Based on the novel by Sam")).toMatchObject({
+      row: 22,
+    });
+  });
+
+  it("stacks notes, copyright, and contact in the bottom-left corner", () => {
+    const rows = ["Do not share", "(c) 2026 Mike", "you@example.com"].map(
+      (text) => lineWithText(page, text),
+    );
+    expect(rows.map((line) => line?.row)).toEqual([
+      LINES_PER_PAGE - 5,
+      LINES_PER_PAGE - 3,
+      LINES_PER_PAGE - 1,
+    ]);
+    expect(rows.every((line) => line?.column === 0)).toBe(true);
+  });
+
+  it("uses date when there is no draft date, under the revision", () => {
+    expect(lineWithText(page, "Blue draft")?.row).toBe(LINES_PER_PAGE - 3);
+    expect(lineWithText(page, "2026-01-01")?.row).toBe(LINES_PER_PAGE - 1);
+  });
+
+  it("prefers draft date over date", () => {
+    const both = layoutTitlePage(
+      { draft_date: "2026-12-07", date: "2026-01-01" },
+      "x",
+    );
+    expect(texts(both)).toEqual(["x", "2026-12-07"]);
+  });
+});

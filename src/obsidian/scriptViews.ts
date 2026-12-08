@@ -1,6 +1,7 @@
 import { MarkdownView } from "obsidian";
 import type { Plugin, TFile } from "obsidian";
 import { isScriptFile } from "./scriptFiles";
+import { onScriptStatusMayChange } from "./scriptStatus";
 
 const SCRIPT_VIEW_CLASS = "fn-script-view";
 
@@ -30,9 +31,7 @@ export function registerScriptViewClass(plugin: Plugin): void {
 
   app.workspace.onLayoutReady(markScriptViews);
   plugin.registerEvent(app.workspace.on("layout-change", markScriptViews));
-  plugin.registerEvent(app.workspace.on("file-open", markScriptViews));
-  plugin.registerEvent(app.vault.on("rename", markScriptViews));
-  plugin.registerEvent(app.metadataCache.on("changed", markScriptViews));
+  onScriptStatusMayChange(plugin, markScriptViews);
   plugin.register(() => {
     for (const view of markdownViews(plugin)) {
       view.containerEl.classList.remove(SCRIPT_VIEW_CLASS);

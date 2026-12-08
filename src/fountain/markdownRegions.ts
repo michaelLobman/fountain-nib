@@ -4,7 +4,11 @@ const ATX_HEADING = /^ {0,3}#{1,6}(?:\s|$)/;
 const SETEXT_UNDERLINE = /^ {0,3}(?:=+|-+)\s*$/;
 const THEMATIC_BREAK = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const BLOCKQUOTE = /^ {0,3}>/;
-const COMMENT_DELIMITER = "%%";
+const SYNOPSIS = /^ {0,3}=(?!=)\s*\S/;
+const COMMENT_CLOSERS: ReadonlyMap<string, string> = new Map([
+  ["%%", "%%"],
+  ["/*", "*/"],
+]);
 const LEADING_SPACE = /^\s+/;
 const TRAILING_SPACE = /\s$/;
 
@@ -13,15 +17,15 @@ export interface FountainText {
   readonly printText: string;
 }
 
+interface CommentDelimiter {
+  readonly index: number;
+  readonly length: number;
+  readonly closer: string | null;
+}
+
 interface OpenFence {
   readonly char: string;
   readonly length: number;
-}
-
-export function extractFountainText(
-  lines: readonly string[],
-): (string | null)[] {
-  return extractFountainLines(lines).map((line) => line?.text ?? null);
 }
 
 export function extractFountainLines(
@@ -37,7 +41,7 @@ function maskBlocksAndComments(
 ): (FountainText | null)[] {
   const frontmatterEnd = findFrontmatterEnd(lines);
   let openFence: OpenFence | null = null;
-  let inComment = false;
+  let openComment: string | null = null;
 
   return lines.map((line, i) => {
     if (i <= frontmatterEnd) return null;
@@ -45,12 +49,12 @@ function maskBlocksAndComments(
       if (closesFence(line, openFence)) openFence = null;
       return null;
     }
-    if (!inComment) {
+    if (openComment === null) {
       openFence = parseFenceOpening(line);
       if (openFence) return null;
     }
-    const masked = maskComments(line, inComment);
-    inComment = masked.endsInComment;
+    const masked = maskComments(line, openComment);
+    openComment = masked.openComment;
     return toFountainText(line, masked);
   });
 }
@@ -76,24 +80,30 @@ function toFountainText(
   masked: FountainText,
 ): FountainText | null {
   const isCommentOnly = masked.text.trim() === "" && original.trim() !== "";
-  if (isCommentOnly || ATX_HEADING.test(masked.text)) return null;
+  if (
+    isCommentOnly ||
+    ATX_HEADING.test(masked.text) ||
+    SYNOPSIS.test(masked.text)
+  ) {
+    return null;
+  }
   return masked;
 }
 
 function maskComments(
   line: string,
-  startsInComment: boolean,
-): FountainText & { readonly endsInComment: boolean } {
+  startsInComment: string | null,
+): FountainText & { readonly openComment: string | null } {
   let text = "";
   let printText = "";
-  let inComment = startsInComment;
-  let followsComment = startsInComment;
+  let closer = startsInComment;
+  let followsComment = startsInComment !== null;
   let position = 0;
   while (position < line.length) {
-    const delimiter = line.indexOf(COMMENT_DELIMITER, position);
-    const segmentEnd = delimiter === -1 ? line.length : delimiter;
+    const delimiter = nextCommentDelimiter(line, position, closer);
+    const segmentEnd = delimiter?.index ?? line.length;
     const segment = line.slice(position, segmentEnd);
-    if (inComment) {
+    if (closer !== null) {
       text += " ".repeat(segment.length);
     } else {
       text += segment;
@@ -101,13 +111,32 @@ function maskComments(
         ? joinAfterComment(printText, segment)
         : segment;
     }
-    if (delimiter === -1) break;
-    text += " ".repeat(COMMENT_DELIMITER.length);
-    followsComment = inComment;
-    inComment = !inComment;
-    position = delimiter + COMMENT_DELIMITER.length;
+    if (!delimiter) break;
+    text += " ".repeat(delimiter.length);
+    followsComment = closer !== null;
+    closer = delimiter.closer;
+    position = delimiter.index + delimiter.length;
   }
-  return { text, printText, endsInComment: inComment };
+  return { text, printText, openComment: closer };
+}
+
+function nextCommentDelimiter(
+  line: string,
+  position: number,
+  closer: string | null,
+): CommentDelimiter | null {
+  if (closer !== null) {
+    const index = line.indexOf(closer, position);
+    return index === -1 ? null : { index, length: closer.length, closer: null };
+  }
+  let next: CommentDelimiter | null = null;
+  for (const [opener, openerCloser] of COMMENT_CLOSERS) {
+    const index = line.indexOf(opener, position);
+    if (index !== -1 && (!next || index < next.index)) {
+      next = { index, length: opener.length, closer: openerCloser };
+    }
+  }
+  return next;
 }
 
 function joinAfterComment(before: string, segment: string): string {

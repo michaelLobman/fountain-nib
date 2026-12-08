@@ -79,6 +79,18 @@ describe("toStyledRuns: Obsidian-only syntax", () => {
     expect(describeRuns(text).join("")).toBe(expected);
   });
 
+  it("keeps tags that start with a digit, such as room numbers", () => {
+    expect(describeRuns("INT. APARTMENT #4B - NIGHT").join("")).toBe(
+      "INT. APARTMENT #4B - NIGHT",
+    );
+  });
+
+  it("leaves links and tags inside inline code alone", () => {
+    expect(describeRuns("Type `[[x]] #tag` now").join("")).toBe(
+      "Type [[x]] #tag now",
+    );
+  });
+
   it("keeps a number sign that isn't a tag", () => {
     expect(describeRuns("Room #12, then#3.").join("")).toBe(
       "Room #12, then#3.",
