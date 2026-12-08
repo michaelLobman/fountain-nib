@@ -1,10 +1,32 @@
+/*
+ * A script note's text column is a printed page's 60 columns (6" of Courier
+ * at 10 characters per inch), so lines wrap where the PDF wraps them. Courier
+ * Prime's characters are 0.6em wide, so 60 columns are 36em. The indents are
+ * the PDF's columns as fractions of those 60, so they also hold in panes
+ * narrower than a page.
+ */
+.fn-script-view {
+  --fn-page-width: 36em;
+  --file-line-width: var(--fn-page-width);
+}
+
+.fn-script-view .markdown-source-view.mod-cm6 .cm-sizer,
+.fn-script-view .markdown-preview-view .markdown-preview-sizer {
+  max-width: var(--fn-page-width);
+  margin-inline: auto;
+}
+
+.fn-script-view .markdown-source-view.mod-cm6 :is(.cm-content, .cm-line) {
+  max-width: var(--fn-page-width);
+}
+
 .markdown-source-view.mod-cm6,
 .markdown-preview-view {
-  --fn-character-start: 37%;
-  --fn-dialogue-start: 17%;
-  --fn-dialogue-end: 25%;
-  --fn-parenthetical-start: 27%;
-  --fn-parenthetical-end: 32%;
+  --fn-character-start: calc(100% * 22 / 60);
+  --fn-dialogue-start: calc(100% * 10 / 60);
+  --fn-dialogue-end: calc(100% * 15 / 60);
+  --fn-parenthetical-start: calc(100% * 16 / 60);
+  --fn-parenthetical-end: calc(100% * 19 / 60);
 }
 
 body.is-phone :is(.markdown-source-view.mod-cm6, .markdown-preview-view) {

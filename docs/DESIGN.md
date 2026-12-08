@@ -106,11 +106,14 @@ Script notes are still Markdown, so a few things clash. In script notes:
 - **Layout:** standard screenplay proportions, matching the PDF. Character
   names start at a fixed indent, dialogue sits in a narrow column,
   parentheticals are indented further, and transitions are right-aligned.
-  The indents are fractions of the editor's line width, scaled from a
-  printed page's 6" text area: character names start 2.2" in, dialogue
-  starts 1" in and is 3.5" wide, and parentheticals start 1.6" in and are
-  2.5" wide. Indents shrink on narrow (phone) screens so dialogue stays
-  readable.
+  The text column is as wide as a printed page's 6" text area, 60 Courier
+  characters, whatever the font size or the "Readable line length" setting,
+  so lines wrap where the PDF wraps them (Highland's Narrow column does the
+  same). Character names start 22 characters in (2.2"), dialogue starts 10
+  in and is 35 wide (1" and 3.5"), and parentheticals start 16 in and are 25
+  wide (1.6" and 2.5"). The indents are fractions of the column, so they
+  scale down in panes narrower than a page. Indents shrink further on phones
+  so dialogue stays readable.
 - **Why names aren't centered:** dialogue sits left of center (1" in from
   the left, 1.5" from the right), so a name centered on the whole line
   lands right of the dialogue under it and right of where the PDF prints
