@@ -8,7 +8,6 @@ body {
   --fn-title-page-color: var(--text-muted);
   --fn-page-break-color: var(--text-faint);
   --fn-caret-color: var(--text-normal);
-  --fn-caret-width: 2px;
   --fn-selection-color: var(--text-selection);
 }
 
@@ -33,13 +32,8 @@ body {
   background-color: var(--fn-background);
 }
 
-.fn-script-view .cm-cursorLayer {
-  animation: none !important;
-}
-
-.fn-script-view .cm-cursor {
-  border-left-width: var(--fn-caret-width);
-  margin-left: calc(var(--fn-caret-width) / -2);
+.fn-script-view .markdown-source-view.mod-cm6 .cm-content {
+  caret-animation: manual;
 }
 
 .fn-script-view,

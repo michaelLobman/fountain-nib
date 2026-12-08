@@ -102,9 +102,7 @@ use their own palette. To change them, add a
 The variables: `--fn-background`, `--fn-text-color`,
 `--fn-scene-heading-color`, `--fn-transition-color`, `--fn-character-color`,
 `--fn-parenthetical-color`, `--fn-title-page-color`, `--fn-page-break-color`,
-`--fn-caret-color`, and `--fn-selection-color`. The cursor in script notes is
-steady rather than blinking; `--fn-caret-width` sets its thickness (default
-`2px`).
+`--fn-caret-color`, and `--fn-selection-color`.
 
 ## Install (manual)
 
