@@ -68,22 +68,22 @@ body {
 
 @container fn-script-column (width < 27em) {
   :is(.fn-character, .fn-dialogue, .fn-parenthetical) {
-    --fn-character-start: min(
-      calc(12 * var(--fn-char-width)),
-      calc(100% * 12 / 35)
-    );
     --fn-dialogue-start: min(
+      calc(4 * var(--fn-char-width)),
+      calc(100% * 4 / 35)
+    );
+    --fn-dialogue-end: min(calc(2 * var(--fn-char-width)), calc(100% * 2 / 35));
+    --fn-parenthetical-start: min(
       calc(8 * var(--fn-char-width)),
       calc(100% * 8 / 35)
     );
-    --fn-dialogue-end: 0px;
-    --fn-parenthetical-start: min(
-      calc(10 * var(--fn-char-width)),
-      calc(100% * 10 / 35)
-    );
     --fn-parenthetical-end: min(
-      calc(2 * var(--fn-char-width)),
-      calc(100% * 2 / 35)
+      calc(4 * var(--fn-char-width)),
+      calc(100% * 4 / 35)
+    );
+    --fn-character-start: min(
+      calc(12 * var(--fn-char-width)),
+      calc(100% * 12 / 35)
     );
   }
 }

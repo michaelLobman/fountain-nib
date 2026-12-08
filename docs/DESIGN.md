@@ -144,18 +144,20 @@ Script notes are still Markdown, so a few things clash. In script notes:
   upright, a split pane, or iPad Split View) use a compact layout instead of
   the scaled page. The choice is made by the column's width in characters
   (a CSS container query on the column, 45 × 0.6em = 27em), not by device,
-  so a phone held sideways gets the page layout. The compact layout follows
-  Highland Pro's phone editor, measured from screenshots of the same scene
-  at the same text size (about 35 characters a line). A narrow line is too
-  short for the page's dialogue column (a scaled page leaves dialogue about
-  20 characters), so dialogue runs to the right margin instead of being
-  indented on both sides. The indents are counts of characters, not
-  fractions of the line, so they mean the same at every width and text
-  size: dialogue starts 8 characters in and character names 12 (Highland:
-  7.9 and 12.1), keeping names clearly right of the dialogue.
-  Parentheticals start 10 in and stop 2 short of the margin (an estimate;
-  not yet measured). On a line shorter than 35 characters each indent
+  so a phone held sideways gets the page layout.
+  The compact layout uses even steps of 4 characters: dialogue starts 4
+  in and stops 2 short of the margin, parentheticals start 8 in and stop 4
+  short, and character names start 12 in. The indents are counts of
+  characters, not fractions of the line, so they mean the same at every
+  width and text size. On a line shorter than 35 characters each indent
   shrinks in proportion, so very narrow lines keep room for text.
+  _Why:_ three layouts were compared side by side at phone widths on
+  2026-12-08. The page's proportions, scaled down, leave dialogue about 20
+  characters a line, and even short parentheticals wrap. Highland Pro's phone
+  editor (dialogue at 8 running to the margin, names at 12) was the first
+  compact layout. Even steps fit the most words per line and are the
+  simplest rule; the 2-character right bound keeps dialogue from reading as
+  action.
 - **Phone margins:** script notes get 16px side margins instead of
   Obsidian's 24px, which gives each line about two more characters.
 - **Why names aren't centered:** dialogue sits left of center (1" in from
