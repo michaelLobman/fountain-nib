@@ -152,15 +152,18 @@ describe("classifyLines: character and dialogue", () => {
 });
 
 describe("classifyLines: transitions", () => {
-  it.each(["CUT TO:", "SMASH CUT TO:", "  DISSOLVE TO:"])(
-    "accepts %j between blank lines",
-    (line) => {
-      expect(classify(`\n${line}\n`)[1]).toBe("transition");
-    },
-  );
+  it.each([
+    "CUT TO:",
+    "SMASH CUT TO:",
+    "  DISSOLVE TO:",
+    "cut to:",
+    "Match cut to:",
+  ])("accepts %j between blank lines", (line) => {
+    expect(classify(`\n${line}\n`)[1]).toBe("transition");
+  });
 
-  it("rejects a mixed-case transition", () => {
-    expect(classify("Cut to:")).toEqual(["action"]);
+  it("keeps a line ending in to: as dialogue inside a speech", () => {
+    expect(classify("MARA\ncut to:")[1]).toBe("dialogue");
   });
 
   it("requires blank lines around a transition", () => {

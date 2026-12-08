@@ -150,7 +150,7 @@ function isSceneHeading(content: string): boolean {
 }
 
 function isTransition(content: string): boolean {
-  return content.endsWith("TO:") && isAllCaps(content);
+  return content.toUpperCase().endsWith("TO:");
 }
 
 function isCharacter(content: string): boolean {
