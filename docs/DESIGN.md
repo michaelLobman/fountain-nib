@@ -180,14 +180,14 @@ Script notes are still Markdown, so a few things clash. In script notes:
   as the PDF and Highland Pro's screenplay font), at the theme's text size.
 - **Marking script notes:** a script note's editor carries the `fn-script`
   class (its font keys on this, so it works in any editor, including
-  embedded ones), and its tab carries `fn-script-view` (the dark palette and
+  embedded ones), and its tab carries `fn-script-view` (the colors and the
   reading-view font key on this, so they cover reading view too).
 - **Modes:** Live Preview, Source mode, and reading view (see
   [Reading view](#reading-view)).
 
 ### Colors
 
-| Variable                   | Colors                  | Default (light mode)   |
+| Variable                   | Colors                  | Default                |
 | -------------------------- | ----------------------- | ---------------------- |
 | `--fn-background`          | The script tab          | `--background-primary` |
 | `--fn-text-color`          | Action and dialogue     | `--text-normal`        |
@@ -200,14 +200,16 @@ Script notes are still Markdown, so a few things clash. In script notes:
 | `--fn-caret-color`         | The caret               | `--text-normal`        |
 | `--fn-selection-color`     | Selected text           | `--text-selection`     |
 
-- **Defaults:** in light mode each variable takes the active theme's color,
-  so the plugin works with any theme and the accent color setting. In dark
-  mode they take the [dark mode palette](#dark-mode-palette).
-- **Where they're set:** the defaults are set on `body`, the dark palette on
-  `:where(.theme-dark) .fn-script-view`. `:where()` keeps the palette's
-  specificity to one class, so a snippet's `.fn-script-view { … }` (both
-  modes) or `.theme-dark .fn-script-view { … }` (one mode) wins without
-  `!important`.
+- **Defaults:** in both modes each variable takes the active theme's color,
+  so the plugin works with any theme and the accent color setting. The
+  [dark palette](#sky-blue-and-orange-dark-palette) is an optional snippet.
+- **Where they're set:** the defaults are set on `body`, so a snippet's
+  `.fn-script-view { … }` (both modes) or `.theme-dark .fn-script-view { … }`
+  (one mode) wins without `!important`.
+- **Why the plugin has no palette of its own:** it used to give script tabs a
+  fixed dark palette, overriding the theme. Following the theme respects the
+  user's choice and Obsidian's guidance to build on its CSS variables, and the
+  palette is a few lines of snippet for anyone who wants it.
 - **Why separate variables instead of overriding the theme's:** a script tab
   used to redefine `--text-accent` and the other theme colors, so nothing
   could change just scene headings. The script tab now maps only the
@@ -216,11 +218,10 @@ Script notes are still Markdown, so a few things clash. In script notes:
 - **No setting, no Style Settings block:** a snippet is a few lines, and
   keeping customization in CSS keeps the plugin free of settings.
 
-### Dark mode palette
+### Sky blue and orange dark palette
 
-In dark mode, a script note's tab uses its own palette (the defaults of the
-[color variables](#colors)), built for long
-writing sessions on the principles of
+An optional snippet (in the README) that sets the
+[color variables](#colors) for dark mode, built for long writing sessions on the principles of
 [Material 3's dark theme](https://m3.material.io/styles/color/system/how-the-system-works):
 dark grey rather than black, off-white rather than white text, and
 desaturated, light accent colors. The values are tones from Material 3's
@@ -246,8 +247,8 @@ predictable; ratios are against the background.
   tone 90 keeps contrast far above WCAG AAA (7:1).
 - **Two hues, two jobs:** sky blue (HCT hue 238) marks the script; orange
   (hue 53) marks you: the caret and the selection. Scene headings and
-  transitions are sky blue at tone 80 (Material 3's dark-theme accent tone),
-  a light blue like Highland Pro's scene headings. The caret is tone 70, a
+  transitions are sky blue at tone 80 (Material 3's dark-theme accent tone).
+  The caret is tone 70, a
   little stronger, because a one-pixel line needs more color to find at a
   glance.
 - **Selection:** the caret's orange, muted (chroma 30) at tone 30, Material
@@ -257,8 +258,6 @@ predictable; ratios are against the background.
   be hard to see. Blue is the usual selection color and was tried first
   (`#2d4960`); orange was chosen to match the caret and to keep blue for
   scene headings alone. `==Highlights==` keep the theme's color.
-- Replaces the earlier Highland Pro Monokai colors (`#232323`, `#f7f7f7`, a
-  pink caret).
 
 ### Reading view
 
@@ -435,7 +434,7 @@ src/
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
     editorFont.ts          Registers the bundled Courier Prime for script-note editors,
                            in the main window and every pop-out window.
-    scriptViews.ts         Marks script-note tabs with `fn-script-view` (dark palette,
+    scriptViews.ts         Marks script-note tabs with `fn-script-view` (colors,
                            reading-view font), and re-renders reading view when a
                            note's script status changes.
     readingView.ts         Reading-view post-processor: classifies the note and styles

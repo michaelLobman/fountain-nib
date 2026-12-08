@@ -11,19 +11,6 @@ body {
   --fn-selection-color: var(--text-selection);
 }
 
-:where(.theme-dark) .fn-script-view {
-  --fn-background: #131313;
-  --fn-text-color: #e2e2e2;
-  --fn-scene-heading-color: #83cfff;
-  --fn-transition-color: #83cfff;
-  --fn-character-color: #e2e2e2;
-  --fn-parenthetical-color: #ababab;
-  --fn-title-page-color: #ababab;
-  --fn-page-break-color: #848484;
-  --fn-caret-color: #ff8e33;
-  --fn-selection-color: #693b19;
-}
-
 .fn-script-view {
   --background-primary: var(--fn-background);
   --text-normal: var(--fn-text-color);
