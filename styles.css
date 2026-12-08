@@ -107,6 +107,10 @@ body.is-phone :is(.markdown-source-view.mod-cm6, .markdown-preview-view) {
   font-style: inherit;
 }
 
+.markdown-preview-view .fn-script-text {
+  white-space: pre-wrap;
+}
+
 .markdown-preview-view .fn-line {
   display: block;
 }

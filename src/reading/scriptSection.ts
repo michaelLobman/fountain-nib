@@ -7,6 +7,8 @@ export interface SectionLines {
   readonly lineEnd: number;
 }
 
+const SCRIPT_TEXT_CLASS = "fn-script-text";
+
 const NON_SCRIPT_KINDS: ReadonlySet<LineKind> = new Set(["blank", "markdown"]);
 
 export function sectionScriptLines(
@@ -22,11 +24,35 @@ export function styleScriptSection(
   section: HTMLElement,
   lines: readonly ClassifiedLine[],
 ): void {
+  if (lines.length === 0) return;
+  preserveSpaces(section);
   layOutLines(
     section,
     lines.map((line) => line.kind),
   );
   underlineEmphasis(section, lines.flatMap(emphasisSpans));
+}
+
+function preserveSpaces(section: HTMLElement): void {
+  const paragraph = section.querySelector(
+    ":scope > p, :scope > blockquote > p",
+  );
+  if (!paragraph) return;
+  for (const text of textNodesIn(paragraph)) joinSourceLineEnds(text);
+  paragraph.classList.add(SCRIPT_TEXT_CLASS);
+}
+
+function textNodesIn(element: Element): Text[] {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  return nodes;
+}
+
+function joinSourceLineEnds(text: Text): void {
+  const followsBreak = text.previousSibling?.nodeName === "BR";
+  const data = followsBreak ? text.data.replace(/^\n/, "") : text.data;
+  text.data = data.replace(/\n/g, " ");
 }
 
 function layOutLines(section: HTMLElement, kinds: readonly LineKind[]): void {

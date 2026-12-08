@@ -11,6 +11,12 @@ function linesOf(...kinds: LineKind[]): ClassifiedLine[] {
   return kinds.map((kind) => ({ kind, text: "" }));
 }
 
+function classesOf(element: Element | null | undefined): string[] {
+  return Array.from(element?.classList ?? []).filter(
+    (name) => name !== "fn-script-text",
+  );
+}
+
 function section(html: string): HTMLElement {
   const element = document.createElement("div");
   element.innerHTML = html;
@@ -44,7 +50,7 @@ describe("styleScriptSection", () => {
   it("classes a single-element paragraph", () => {
     const element = section("<p>CUT TO:</p>");
     styleScriptSection(element, linesOf("transition"));
-    expect(element.querySelector("p")?.className).toBe("fn-transition");
+    expect(classesOf(element.querySelector("p"))).toEqual(["fn-transition"]);
   });
 
   it("splits a mixed paragraph into one element per line", () => {
@@ -66,10 +72,10 @@ describe("styleScriptSection", () => {
   });
 
   it("leaves a mixed paragraph alone when its lines don't match", () => {
-    const html = "<p>MARA Where is it?</p>";
-    const element = section(html);
+    const element = section("<p>MARA Where is it?</p>");
     styleScriptSection(element, linesOf("character", "dialogue"));
-    expect(element.innerHTML).toBe(html);
+    expect(classesOf(element.querySelector("p"))).toEqual([]);
+    expect(element.querySelector("span")).toBeNull();
   });
 
   it("classes a blockquote holding centered text or a transition", () => {
@@ -83,16 +89,16 @@ describe("styleScriptSection", () => {
   it("gives FADE IN both transition classes", () => {
     const element = section("<p>FADE IN:</p>");
     styleScriptSection(element, linesOf("fadeIn"));
-    expect(element.querySelector("p")?.className).toBe(
-      "fn-transition fn-fade-in",
-    );
+    expect(classesOf(element.querySelector("p"))).toEqual([
+      "fn-transition",
+      "fn-fade-in",
+    ]);
   });
 
   it("does nothing for action or Markdown-only sections", () => {
-    const html = "<p>Mara slams the drawer.</p>";
-    const action = section(html);
+    const action = section("<p>Mara slams the drawer.</p>");
     styleScriptSection(action, linesOf("action"));
-    expect(action.innerHTML).toBe(html);
+    expect(classesOf(action.querySelector("p"))).toEqual([]);
 
     const heading = section("<h1>Act one</h1>");
     styleScriptSection(heading, linesOf());
@@ -114,5 +120,21 @@ describe("styleScriptSection", () => {
     const element = section("<p><em><strong>now</strong></em></p>");
     styleScriptSection(element, [{ kind: "action", text: "_**now**_" }]);
     expect(element.querySelector("em")?.className).toBe("fn-underline");
+  });
+
+  it("keeps runs of spaces, without turning line ends into blank lines", () => {
+    const element = section("<p>MARA<br>\nWhere  is it?</p>");
+    styleScriptSection(element, linesOf("character", "dialogue"));
+    const paragraph = element.querySelector("p");
+    expect(paragraph?.classList.contains("fn-script-text")).toBe(true);
+    expect(paragraph?.textContent).toBe("MARAWhere  is it?");
+  });
+
+  it("turns line ends joined without a break into spaces", () => {
+    const element = section("<p>Mara slams\nthe drawer.</p>");
+    styleScriptSection(element, linesOf("action", "action"));
+    expect(element.querySelector("p")?.textContent).toBe(
+      "Mara slams the drawer.",
+    );
   });
 });

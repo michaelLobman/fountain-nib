@@ -197,6 +197,11 @@ classifier as the editor, and adds the same `fn-` classes:
   knows which spans are `_underline_` and which are `*italic*`, and matches
   them in order to the rendered `<em>` elements, so `*really*` and
   `_really_` on one line are told apart.
+- **Spaces:** HTML collapses runs of spaces, so `INT.  KITCHEN` (two
+  spaces) would show one. Script paragraphs keep their spaces
+  (`white-space: pre-wrap`), as in the editor and PDF. The newline Obsidian
+  leaves after each rendered line break is removed first, so it doesn't
+  become a blank line.
 - Reading view never has less styling than the editor. Like the editor, it
   shows text as typed: forcing characters (`@`, `>`, `<`) stay visible.
 
