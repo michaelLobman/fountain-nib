@@ -25,6 +25,10 @@ same commit as the code.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
 - A synonym lookup. One was built and removed to keep the plugin lean; its
   decisions are kept in [future/synonyms.md](future/synonyms.md).
+- Rewriting typed punctuation (an iOS smart em dash or ellipsis back to
+  `--` or `...`). It was built and removed: the plugin never changes the
+  note's text, and the keyboard's own setting does the job. See
+  [future/typed-punctuation.md](future/typed-punctuation.md).
 
 ## Script notes
 

@@ -7,7 +7,6 @@ import {
   fountainEditorExtension,
   recheckScriptNote,
 } from "../editor/fountainDecorations";
-import { typedPunctuationExtension } from "../editor/typedPunctuation";
 import { isScriptFile } from "./scriptFiles";
 import { onScriptStatusMayChange } from "./scriptStatus";
 
@@ -17,10 +16,7 @@ export function registerFountainEditor(plugin: Plugin): void {
 
   const isScriptNote = (state: EditorState): boolean =>
     isScriptFile(app, fileOf(state));
-  plugin.registerEditorExtension([
-    fountainEditorExtension(isScriptNote),
-    typedPunctuationExtension(isScriptNote),
-  ]);
+  plugin.registerEditorExtension(fountainEditorExtension(isScriptNote));
 
   onScriptStatusMayChange(plugin, () => {
     for (const view of openViews) {
