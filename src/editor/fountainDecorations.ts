@@ -41,13 +41,17 @@ const UNDERLINE_DECORATION = Decoration.mark({ class: "fn-underline" });
 
 const SCRIPT_EDITOR_ATTRIBUTES = { class: "fn-script" };
 
-interface ScriptEditorState {
+interface ScriptStyling {
   readonly isScript: boolean;
   readonly decorations: DecorationSet;
   readonly script: ClassifiedScript | null;
 }
 
-const NOT_A_SCRIPT: ScriptEditorState = {
+interface ScriptEditorState extends ScriptStyling {
+  readonly awaitedDialogue: DecorationSet;
+}
+
+const NOT_A_SCRIPT: ScriptStyling = {
   isScript: false,
   decorations: Decoration.none,
   script: null,
@@ -56,32 +60,20 @@ const NOT_A_SCRIPT: ScriptEditorState = {
 export function fountainEditorExtension(
   isScriptNote: (state: EditorState) => boolean,
 ): Extension {
-  const script = scriptField(isScriptNote);
-  return [script, awaitedDialogueField(script)];
-}
-
-function scriptField(
-  isScriptNote: (state: EditorState) => boolean,
-): StateField<ScriptEditorState> {
   return StateField.define<ScriptEditorState>({
     create: (state) =>
-      isScriptNote(state) ? classifiedState(state.doc) : NOT_A_SCRIPT,
+      withAwaitedDialogue(
+        state,
+        isScriptNote(state) ? classifiedState(state.doc) : NOT_A_SCRIPT,
+      ),
     update: (value, transaction) => {
-      if (transaction.docChanged) {
-        if (!isScriptNote(transaction.state)) return NOT_A_SCRIPT;
-        return value.script
-          ? editedState(value, value.script, transaction)
-          : classifiedState(transaction.state.doc);
-      }
-      if (!transaction.effects.some((effect) => effect.is(recheckScriptNote))) {
-        return value;
-      }
-      const isScript = isScriptNote(transaction.state);
-      if (isScript === value.isScript) return value;
-      return isScript ? classifiedState(transaction.state.doc) : NOT_A_SCRIPT;
+      const styling = updatedStyling(value, transaction, isScriptNote);
+      if (styling === value && !transaction.selection) return value;
+      return withAwaitedDialogue(transaction.state, styling);
     },
     provide: (field) => [
       EditorView.decorations.from(field, (value) => value.decorations),
+      EditorView.decorations.from(field, (value) => value.awaitedDialogue),
       EditorView.editorAttributes.from(field, (value) =>
         value.isScript ? SCRIPT_EDITOR_ATTRIBUTES : {},
       ),
@@ -89,25 +81,35 @@ function scriptField(
   });
 }
 
-function awaitedDialogueField(
-  script: StateField<ScriptEditorState>,
-): StateField<DecorationSet> {
-  return StateField.define<DecorationSet>({
-    create: (state) => awaitedDialogue(state, state.field(script)),
-    update: (value, transaction) =>
-      transaction.docChanged ||
-      transaction.selection ||
-      transaction.startState.field(script, false) !==
-        transaction.state.field(script)
-        ? awaitedDialogue(transaction.state, transaction.state.field(script))
-        : value,
-    provide: (field) => EditorView.decorations.from(field),
-  });
+function updatedStyling(
+  value: ScriptStyling,
+  transaction: Transaction,
+  isScriptNote: (state: EditorState) => boolean,
+): ScriptStyling {
+  if (transaction.docChanged) {
+    if (!isScriptNote(transaction.state)) return NOT_A_SCRIPT;
+    return value.script
+      ? editedState(value, value.script, transaction)
+      : classifiedState(transaction.state.doc);
+  }
+  if (!transaction.effects.some((effect) => effect.is(recheckScriptNote))) {
+    return value;
+  }
+  const isScript = isScriptNote(transaction.state);
+  if (isScript === value.isScript) return value;
+  return isScript ? classifiedState(transaction.state.doc) : NOT_A_SCRIPT;
+}
+
+function withAwaitedDialogue(
+  state: EditorState,
+  styling: ScriptStyling,
+): ScriptEditorState {
+  return { ...styling, awaitedDialogue: awaitedDialogue(state, styling) };
 }
 
 function awaitedDialogue(
   state: EditorState,
-  { script }: ScriptEditorState,
+  { script }: ScriptStyling,
 ): DecorationSet {
   const cursor = state.selection.main;
   if (!script || !cursor.empty) return Decoration.none;
@@ -119,12 +121,12 @@ function awaitedDialogue(
   const dialogueDecoration = lineDecoration(AWAITED_DIALOGUE);
   if (!nameDecoration || !dialogueDecoration) return Decoration.none;
   return Decoration.set([
-    nameDecoration.range(state.doc.line(line.number - 1).from),
+    nameDecoration.range(state.doc.line(index).from),
     dialogueDecoration.range(line.from),
   ]);
 }
 
-function classifiedState(doc: Text): ScriptEditorState {
+function classifiedState(doc: Text): ScriptStyling {
   const script = classifyScript([...doc.iterLines()]);
   return {
     isScript: true,
@@ -136,10 +138,10 @@ function classifiedState(doc: Text): ScriptEditorState {
 }
 
 function editedState(
-  value: ScriptEditorState,
+  value: ScriptStyling,
   script: ClassifiedScript,
   transaction: Transaction,
-): ScriptEditorState {
+): ScriptStyling {
   const { doc } = transaction.state;
   const result = reclassify(script, lineSource(doc), changedLines(transaction));
   return {
