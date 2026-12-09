@@ -158,8 +158,10 @@ Script notes are still Markdown, so a few things clash. In script notes:
   was the first compact layout. Even steps fit the most words per line and are the
   simplest rule; the 2-character right bound keeps dialogue from reading as
   action.
-- **Phone margins:** script notes get 16px side margins instead of
-  Obsidian's 24px, which gives each line about two more characters.
+- **Phone margins:** script notes get a 16px right margin instead of
+  Obsidian's 24px, and a left margin one character wider (16px plus one
+  Courier character), so text doesn't sit against the left edge of the
+  screen. Lines still get a little more room than with Obsidian's margins.
 - **Why names aren't centered:** dialogue sits left of center (1" in from
   the left, 1.5" from the right), so a name centered on the whole line
   lands right of the dialogue under it and right of where the PDF prints
