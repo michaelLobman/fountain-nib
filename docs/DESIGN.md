@@ -536,7 +536,9 @@ contact: |
 - **Output:** saved next to the note as `<title> <YYYY-MM-DD>.pdf`, in
   local time. The title is the one on the title page, as plain text, with
   characters a file name can't hold (`/ \ : * ? " < > |`, and Obsidian's
-  `# ^ [ ] |`) removed; with no title, the note's name is used. _Why the
+  `# ^ [ ] |`) removed; with no title, the note's name is used. A name
+  longer than 150 bytes is cut at the last word that fits, so the full
+  file name stays within the 255-byte limit of common file systems. _Why the
   title:_ the PDF is the finished script, so it's named like its title page,
   not like the working note. The same plain title is the PDF's Title property. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
   and so on, so nothing is overwritten. The PDF opens after export.

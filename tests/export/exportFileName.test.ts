@@ -54,6 +54,37 @@ describe("exportName", () => {
   );
 });
 
+describe("exportName: long titles", () => {
+  const bytes = (text: string): number => new TextEncoder().encode(text).length;
+
+  it("keeps a title of up to 150 bytes whole", () => {
+    const title = "A".repeat(150);
+    expect(exportName(title, "note")).toBe(title);
+  });
+
+  it("shortens a longer title at a word boundary", () => {
+    const title = "The Long Goodbye ".repeat(20);
+    const name = exportName(title, "note");
+    expect(bytes(name)).toBeLessThanOrEqual(150);
+    expect(title.startsWith(name)).toBe(true);
+    expect(title.charAt(name.length)).toBe(" ");
+  });
+
+  it("cuts a title with no spaces mid-word", () => {
+    expect(exportName("x".repeat(300), "note")).toBe("x".repeat(150));
+  });
+
+  it("counts bytes, so it never splits a character", () => {
+    const name = exportName("脚本".repeat(100), "note");
+    expect(bytes(name)).toBeLessThanOrEqual(150);
+    expect(name).toBe("脚本".repeat(25));
+  });
+
+  it("shortens a long note name too", () => {
+    expect(bytes(exportName("", "n".repeat(400)))).toBe(150);
+  });
+});
+
 describe("localIsoDate", () => {
   it("pads month and day", () => {
     expect(localIsoDate(new Date(2027, 0, 5))).toBe("2027-01-05");

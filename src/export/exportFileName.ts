@@ -2,6 +2,8 @@ const EXTENSION = "pdf";
 const UNSAFE_CHARACTERS = /[\\/:*?"<>|#^[\]\p{Cc}]/gu;
 const SPACES = /\s+/g;
 const LEADING_DOTS = /^\.+/;
+const MAX_NAME_BYTES = 150;
+const UTF8 = new TextEncoder();
 
 export function exportName(title: string, noteName: string): string {
   const name = title
@@ -10,7 +12,22 @@ export function exportName(title: string, noteName: string): string {
     .trim()
     .replace(LEADING_DOTS, "")
     .trim();
-  return name || noteName;
+  return shortened(name || noteName);
+}
+
+function shortened(name: string): string {
+  if (byteLength(name) <= MAX_NAME_BYTES) return name;
+  let cut = "";
+  for (const character of name) {
+    if (byteLength(cut + character) > MAX_NAME_BYTES) break;
+    cut += character;
+  }
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > cut.length / 2 ? cut.slice(0, lastSpace) : cut).trim();
+}
+
+function byteLength(text: string): number {
+  return UTF8.encode(text).length;
 }
 
 export function exportPath(
