@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { capitalizeScript, capitalizedLine } from "../../src/fountain/capitals";
+import {
+  capitalizationSummary,
+  capitalizeScript,
+  capitalizedLine,
+} from "../../src/fountain/capitals";
 import { classifyScript } from "../../src/fountain/classify";
 
 function capitalizedAt(text: string, lineNumber: number): string | null {
@@ -98,5 +102,23 @@ describe("capitalizeScript", () => {
 
   it("leaves a lowercase name with nothing under it as action", () => {
     expect(capitalizeScript(["MIKE", "Hi.", "", "mike"])).toEqual([]);
+  });
+});
+
+describe("capitalizationSummary", () => {
+  it("counts each kind of line changed, in singular or plural", () => {
+    expect(
+      capitalizationSummary([
+        { index: 1, element: "sceneHeading", text: "INT. A" },
+        { index: 3, element: "character", text: "MARA" },
+        { index: 7, element: "character", text: "JO" },
+      ]),
+    ).toBe("Capitalized 1 scene heading, 2 character names. Undo to revert.");
+  });
+
+  it("says so when nothing needed changing", () => {
+    expect(capitalizationSummary([])).toBe(
+      "Scene headings, transitions, and character names are already in capitals.",
+    );
   });
 });

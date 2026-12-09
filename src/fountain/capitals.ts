@@ -21,6 +21,14 @@ const CAPITALIZED_ELEMENTS: ReadonlyMap<LineKind, CapitalizedElement> = new Map(
   ],
 );
 
+const ELEMENT_NAMES: Readonly<
+  Record<CapitalizedElement, readonly [string, string]>
+> = {
+  sceneHeading: ["scene heading", "scene headings"],
+  transition: ["transition", "transitions"],
+  character: ["character name", "character names"],
+};
+
 const KEPT_AS_TYPED = [WIKI_LINK, LINK_DESTINATION, INLINE_CODE, FOOTNOTE, TAG];
 
 export function capitalizedLine(
@@ -45,6 +53,29 @@ export function capitalizeScript(
     const text = capitalize(written, line);
     return text === written ? [] : [{ index, element, text }];
   });
+}
+
+export function capitalizationSummary(
+  capitalizations: readonly LineCapitalization[],
+): string {
+  if (capitalizations.length === 0) {
+    return "Scene headings, transitions, and character names are already in capitals.";
+  }
+  return `Capitalized ${countedList(capitalizations)}. Undo to revert.`;
+}
+
+function countedList(capitalizations: readonly LineCapitalization[]): string {
+  return Object.entries(ELEMENT_NAMES)
+    .map(([element, [singular, plural]]) => {
+      const count = capitalizations.filter(
+        (capitalization) => capitalization.element === element,
+      ).length;
+      return count === 0
+        ? null
+        : `${String(count)} ${count === 1 ? singular : plural}`;
+    })
+    .filter((part) => part !== null)
+    .join(", ");
 }
 
 function isWrittenInCapitals(script: ClassifiedScript, index: number): boolean {
