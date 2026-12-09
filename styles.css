@@ -3,13 +3,16 @@ body {
   --fn-text-color: var(--text-normal);
   --fn-scene-heading-color: var(--text-accent);
   --fn-transition-color: var(--text-accent);
-  --fn-character-color: var(--text-normal);
   --fn-parenthetical-color: var(--text-muted);
   --fn-title-page-color: var(--text-muted);
   --fn-page-break-color: var(--text-muted);
   --fn-boneyard-color: var(--text-faint);
-  --fn-caret-color: var(--text-normal);
   --fn-selection-color: var(--text-selection);
+}
+
+:where(.fn-script-view) {
+  --fn-character-color: var(--fn-text-color);
+  --fn-caret-color: var(--fn-text-color);
 }
 
 .fn-script-view {

@@ -305,12 +305,12 @@ Script notes are still Markdown, so a few things clash. In script notes:
 | `--fn-text-color`          | Action and dialogue     | `--text-normal`        |
 | `--fn-scene-heading-color` | Scene headings          | `--text-accent`        |
 | `--fn-transition-color`    | Transitions and FADE IN | `--text-accent`        |
-| `--fn-character-color`     | Character names         | `--text-normal`        |
+| `--fn-character-color`     | Character names         | `--fn-text-color`      |
 | `--fn-parenthetical-color` | Parentheticals          | `--text-muted`         |
 | `--fn-title-page-color`    | The title page block    | `--text-muted`         |
 | `--fn-page-break-color`    | `===` page breaks       | `--text-muted`         |
 | `--fn-boneyard-color`      | `/* */` boneyard text   | `--text-faint`         |
-| `--fn-caret-color`         | The caret               | `--text-normal`        |
+| `--fn-caret-color`         | The caret               | `--fn-text-color`      |
 | `--fn-selection-color`     | Selected text           | `--text-selection`     |
 
 - **Defaults:** in both modes each variable takes the active theme's color,
@@ -318,7 +318,12 @@ Script notes are still Markdown, so a few things clash. In script notes:
   [dark palette](#sky-blue-and-orange-dark-palette) is an optional snippet.
 - **Where they're set:** the defaults are set on `body`, so a snippet's
   `.fn-script-view { … }` (both modes) or `.theme-dark .fn-script-view { … }`
-  (one mode) wins without `!important`.
+  (one mode) wins without `!important`. Character names and the caret
+  default to `--fn-text-color`, so a snippet that changes only the text
+  color changes them too. Those two defaults are set on the script tab
+  itself, in `:where(.fn-script-view)`: a default set on `body` is worked
+  out there, from the theme, before a snippet's text color could reach it.
+  `:where` gives the rule no specificity, so a snippet still wins.
 - **Why the plugin has no palette of its own:** it used to give script tabs a
   fixed dark palette, overriding the theme. Following the theme respects the
   user's choice and Obsidian's guidance to build on its CSS variables, and the
