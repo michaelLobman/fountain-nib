@@ -97,7 +97,8 @@ function awaitedDialogueField(
     update: (value, transaction) =>
       transaction.docChanged ||
       transaction.selection ||
-      transaction.startState.field(script) !== transaction.state.field(script)
+      transaction.startState.field(script, false) !==
+        transaction.state.field(script)
         ? awaitedDialogue(transaction.state, transaction.state.field(script))
         : value,
     provide: (field) => EditorView.decorations.from(field),

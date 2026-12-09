@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import {
   fountainEditorExtension,
@@ -184,6 +184,30 @@ describe("fountainEditorExtension: name awaiting dialogue", () => {
     }).state;
     expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([2]);
     expect(decoratedLines(state, "fn-dialogue")).toEqual([3]);
+  });
+});
+
+describe("fountainEditorExtension in an open editor", () => {
+  it("styles an editor that was open before the plugin loaded", () => {
+    const plugin = new Compartment();
+    const before = EditorState.create({
+      doc: SCRIPT,
+      extensions: plugin.of([]),
+    });
+    const after = before.update({
+      effects: plugin.reconfigure(fountainEditorExtension(() => true)),
+    }).state;
+    expect(decoratedLines(after, "fn-scene-heading")).toEqual([1]);
+  });
+
+  it("unstyles an open editor when the plugin unloads", () => {
+    const plugin = new Compartment();
+    const before = EditorState.create({
+      doc: SCRIPT,
+      extensions: plugin.of(fountainEditorExtension(() => true)),
+    });
+    const after = before.update({ effects: plugin.reconfigure([]) }).state;
+    expect(decoratedLines(after, "fn-scene-heading")).toEqual([]);
   });
 });
 
