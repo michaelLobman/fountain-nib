@@ -33,7 +33,7 @@ notes with this property get script styling and **Export to PDF**.
 ---
 fountain: true
 ---
-INT.  OFFICE — NIGHT
+INT.  OFFICE - NIGHT
 
 Mike muses that someone should have figured out writing software long ago.
 
@@ -69,7 +69,7 @@ Draft date: 2026-12-07
 Contact:
     you@example.com
 
-INT.  OFFICE — NIGHT
+INT.  OFFICE - NIGHT
 ```
 
 Title, credit, author, and source are centered; notes, copyright, and contact
