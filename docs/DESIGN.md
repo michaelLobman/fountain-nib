@@ -395,8 +395,9 @@ contact: |
   them. Notes, copyright, and contact are stacked in the bottom-left corner,
   and revision and draft date in the bottom-right, ending on the page's last
   line, as in the Fountain recommendation. `Date` is used when there is no
-  `Draft date`. Every standard key prints: a field the writer typed is never
-  silently dropped. Fields print as typed
+  `Draft date`. Every other standard key prints. Two pairs share a place, so
+  only one of each prints: `Draft date` over `Date`, and `Author` over
+  `Authors`. Fields print as typed
   (emphasis works), so write the title in capitals if you want it that way.
 - **Values:** a field can be text, a multi-line block (`|`), or a list; each
   line or item prints on its own line. The title page has no page number.
@@ -432,7 +433,8 @@ contact: |
   editor (`fountain/emphasis.ts`), so `snake_case` is never underlined.
 - **Forcing characters** (`.`, `!`, `@`, `>`, and `<` on centered text) are
   not printed.
-- **Scene numbers:** off.
+- **Scene numbers:** not supported. Fountain's `#1A#` at the end of a scene
+  heading prints as typed; remove it from scripts brought in from other apps.
 - **Markdown content:** `%% %%` comments and `#` headings are left out,
   `[[links]]` print as plain text (their display text if they have an alias),
   Markdown links `[text](url)` print their text, and embeds and images are
@@ -465,8 +467,12 @@ contact: |
   The PDF is still saved: the writer decides whether to change the text.
   _Why not a fallback font:_ bundling one for every script would multiply
   the plugin's size, and a screenplay is expected in Courier.
-- **Output:** saved next to the note as `<note name> <YYYY-MM-DD>.pdf`, in
-  local time. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
+- **Output:** saved next to the note as `<title> <YYYY-MM-DD>.pdf`, in
+  local time. The title is the one on the title page, as plain text, with
+  characters a file name can't hold (`/ \ : * ? " < > |`, and Obsidian's
+  `# ^ [ ] |`) removed; with no title, the note's name is used. _Why the
+  title:_ the PDF is the finished script, so it's named like its title page,
+  not like the working note. The same plain title is the PDF's Title property. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
   and so on, so nothing is overwritten. The PDF opens after export.
 
 ## Architecture
@@ -499,7 +505,7 @@ src/
     layout.ts              Classified script lines → numbered, paginated pages.
     titlePage.ts           Title page fields → title page.
     scriptDocument.ts      Note text and frontmatter → all pages and the PDF's metadata.
-    exportFileName.ts      `<note> <date>.pdf`, numbered so nothing is overwritten.
+    exportFileName.ts      `<title> <date>.pdf`, numbered so nothing is overwritten.
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
   fonts/
     courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.

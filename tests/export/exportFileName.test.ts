@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { exportPath, localIsoDate } from "../../src/export/exportFileName";
+import {
+  exportName,
+  exportPath,
+  localIsoDate,
+} from "../../src/export/exportFileName";
 
 const DATE = new Date(2026, 11, 7, 23, 30);
 
@@ -25,6 +29,29 @@ describe("exportPath", () => {
       "Heist 2026-12-07.pdf",
     );
   });
+});
+
+describe("exportName", () => {
+  it("uses the script's title", () => {
+    expect(exportName("THE DRAWER", "draft 3")).toBe("THE DRAWER");
+  });
+
+  it.each([
+    ["Act 1: The Drawer", "Act 1 The Drawer"],
+    ["Who/What? <Why>", "Who What Why"],
+    ['"Room #4B" [Draft] ^1 | b\\c *', "Room 4B Draft 1 b c"],
+    ["..hidden", "hidden"],
+    ["  spaced   out\tname ", "spaced out name"],
+  ])("makes %j safe as a file name", (title, name) => {
+    expect(exportName(title, "note")).toBe(name);
+  });
+
+  it.each(["", "  ", "///", "..."])(
+    "falls back to the note's name for %j",
+    (title) => {
+      expect(exportName(title, "Heist")).toBe("Heist");
+    },
+  );
 });
 
 describe("localIsoDate", () => {

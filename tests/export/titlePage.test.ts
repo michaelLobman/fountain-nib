@@ -88,6 +88,16 @@ describe("scriptTitle", () => {
     expect(scriptTitle({ title: "The\nDrawer" }, "x")).toBe("The Drawer");
   });
 
+  it("drops Markdown and emphasis markers", () => {
+    expect(scriptTitle({ title: "**THE _DRAWER_** [[x|Y]]" }, "x")).toBe(
+      "THE DRAWER Y",
+    );
+  });
+
+  it("uses the file name when the title has no printable text", () => {
+    expect(scriptTitle({ title: "![[cover.png]]" }, "Heist")).toBe("Heist");
+  });
+
   it("falls back to the file name", () => {
     expect(scriptTitle(undefined, "Heist")).toBe("Heist");
   });

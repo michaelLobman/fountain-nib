@@ -6,7 +6,7 @@ import {
   parseYaml,
 } from "obsidian";
 import type { App, Plugin } from "obsidian";
-import { exportPath } from "../export/exportFileName";
+import { exportName, exportPath } from "../export/exportFileName";
 import { renderPdf } from "../export/pdf";
 import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
@@ -61,11 +61,11 @@ export function registerPdfExport(plugin: Plugin): void {
 
 async function exportScript(app: App, file: TFile): Promise<void> {
   try {
-    const { bytes, missingCharacters } = await buildPdf(app, file);
+    const { bytes, missingCharacters, title } = await buildPdf(app, file);
     const pdf = await app.vault.createBinary(
       exportPath(
         file.parent?.path ?? "",
-        file.basename,
+        exportName(title, file.basename),
         new Date(),
         (path) => app.vault.getAbstractFileByPath(path) !== null,
       ),
@@ -86,14 +86,21 @@ async function exportScript(app: App, file: TFile): Promise<void> {
   }
 }
 
-async function buildPdf(app: App, file: TFile): Promise<RenderedPdf> {
+interface BuiltPdf extends RenderedPdf {
+  readonly title: string;
+}
+
+async function buildPdf(app: App, file: TFile): Promise<BuiltPdf> {
   const text = await currentText(app, file);
   const { pages, info } = layoutScriptDocument(
     text,
     frontmatterOf(text) ?? app.metadataCache.getFileCache(file)?.frontmatter,
     file.basename,
   );
-  return renderPdf(pages, COURIER_PRIME, info);
+  return {
+    ...(await renderPdf(pages, COURIER_PRIME, info)),
+    title: info.title,
+  };
 }
 
 async function currentText(app: App, file: TFile): Promise<string> {

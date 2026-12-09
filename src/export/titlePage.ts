@@ -2,6 +2,7 @@ import { toStyledRuns } from "../fountain/inlineText";
 import type { Frontmatter } from "../fountain/scriptNote";
 import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
 import type { Page, PageLine, PlacedText, TextBox } from "./page";
+import { plainText } from "./styledText";
 
 const TITLE_ROW = 18;
 const CORNER_WIDTH = 30;
@@ -23,7 +24,11 @@ export function scriptTitle(
   frontmatter: Frontmatter | undefined,
   fileName: string,
 ): string {
-  return fieldLines(frontmatter?.title).join(" ") || fileName;
+  const title = fieldLines(frontmatter?.title)
+    .map((line) => plainText(toStyledRuns(line)).trim())
+    .filter((line) => line !== "")
+    .join(" ");
+  return title || fileName;
 }
 
 export function layoutTitlePage(

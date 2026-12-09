@@ -92,7 +92,8 @@ contact: |
 
 Run **Export to PDF** from the command palette (bind a hotkey if
 you like) or from the note's right-click / "…" menu. The PDF is saved next to
-the note as `<note name> <date>.pdf` and opens right away. Exporting again
+the note as `<title> <date>.pdf`, named after the title page (or the note, if
+there is no title), and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
 The PDF is set in Courier Prime, which covers Latin scripts only. Other
