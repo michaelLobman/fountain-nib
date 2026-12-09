@@ -202,7 +202,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
 | `--fn-character-color`     | Character names         | `--text-normal`        |
 | `--fn-parenthetical-color` | Parentheticals          | `--text-muted`         |
 | `--fn-title-page-color`    | The title page block    | `--text-muted`         |
-| `--fn-page-break-color`    | `===` page breaks       | `--text-faint`         |
+| `--fn-page-break-color`    | `===` page breaks       | `--text-muted`         |
 | `--fn-caret-color`         | The caret               | `--text-normal`        |
 | `--fn-selection-color`     | Selected text           | `--text-selection`     |
 

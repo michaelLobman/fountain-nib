@@ -6,7 +6,7 @@ body {
   --fn-character-color: var(--text-normal);
   --fn-parenthetical-color: var(--text-muted);
   --fn-title-page-color: var(--text-muted);
-  --fn-page-break-color: var(--text-faint);
+  --fn-page-break-color: var(--text-muted);
   --fn-caret-color: var(--text-normal);
   --fn-selection-color: var(--text-selection);
 }
