@@ -1,6 +1,7 @@
 import { Notice, TFile, getFrontMatterInfo, parseYaml } from "obsidian";
 import type { App, Plugin } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
+import { missingCharactersWarning } from "../export/missingCharacters";
 import { renderPdf } from "../export/pdf";
 import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
@@ -11,8 +12,8 @@ import { isScriptFile } from "./scriptFiles";
 
 const COMMAND_NAME = "Export to PDF";
 const MENU_ICON = "file-down";
-const MISSING_CHARACTERS_SHOWN = 10;
 const WARNING_DURATION_MS = 15_000;
+const ERROR_DURATION_MS = 15_000;
 
 export function registerPdfExport(plugin: Plugin): void {
   const { app } = plugin;
@@ -55,30 +56,48 @@ export function registerPdfExport(plugin: Plugin): void {
 }
 
 async function exportScript(app: App, file: TFile): Promise<void> {
+  let saved: SavedPdf;
   try {
-    const { bytes, missingCharacters, title } = await buildPdf(app, file);
-    const pdf = await app.vault.createBinary(
-      exportPath(
-        file.parent?.path ?? "",
-        exportName(title, file.basename),
-        new Date(),
-        (path) => app.vault.getAbstractFileByPath(path) !== null,
-      ),
-      toArrayBuffer(bytes),
-    );
-    await app.workspace.getLeaf("tab").openFile(pdf);
-    if (missingCharacters.length > 0) {
-      new Notice(
-        missingCharactersWarning(file, missingCharacters),
-        WARNING_DURATION_MS,
-      );
-    }
+    saved = await savePdf(app, file);
   } catch (error) {
-    console.error("Fountain Nib: PDF export failed", error);
+    reportError(`Couldn't export “${file.basename}” to PDF`, error);
+    return;
+  }
+  try {
+    await app.workspace.getLeaf("tab").openFile(saved.pdf);
+  } catch (error) {
+    reportError(`Saved “${saved.pdf.path}”, but couldn't open it`, error);
+  }
+  if (saved.missingCharacters.length > 0) {
     new Notice(
-      `Couldn't export “${file.basename}” to PDF: ${errorMessage(error)}`,
+      missingCharactersWarning(file.basename, saved.missingCharacters),
+      WARNING_DURATION_MS,
     );
   }
+}
+
+interface SavedPdf {
+  readonly pdf: TFile;
+  readonly missingCharacters: readonly string[];
+}
+
+async function savePdf(app: App, file: TFile): Promise<SavedPdf> {
+  const { bytes, missingCharacters, title } = await buildPdf(app, file);
+  const pdf = await app.vault.createBinary(
+    exportPath(
+      file.parent?.path ?? "",
+      exportName(title, file.basename),
+      new Date(),
+      (path) => app.vault.getAbstractFileByPath(path) !== null,
+    ),
+    toArrayBuffer(bytes),
+  );
+  return { pdf, missingCharacters };
+}
+
+function reportError(message: string, error: unknown): void {
+  console.error(`Fountain Nib: ${message}`, error);
+  new Notice(`${message}: ${errorMessage(error)}`, ERROR_DURATION_MS);
 }
 
 interface BuiltPdf extends RenderedPdf {
@@ -116,19 +135,6 @@ function frontmatterOf(text: string): Frontmatter | undefined {
 
 function isFrontmatter(value: unknown): value is Frontmatter {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function missingCharactersWarning(
-  file: TFile,
-  characters: readonly string[],
-): string {
-  const shown = characters.slice(0, MISSING_CHARACTERS_SHOWN).join(" ");
-  const more = characters.length - MISSING_CHARACTERS_SHOWN;
-  const list = more > 0 ? `${shown} and ${String(more)} more` : shown;
-  return (
-    `“${file.basename}” was exported, but Courier Prime has no ${list}. ` +
-    `They print as empty boxes.`
-  );
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {

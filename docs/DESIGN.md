@@ -515,7 +515,9 @@ contact: |
 - **Progress:** a notice shows while the PDF is being built. Starting the
   same note's export again before it finishes does nothing.
 - **Errors:** if export fails, a notice names the note and the reason; the
-  details go to the developer console.
+  details go to the developer console. If the PDF was saved but couldn't be
+  opened, the notice says so and gives its path, so it isn't mistaken for a
+  failed export. Error notices stay up 15 seconds, long enough to read.
 - **Characters the font lacks:** Courier Prime covers Latin scripts only
   (no Greek, Cyrillic, CJK, arrows, or emoji), and the PDF prints anything
   else as an empty box. The editor shows those characters in a fallback
@@ -567,6 +569,7 @@ src/
     titlePage.ts           Title page fields → title page.
     scriptDocument.ts      Note text and frontmatter → all pages and the PDF's metadata.
     exportFileName.ts      `<title> <date>.pdf`, numbered so nothing is overwritten.
+    missingCharacters.ts   The notice naming characters Courier Prime can't print.
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
   fonts/
     courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
