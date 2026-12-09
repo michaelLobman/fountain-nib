@@ -1,16 +1,11 @@
-import {
-  MarkdownView,
-  Notice,
-  TFile,
-  getFrontMatterInfo,
-  parseYaml,
-} from "obsidian";
+import { Notice, TFile, getFrontMatterInfo, parseYaml } from "obsidian";
 import type { App, Plugin } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
 import { renderPdf } from "../export/pdf";
 import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { COURIER_PRIME } from "../fonts/courierPrime";
+import { openMarkdownViews } from "./markdownViews";
 import type { Frontmatter } from "../fountain/scriptNote";
 import { isScriptFile } from "./scriptFiles";
 
@@ -104,13 +99,8 @@ async function buildPdf(app: App, file: TFile): Promise<BuiltPdf> {
 }
 
 async function currentText(app: App, file: TFile): Promise<string> {
-  const openEditor = app.workspace
-    .getLeavesOfType("markdown")
-    .map((leaf) => leaf.view)
-    .find((view) => view instanceof MarkdownView && view.file === file);
-  return openEditor instanceof MarkdownView
-    ? openEditor.editor.getValue()
-    : app.vault.read(file);
+  const openEditor = openMarkdownViews(app).find((view) => view.file === file);
+  return openEditor ? openEditor.editor.getValue() : app.vault.read(file);
 }
 
 function frontmatterOf(text: string): Frontmatter | undefined {

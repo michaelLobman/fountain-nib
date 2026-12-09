@@ -348,6 +348,14 @@ classifier as the editor, and adds the same `fn-` classes:
   (`fountain: true` added or removed),
   its reading view is rendered again (`obsidian/scriptViews.ts`), as the
   editor is rechecked.
+- **Turning the plugin on or off:** script notes' reading views are
+  rendered again when the plugin loads and when it unloads
+  (`obsidian/readingView.ts`). A reading view already open when the plugin
+  is turned on would otherwise stay unstyled, and one open when it's turned
+  off would run lines together: mixed blocks lose their `<br>`s when split
+  into `fn-line`s, and only the plugin's CSS puts each on its own line. On
+  unload the post-processor first stops styling, so the new render is plain
+  whichever of the plugin's cleanups Obsidian runs first.
 - **Spaces:** HTML collapses runs of spaces, so `INT.  KITCHEN` (two
   spaces) would show one. Script paragraphs keep their spaces
   (`white-space: pre-wrap`), as in the editor and PDF. The newline Obsidian
@@ -522,7 +530,8 @@ src/
                            reading-view font), and re-renders reading view when a
                            note's script status changes.
     readingView.ts         Reading-view post-processor: classifies the note and styles
-                           each rendered block.
+                           each rendered block. Re-renders script notes on load and unload.
+    markdownViews.ts       The open Markdown views, for the modules that act on them.
 assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
 tests/                     Unit tests for the pure modules, the editor field, the
                            reading-view styling (in happy-dom), and the PDF writer (Vitest).

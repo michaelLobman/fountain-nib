@@ -5,16 +5,32 @@ import {
   sectionScriptLines,
   styleScriptSection,
 } from "../reading/scriptSection";
+import { openMarkdownViews } from "./markdownViews";
 import { isScriptFile } from "./scriptFiles";
 
 export function registerReadingView(plugin: Plugin): void {
+  const { app } = plugin;
   const classify = classifyLastDocument();
+  let isLoaded = true;
   plugin.registerMarkdownPostProcessor((section, context) => {
-    if (!isScriptPath(plugin.app, context)) return;
+    if (!isLoaded || !isScriptPath(app, context)) return;
     const info = context.getSectionInfo(section);
     if (!info) return;
     styleScriptSection(section, sectionScriptLines(classify(info.text), info));
   });
+  app.workspace.onLayoutReady(() => {
+    rerenderScriptViews(app);
+  });
+  plugin.register(() => {
+    isLoaded = false;
+    rerenderScriptViews(app);
+  });
+}
+
+function rerenderScriptViews(app: App): void {
+  for (const view of openMarkdownViews(app)) {
+    if (isScriptFile(app, view.file)) view.previewMode.rerender(true);
+  }
 }
 
 function isScriptPath(

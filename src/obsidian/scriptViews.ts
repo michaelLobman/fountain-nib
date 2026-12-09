@@ -1,5 +1,5 @@
-import { MarkdownView } from "obsidian";
-import type { Plugin, TFile } from "obsidian";
+import type { MarkdownView, Plugin, TFile } from "obsidian";
+import { openMarkdownViews } from "./markdownViews";
 import { isScriptFile } from "./scriptFiles";
 import { onScriptStatusMayChange } from "./scriptStatus";
 
@@ -15,7 +15,7 @@ export function registerScriptViewClass(plugin: Plugin): void {
   const lastStatus = new WeakMap<MarkdownView, ViewStatus>();
 
   const markScriptViews = (): void => {
-    for (const view of markdownViews(plugin)) {
+    for (const view of openMarkdownViews(app)) {
       const status = {
         file: view.file,
         isScript: isScriptFile(app, view.file),
@@ -33,7 +33,7 @@ export function registerScriptViewClass(plugin: Plugin): void {
   plugin.registerEvent(app.workspace.on("layout-change", markScriptViews));
   onScriptStatusMayChange(plugin, markScriptViews);
   plugin.register(() => {
-    for (const view of markdownViews(plugin)) {
+    for (const view of openMarkdownViews(app)) {
       view.containerEl.classList.remove(SCRIPT_VIEW_CLASS);
     }
   });
@@ -46,11 +46,4 @@ function changedScriptStatus(
   return (
     previous.file === current.file && previous.isScript !== current.isScript
   );
-}
-
-function markdownViews(plugin: Plugin): MarkdownView[] {
-  return plugin.app.workspace
-    .getLeavesOfType("markdown")
-    .map((leaf) => leaf.view)
-    .filter((view): view is MarkdownView => view instanceof MarkdownView);
 }
