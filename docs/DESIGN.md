@@ -285,6 +285,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   (`caret-animation: manual`). Obsidian uses the browser's own caret, not
   one drawn by CodeMirror, so its color comes from Obsidian's
   `--caret-color`, which a script tab sets from `--fn-caret-color`.
+  _Why:_ a steady caret is less distracting than a blinking one, and
+  calmer over a long writing session.
 - **Font:** script notes are written in Courier Prime (bundled, the same font
   as the PDF and a common screenplay font in other Fountain apps), at the theme's text size.
 - **Marking script notes:** a script note's editor carries the `fn-script`
