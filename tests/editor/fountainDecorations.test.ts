@@ -81,7 +81,7 @@ describe("fountainEditorExtension", () => {
       () => true,
       "MARA\n(quietly)\nWhere is it?\n\nCUT TO:\n\n>THE END<\n\n===",
     );
-    expect(decoratedLines(state, "fn-character")).toEqual([1]);
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([1]);
     expect(decoratedLines(state, "fn-parenthetical")).toEqual([2]);
     expect(decoratedLines(state, "fn-dialogue")).toEqual([3]);
     expect(decoratedLines(state, "fn-transition")).toEqual([5]);
@@ -122,6 +122,70 @@ function editorClasses(state: EditorState): string[] {
       typeof source === "function" ? [] : [source.class ?? ""],
     );
 }
+
+describe("fountainEditorExtension: name awaiting dialogue", () => {
+  function typedAt(doc: string, cursor: number): EditorState {
+    return createState(() => true, doc).update({
+      selection: { anchor: cursor },
+    }).state;
+  }
+
+  it("styles a name as a character while the cursor waits under it", () => {
+    const doc = "Action.\n\nMATT\n";
+    const state = typedAt(doc, doc.length);
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([3]);
+    expect(decoratedLines(state, "fn-dialogue")).toEqual([4]);
+  });
+
+  it("does the same for a known name typed in lowercase", () => {
+    const doc = "MATT\nHi.\n\nMatt\n";
+    const state = typedAt(doc, doc.length);
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([1, 4]);
+    expect(decoratedLines(state, "fn-dialogue")).toEqual([2, 5]);
+  });
+
+  it("keeps a forced name in its own case", () => {
+    const doc = "\n@McCLANE\n";
+    const state = typedAt(doc, doc.length);
+    expect(decoratedLines(state, "fn-character")).toEqual([2]);
+  });
+
+  it("drops the styling once the cursor leaves", () => {
+    const doc = "Action.\n\nMATT\n";
+    const state = typedAt(doc, 0);
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([]);
+    expect(decoratedLines(state, "fn-dialogue")).toEqual([]);
+  });
+
+  it("ignores an unknown lowercase name", () => {
+    const doc = "\nMatt\n";
+    const state = typedAt(doc, doc.length);
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([]);
+  });
+
+  it("leaves a scene heading alone", () => {
+    const doc = "\nINT. KITCHEN\n";
+    const state = typedAt(doc, doc.length);
+    expect(decoratedLines(state, "fn-scene-heading")).toEqual([2]);
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([]);
+  });
+
+  it("needs a blank line above the name", () => {
+    const doc = "Action.\nMATT\n";
+    const state = typedAt(doc, doc.length);
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([]);
+  });
+
+  it("follows the cursor as the dialogue is typed", () => {
+    const doc = "\nMATT\n";
+    const state = typedAt(doc, doc.length).update({
+      changes: { from: doc.length, insert: "H" },
+      selection: { anchor: doc.length + 1 },
+    }).state;
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([2]);
+    expect(decoratedLines(state, "fn-dialogue")).toEqual([3]);
+  });
+});
 
 describe("fountainEditorExtension rechecks", () => {
   it("keeps the same decorations when the script status is unchanged", () => {

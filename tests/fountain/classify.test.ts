@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { classifyLines } from "../../src/fountain/classify";
+import {
+  classifyLines,
+  classifyScript,
+  isAwaitingDialogue,
+} from "../../src/fountain/classify";
 import type { LineKind } from "../../src/fountain/classify";
 
 function classify(text: string): LineKind[] {
@@ -431,4 +435,80 @@ describe("classifyLines: Fountain boneyard and synopses", () => {
       expect(classify(line)).not.toEqual(["markdown"]);
     },
   );
+});
+
+describe("classifyLines: learned character names", () => {
+  it.each([
+    ["title case", "Matt"],
+    ["lowercase", "matt"],
+    ["an extension", "Matt (V.O.)"],
+    ["surrounding spaces", "  Matt "],
+  ])("accepts a known name in %s", (_reason, line) => {
+    expect(classify(`MATT\nHi.\n\n${line}\nBye.`)).toEqual([
+      "character",
+      "dialogue",
+      "blank",
+      "character",
+      "dialogue",
+    ]);
+  });
+
+  it("learns a name used later in the note", () => {
+    expect(classify("Matt\nHi.\n\nMATT\nBye.")[0]).toBe("character");
+  });
+
+  it("learns a forced name", () => {
+    expect(classify("@McCLANE\nHi.\n\nMcclane\nBye.")[3]).toBe("character");
+  });
+
+  it.each([
+    ["a sentence starting with the name", "Matt walks in."],
+    ["an unknown name", "Sarah"],
+    ["the name forced to action", "!Matt"],
+  ])("rejects %s", (_reason, line) => {
+    expect(classify(`MATT\nHi.\n\n${line}\nBye.`)[3]).toBe("action");
+  });
+
+  it("does not learn from lowercase lines", () => {
+    expect(classify("Matt\nHi.\n\nMatt\nBye.")).not.toContain("character");
+  });
+
+  it("does not learn from a name with nothing under it", () => {
+    expect(classify("MATT\n\nMatt\nBye.")[2]).toBe("action");
+  });
+
+  it("does not learn from the title page", () => {
+    expect(classify("Title: MATT\n\nMatt\nBye.")[2]).toBe("action");
+  });
+
+  it("follows the usual rules for where a character can be", () => {
+    expect(classify("MATT\nHi.\n\nAction.\nMatt\nBye.")[4]).toBe("action");
+  });
+});
+
+describe("isAwaitingDialogue", () => {
+  function awaiting(text: string): boolean {
+    const lines = text.split("\n");
+    return isAwaitingDialogue(classifyScript(lines), lines.length - 1);
+  }
+
+  it.each([
+    ["a new name in capitals", "\nMATT\n"],
+    ["a known name in lowercase", "MATT\nHi.\n\nMatt\n"],
+    ["a forced name", "@McCLANE\n"],
+    ["a name with an extension", "\nMATT (V.O.)\n"],
+  ])("is true under %s", (_reason, text) => {
+    expect(awaiting(text)).toBe(true);
+  });
+
+  it.each([
+    ["an unknown lowercase name", "\nMatt\n"],
+    ["a scene heading", "\nINT. KITCHEN\n"],
+    ["a transition", "\nCUT TO:\n"],
+    ["a name with text above it", "Action.\nMATT\n"],
+    ["a line that isn't blank", "\nMATT\nHi."],
+    ["the first line", ""],
+  ])("is false under %s", (_reason, text) => {
+    expect(awaiting(text)).toBe(false);
+  });
 });

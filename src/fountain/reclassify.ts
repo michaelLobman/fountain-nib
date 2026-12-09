@@ -1,5 +1,13 @@
-import { classifyPassage, classifyScript } from "./classify";
-import type { ClassifiedPassage, ClassifiedScript } from "./classify";
+import {
+  classifyPassage,
+  classifyScript,
+  countCharacterNames,
+} from "./classify";
+import type {
+  CharacterNames,
+  ClassifiedPassage,
+  ClassifiedScript,
+} from "./classify";
 import { INITIAL_SCAN_STATE, sameScanState } from "./markdownRegions";
 
 export interface LineSource {
@@ -25,28 +33,83 @@ export function reclassify(
 ): Reclassified {
   const start = findBlankLine(doc, change.from - 1, -1);
   if (change.from <= previous.headEnd || start < previous.headEnd) {
-    return {
-      script: classifyScript(linesOf(doc, 0, doc.lineCount - 1)),
-      from: 0,
-      to: doc.lineCount - 1,
-    };
+    return classifyWhole(doc);
   }
 
   const startState = previous.states[start - 1] ?? INITIAL_SCAN_STATE;
   const shift = doc.lineCount - previous.lines.length;
   const end = findBlankLine(doc, change.newTo + 1, 1);
   if (end !== -1) {
-    const passage = classifyPassage(linesOf(doc, start, end), startState);
+    const passage = classifyPassage(
+      linesOf(doc, start, end),
+      startState,
+      previous.characterNames,
+    );
     const before = previous.states[end - shift];
     const after = passage.states.at(-1);
     if (before && after && sameScanState(before, after)) {
-      return splice(previous, passage, start, end, shift);
+      return spliceOrRestart(previous, passage, doc, start, end, shift);
     }
   }
 
   const last = doc.lineCount - 1;
-  const passage = classifyPassage(linesOf(doc, start, last), startState);
-  return splice(previous, passage, start, last, shift);
+  const passage = classifyPassage(
+    linesOf(doc, start, last),
+    startState,
+    previous.characterNames,
+  );
+  return spliceOrRestart(previous, passage, doc, start, last, shift);
+}
+
+function classifyWhole(doc: LineSource): Reclassified {
+  return {
+    script: classifyScript(linesOf(doc, 0, doc.lineCount - 1)),
+    from: 0,
+    to: doc.lineCount - 1,
+  };
+}
+
+function spliceOrRestart(
+  previous: ClassifiedScript,
+  passage: ClassifiedPassage,
+  doc: LineSource,
+  from: number,
+  to: number,
+  shift: number,
+): Reclassified {
+  const replaced = previous.lines.slice(from, to - shift + 1);
+  const characterNames = updatedNames(
+    previous.characterNames,
+    countCharacterNames(replaced),
+    countCharacterNames(passage.lines),
+  );
+  if (!sameNames(previous.characterNames, characterNames)) {
+    return classifyWhole(doc);
+  }
+  return splice(previous, passage, characterNames, from, to, shift);
+}
+
+function updatedNames(
+  names: CharacterNames,
+  removed: CharacterNames,
+  added: CharacterNames,
+): Map<string, number> {
+  const updated = new Map(names);
+  for (const [name, count] of removed) {
+    const remaining = (updated.get(name) ?? 0) - count;
+    if (remaining > 0) updated.set(name, remaining);
+    else updated.delete(name);
+  }
+  for (const [name, count] of added) {
+    updated.set(name, (updated.get(name) ?? 0) + count);
+  }
+  return updated;
+}
+
+function sameNames(a: CharacterNames, b: CharacterNames): boolean {
+  if (a.size !== b.size) return false;
+  for (const name of a.keys()) if (!b.has(name)) return false;
+  return true;
 }
 
 function findBlankLine(doc: LineSource, index: number, step: 1 | -1): number {
@@ -65,6 +128,7 @@ function linesOf(doc: LineSource, from: number, to: number): string[] {
 function splice(
   previous: ClassifiedScript,
   passage: ClassifiedPassage,
+  characterNames: CharacterNames,
   from: number,
   to: number,
   shift: number,
@@ -83,6 +147,7 @@ function splice(
         ...previous.states.slice(keepFrom),
       ],
       headEnd: previous.headEnd,
+      characterNames,
     },
     from,
     to,

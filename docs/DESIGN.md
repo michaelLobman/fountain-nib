@@ -77,7 +77,7 @@ the Markdown adjustments listed below.
 | Element       | Recognized when                                                                                                                                                                                                                                                                                            | Editor styling               |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | Scene heading | Starts with `INT`, `EXT`, `EST`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E`, followed by `.` or a space (any case); or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it. | Bold, accent color           |
-| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`. An optional `(V.O.)`-style extension is allowed.                                                                         | Indented 2.2"                |
+| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed.   | Indented 2.2", capitals      |
 | Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                    | Narrow column                |
 | Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                   | Indented, muted              |
 | Transition    | A line ending in `TO:` (any case), with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                                                                                   | Right-aligned, bold, colored |
@@ -86,6 +86,39 @@ the Markdown adjustments listed below.
 | Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                               | Subtle rule                  |
 | Emphasis      | `*italic*`, `**bold**`, `***bold italic***` (rendered by Obsidian), and `_underline_` (by the plugin).                                                                                                                                                                                                     | As named                     |
 | Action        | Any other line; forced with a leading `!` (use `!FADE IN` to keep a sentence starting with "Fade in" as action).                                                                                                                                                                                           | Plain                        |
+
+### Character names
+
+Names are learned from the script, so a name only has to be typed in
+capitals once:
+
+- **Known names:** every name used as a character in the note (in
+  capitals with dialogue under it, or forced with `@`) is known
+  everywhere in that note, above and below its first use. Each note has
+  its own cast; names aren't shared between notes.
+- **Any case:** a line that is just a known name (`Matt`, `matt`, or
+  `Matt (V.O.)`), in a character's place (blank line above, text right
+  under it), is a character. The name is the text before any `(`
+  extension, compared without case. A sentence such as `Matt walks in.`
+  never matches, because the whole name must match.
+- **Only capitals teach:** a name is learned only from a character line in
+  capitals or a forced one, never from a lowercase line matched to a
+  known name. Otherwise a lowercase name would keep itself known after
+  its last capitalized use was deleted.
+- **Forcing action:** a line that is only a known name with text under it
+  is read as dialogue. Start it with `!` to keep it as action.
+- **Shown and printed in capitals:** a character line is shown in capitals
+  in the editor and reading view and printed in capitals, extension included
+  (`Matt (cont'd)` prints as `MATT (CONT'D)`). The note keeps the text as
+  typed. Forced names (`@McCLANE`) keep their case.
+- _Why:_ typing capitals on a phone means toggling caps lock for every
+  name. Other options were weighed on 2026-12-09: a `characters:` list in
+  the frontmatter has to be kept up to date by hand, and rewriting `Matt`
+  to `MATT` in the note would break the never-change-the-text rule (see
+  Display only under [Editor styling](#editor-styling)).
+- **Name suggestions** (a popup offering `MATT` after typing `Ma`, or Tab
+  completion) were left out; see
+  [future/character-suggestions.md](future/character-suggestions.md).
 
 Markdown-only lines (see below) separate elements the same way blank lines
 do: a heading or comment line between a character and the next line means
@@ -177,8 +210,24 @@ Script notes are still Markdown, so a few things clash. In script notes:
   you typed is kept. This follows other Fountain apps, which
   never rewrite your source to change how it looks; rewriting text as you
   type would also fight with undo and paste. The PDF prints them in
-  capitals too. Other elements are shown as typed (a forced character such
-  as `@McCLANE` keeps its mixed case, as Fountain intends).
+  capitals too. Character names are shown in capitals the same way, so a
+  [known name](#character-names) typed as `Matt` shows as `MATT`. Other
+  elements are shown as typed (a forced character such as `@McCLANE`
+  keeps its mixed case, as Fountain intends).
+- **A name waiting for dialogue:** a character needs a line of text under
+  it, so `MATT` + Enter would stay action until the first letter of
+  dialogue. Instead, while the cursor is alone on the blank line right
+  under a line that would be a character if text followed (a name in
+  capitals, a known name, or a forced name, with a blank line above), the
+  editor shows that line as a character and the cursor's line as dialogue,
+  so the cursor sits at the dialogue indent. Move the cursor away, or press
+  Enter again for a blank line, and the name is action again. Lines
+  already read as something else (a scene heading, a transition) are left
+  alone. _Why the cursor:_ a name with nothing under it isn't a character
+  in Fountain, so the classifier, reading view and PDF keep that rule; only
+  the editor, which knows where you're typing, anticipates the dialogue.
+  An action line in capitals (`BOOM.`) + Enter also shows indented for a
+  moment, which is what typing on the next line would do anyway.
 - **Colors:** each colored part of a script has its own CSS variable,
   so a CSS snippet can change any of them (see [Colors](#colors)). There
   are no color settings in the plugin.
@@ -488,7 +537,11 @@ columns to points and draws.
   edit; everything past that point is unchanged and its decorations are
   only moved. An edit in the frontmatter or the title page (the script's
   first block), or anywhere while the frontmatter is unclosed, restyles the
-  whole script, since those change how every line reads. Randomized tests
+  whole script, since those change how every line reads. So does an edit
+  that adds or removes a [known name](#character-names) (the editor counts
+  each name's uses, so it knows when the last one goes), since any line in
+  the note might match it; editing a name that's already used elsewhere
+  doesn't. Randomized tests
   check after every edit that the result matches classifying from scratch,
   for both the classifier and the editor's decorations. Reading view and the
   PDF still classify the whole note: they run once per render or export,

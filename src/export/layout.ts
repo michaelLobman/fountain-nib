@@ -1,4 +1,4 @@
-import { classifyLines } from "../fountain/classify";
+import { classifyLines, isForcedCharacter } from "../fountain/classify";
 import type { ClassifiedLine, LineKind } from "../fountain/classify";
 import { toStyledRuns } from "../fountain/inlineText";
 import type { StyledRun } from "../fountain/inlineText";
@@ -178,7 +178,7 @@ function dialogueItem(
   character: ClassifiedLine,
   speech: readonly ClassifiedLine[],
 ): Block | null {
-  const name = toStyledRuns(stripPrefix(character.printText, "@").trim());
+  const name = characterNameRuns(character);
   const body = speech.flatMap(toDialogueRows);
   if (!body.length) return null;
   const header = fitToBox(name, ELEMENT_BOXES.character);
@@ -187,6 +187,13 @@ function dialogueItem(
     ELEMENT_BOXES.character,
   );
   return dialogueBlock(header, body, continuedHeader);
+}
+
+function characterNameRuns(character: ClassifiedLine): StyledRun[] {
+  if (isForcedCharacter(character)) {
+    return toStyledRuns(stripPrefix(character.printText, "@"));
+  }
+  return uppercaseRuns(toStyledRuns(character.printText.trim()));
 }
 
 function toDialogueRows(line: ClassifiedLine): DialogueRow[] {

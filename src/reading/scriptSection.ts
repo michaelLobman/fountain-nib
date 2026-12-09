@@ -26,10 +26,7 @@ export function styleScriptSection(
 ): void {
   if (lines.length === 0) return;
   preserveSpaces(section);
-  layOutLines(
-    section,
-    lines.map((line) => line.kind),
-  );
+  layOutLines(section, lines);
   underlineEmphasis(section, lines.flatMap(emphasisSpans));
 }
 
@@ -58,29 +55,32 @@ function joinSourceLineEnds(text: Text): void {
   text.data = data.replace(/\n/g, " ");
 }
 
-function layOutLines(section: HTMLElement, kinds: readonly LineKind[]): void {
-  const [firstKind] = kinds;
-  if (firstKind === undefined) return;
-  const isUniform = kinds.every((kind) => kind === firstKind);
+function layOutLines(
+  section: HTMLElement,
+  lines: readonly ClassifiedLine[],
+): void {
+  const [firstLine] = lines;
+  if (firstLine === undefined) return;
+  const isUniform = lines.every((line) => line.kind === firstLine.kind);
 
   const quote = section.querySelector(":scope > blockquote");
   if (quote) {
-    if (isUniform) addLineClasses(quote, firstKind);
+    if (isUniform) addLineClasses(quote, firstLine);
     return;
   }
 
   const paragraph = section.querySelector(":scope > p");
   if (!paragraph) return;
   if (isUniform) {
-    addLineClasses(paragraph, firstKind);
+    addLineClasses(paragraph, firstLine);
     return;
   }
 
   const renderedLines = splitAtLineBreaks(paragraph);
-  if (renderedLines.length !== kinds.length) return;
+  if (renderedLines.length !== lines.length) return;
   paragraph.replaceChildren(
     ...renderedLines.map((nodes, index) =>
-      lineElement(paragraph.ownerDocument, nodes, kinds[index] ?? firstKind),
+      lineElement(paragraph.ownerDocument, nodes, lines[index] ?? firstLine),
     ),
   );
 }
@@ -136,16 +136,16 @@ function splitAtLineBreaks(element: Element): Node[][] {
 function lineElement(
   doc: Document,
   nodes: readonly Node[],
-  kind: LineKind,
+  line: ClassifiedLine,
 ): HTMLElement {
-  const line = doc.createElement("span");
-  line.classList.add("fn-line");
-  addLineClasses(line, kind);
-  line.append(...nodes);
-  return line;
+  const element = doc.createElement("span");
+  element.classList.add("fn-line");
+  addLineClasses(element, line);
+  element.append(...nodes);
+  return element;
 }
 
-function addLineClasses(element: Element, kind: LineKind): void {
-  const classes = lineClasses(kind);
+function addLineClasses(element: Element, line: ClassifiedLine): void {
+  const classes = lineClasses(line);
   if (classes.length > 0) element.classList.add(...classes);
 }

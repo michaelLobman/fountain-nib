@@ -104,6 +104,11 @@ body.is-phone .fn-script-view {
   color: var(--fn-character-color);
 }
 
+.markdown-source-view.mod-cm6 .cm-line.fn-uppercase,
+.markdown-preview-view .fn-uppercase {
+  text-transform: uppercase;
+}
+
 .markdown-source-view.mod-cm6 .cm-line.fn-dialogue,
 .markdown-preview-view .fn-dialogue {
   padding-inline-start: var(--fn-dialogue-start);

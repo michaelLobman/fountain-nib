@@ -260,9 +260,25 @@ describe("layoutScript: pages", () => {
     (name) => {
       const filler = actionLines(LINES_PER_PAGE - 5, "Fill");
       const pages = layout(`${filler}\n\n${name}\n${actionLines(6)}`);
-      expect(pageText(pages[1])[0]?.trim()).toBe(name);
+      expect(pageText(pages[1])[0]?.trim()).toBe(name.toUpperCase());
     },
   );
+
+  it("prints a known name typed in lowercase in capitals", () => {
+    const pages = layout("MATT\nHi.\n\nMatt (v.o.)\nBye.");
+    expect(pageText(pages[0]).map((row) => row.trim())).toEqual([
+      "MATT",
+      "Hi.",
+      "",
+      "MATT (V.O.)",
+      "Bye.",
+    ]);
+  });
+
+  it("prints a forced name as typed, without the @", () => {
+    const pages = layout("@McCLANE\nYippee.");
+    expect(pageText(pages[0])[0]?.trim()).toBe("McCLANE");
+  });
 
   it("does not end a page on a parenthetical", () => {
     const filler = actionLines(LINES_PER_PAGE - 6, "Fill");

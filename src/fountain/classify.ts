@@ -28,6 +28,7 @@ interface LineContext {
   readonly followsBoundary: boolean;
   readonly precedesBoundary: boolean;
   readonly precedesElement: boolean;
+  readonly characterNames: CharacterNames;
 }
 
 const ELEMENT_LINE = /^ {0,3}\S/;
@@ -49,9 +50,14 @@ export interface ClassifiedPassage {
   readonly states: readonly ScanState[];
 }
 
+export type CharacterNames = ReadonlyMap<string, number>;
+
 export interface ClassifiedScript extends ClassifiedPassage {
   readonly headEnd: number;
+  readonly characterNames: CharacterNames;
 }
+
+const NO_NAMES: CharacterNames = new Map();
 
 export function classifyLines(
   lines: readonly string[],
@@ -63,9 +69,15 @@ export function classifyScript(lines: readonly string[]): ClassifiedScript {
   const scanned = scanFountainLines(lines);
   const texts = scanned.texts.map((line) => line?.text ?? null);
   const firstBlock = findFirstBlock(texts);
+  const titlePage = findTitlePage(texts);
+  const unnamed = classifyTexts(scanned.texts, titlePage, NO_NAMES);
+  const characterNames = countCharacterNames(unnamed);
   return {
-    lines: classifyTexts(scanned.texts, findTitlePage(texts)),
+    lines: hasLowercaseCandidate(unnamed, characterNames)
+      ? classifyTexts(scanned.texts, titlePage, characterNames)
+      : unnamed,
     states: scanned.states,
+    characterNames,
     headEnd:
       scanned.unclosedFrontmatter || !firstBlock ? lines.length : firstBlock.to,
   };
@@ -74,17 +86,69 @@ export function classifyScript(lines: readonly string[]): ClassifiedScript {
 export function classifyPassage(
   lines: readonly string[],
   start: ScanState,
+  characterNames: CharacterNames,
 ): ClassifiedPassage {
   const scanned = scanPassage(lines, start);
   return {
-    lines: classifyTexts(scanned.texts, null),
+    lines: classifyTexts(scanned.texts, null, characterNames),
     states: scanned.states,
   };
+}
+
+export function countCharacterNames(
+  lines: readonly ClassifiedLine[],
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const line of lines) {
+    const name = learnedName(line);
+    if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function learnedName({ kind, text }: ClassifiedLine): string | null {
+  if (kind !== "character") return null;
+  const content = text.trim();
+  if (!isCharacter(content, NO_NAMES)) return null;
+  return characterName(content) || null;
+}
+
+function hasLowercaseCandidate(
+  lines: readonly ClassifiedLine[],
+  characterNames: CharacterNames,
+): boolean {
+  return lines.some(
+    ({ kind, text }) =>
+      kind === "action" && isKnownName(text.trim(), characterNames),
+  );
+}
+
+export function isForcedCharacter({ kind, text }: ClassifiedLine): boolean {
+  return kind === "character" && text.trim().startsWith("@");
+}
+
+export function isAwaitingDialogue(
+  script: ClassifiedScript,
+  index: number,
+): boolean {
+  const name = script.lines[index - 1];
+  if (script.lines[index]?.kind !== "blank" || name?.kind !== "action") {
+    return false;
+  }
+  const kind = classifyLine(name.text, {
+    inDialogue: false,
+    followsBoundary: !script.lines[index - 2]?.text.trim(),
+    precedesBoundary: false,
+    precedesElement: true,
+    characterNames: script.characterNames,
+  });
+  return kind === "character";
 }
 
 function classifyTexts(
   fountainLines: readonly (FountainText | null)[],
   titlePage: LineRange | null,
+  characterNames: CharacterNames,
 ): ClassifiedLine[] {
   const texts = fountainLines.map((line) => line?.text ?? null);
   const isTitlePage = (index: number): boolean =>
@@ -105,6 +169,7 @@ function classifyTexts(
       followsBoundary: isBoundary(i - 1),
       precedesBoundary: isBoundary(i + 1),
       precedesElement: isElement(i + 1),
+      characterNames,
     });
     inDialogue = DIALOGUE_KINDS.has(kind);
     return { kind, ...lineTexts };
@@ -131,7 +196,9 @@ function classifyLine(text: string | null, context: LineContext): LineKind {
   if (standsAlone && isTransition(content)) return "transition";
 
   const startsDialogue = context.followsBoundary && context.precedesElement;
-  if (startsDialogue && isCharacter(content)) return "character";
+  if (startsDialogue && isCharacter(content, context.characterNames)) {
+    return "character";
+  }
   return "action";
 }
 
@@ -143,12 +210,25 @@ function isTransition(content: string): boolean {
   return content.toUpperCase().endsWith("TO:");
 }
 
-function isCharacter(content: string): boolean {
+function isCharacter(content: string, characterNames: CharacterNames): boolean {
   if (content.startsWith("@")) return content.length > 1;
+  return (
+    isAllCaps(nameBeforeExtension(content)) ||
+    isKnownName(content, characterNames)
+  );
+}
+
+function isKnownName(content: string, characterNames: CharacterNames): boolean {
+  return !content.startsWith("@") && characterNames.has(characterName(content));
+}
+
+function characterName(content: string): string {
+  return nameBeforeExtension(content.replace(/^@/, "")).trim().toUpperCase();
+}
+
+function nameBeforeExtension(content: string): string {
   const extensionStart = content.indexOf("(");
-  const name =
-    extensionStart === -1 ? content : content.slice(0, extensionStart);
-  return isAllCaps(name);
+  return extensionStart === -1 ? content : content.slice(0, extensionStart);
 }
 
 function isParenthetical(content: string): boolean {

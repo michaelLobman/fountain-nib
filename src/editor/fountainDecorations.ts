@@ -8,12 +8,8 @@ import type {
 } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
-import { classifyScript } from "../fountain/classify";
-import type {
-  ClassifiedLine,
-  ClassifiedScript,
-  LineKind,
-} from "../fountain/classify";
+import { classifyScript, isAwaitingDialogue } from "../fountain/classify";
+import type { ClassifiedLine, ClassifiedScript } from "../fountain/classify";
 import { reclassify } from "../fountain/reclassify";
 import type { LineChange, LineSource } from "../fountain/reclassify";
 import { findUnderlineRanges } from "../fountain/emphasis";
@@ -21,18 +17,25 @@ import { lineClasses } from "../fountain/lineClasses";
 
 export const recheckScriptNote = StateEffect.define();
 
-const LINE_DECORATIONS = new Map<LineKind, Decoration>();
+const LINE_DECORATIONS = new Map<string, Decoration>();
 
-function lineDecoration(kind: LineKind): Decoration | null {
-  const classes = lineClasses(kind);
+function lineDecoration(line: ClassifiedLine): Decoration | null {
+  const classes = lineClasses(line);
   if (classes.length === 0) return null;
-  let decoration = LINE_DECORATIONS.get(kind);
+  const className = classes.join(" ");
+  let decoration = LINE_DECORATIONS.get(className);
   if (!decoration) {
-    decoration = Decoration.line({ class: classes.join(" ") });
-    LINE_DECORATIONS.set(kind, decoration);
+    decoration = Decoration.line({ class: className });
+    LINE_DECORATIONS.set(className, decoration);
   }
   return decoration;
 }
+
+const AWAITED_DIALOGUE: ClassifiedLine = {
+  kind: "dialogue",
+  text: "",
+  printText: "",
+};
 
 const UNDERLINE_DECORATION = Decoration.mark({ class: "fn-underline" });
 
@@ -53,6 +56,13 @@ const NOT_A_SCRIPT: ScriptEditorState = {
 export function fountainEditorExtension(
   isScriptNote: (state: EditorState) => boolean,
 ): Extension {
+  const script = scriptField(isScriptNote);
+  return [script, awaitedDialogueField(script)];
+}
+
+function scriptField(
+  isScriptNote: (state: EditorState) => boolean,
+): StateField<ScriptEditorState> {
   return StateField.define<ScriptEditorState>({
     create: (state) =>
       isScriptNote(state) ? classifiedState(state.doc) : NOT_A_SCRIPT,
@@ -77,6 +87,40 @@ export function fountainEditorExtension(
       ),
     ],
   });
+}
+
+function awaitedDialogueField(
+  script: StateField<ScriptEditorState>,
+): StateField<DecorationSet> {
+  return StateField.define<DecorationSet>({
+    create: (state) => awaitedDialogue(state, state.field(script)),
+    update: (value, transaction) =>
+      transaction.docChanged ||
+      transaction.selection ||
+      transaction.startState.field(script) !== transaction.state.field(script)
+        ? awaitedDialogue(transaction.state, transaction.state.field(script))
+        : value,
+    provide: (field) => EditorView.decorations.from(field),
+  });
+}
+
+function awaitedDialogue(
+  state: EditorState,
+  { script }: ScriptEditorState,
+): DecorationSet {
+  const cursor = state.selection.main;
+  if (!script || !cursor.empty) return Decoration.none;
+  const line = state.doc.lineAt(cursor.head);
+  const index = line.number - 1;
+  const name = script.lines[index - 1];
+  if (!name || !isAwaitingDialogue(script, index)) return Decoration.none;
+  const nameDecoration = lineDecoration({ ...name, kind: "character" });
+  const dialogueDecoration = lineDecoration(AWAITED_DIALOGUE);
+  if (!nameDecoration || !dialogueDecoration) return Decoration.none;
+  return Decoration.set([
+    nameDecoration.range(state.doc.line(line.number - 1).from),
+    dialogueDecoration.range(line.from),
+  ]);
 }
 
 function classifiedState(doc: Text): ScriptEditorState {
@@ -139,7 +183,7 @@ function decorationRanges(
     const line = lines[index];
     if (!line) continue;
     const start = doc.line(index + 1).from;
-    const decoration = lineDecoration(line.kind);
+    const decoration = lineDecoration(line);
     if (decoration) ranges.push(decoration.range(start));
     for (const range of findUnderlineRanges(line.text)) {
       ranges.push(
