@@ -35,9 +35,11 @@ const AWAITED_DIALOGUE: ClassifiedLine = {
   kind: "dialogue",
   text: "",
   printText: "",
+  boneyard: [],
 };
 
 const UNDERLINE_DECORATION = Decoration.mark({ class: "fn-underline" });
+const BONEYARD_DECORATION = Decoration.mark({ class: "fn-boneyard" });
 
 const SCRIPT_EDITOR_ATTRIBUTES = { class: "fn-script" };
 
@@ -132,6 +134,7 @@ function classifiedState(doc: Text): ScriptStyling {
     isScript: true,
     decorations: Decoration.set(
       decorationRanges(doc, script.lines, 0, doc.lines - 1),
+      true,
     ),
     script,
   };
@@ -151,6 +154,7 @@ function editedState(
       filterTo: doc.line(result.to + 1).to,
       filter: () => false,
       add: decorationRanges(doc, result.script.lines, result.from, result.to),
+      sort: true,
     }),
     script: result.script,
   };
@@ -191,6 +195,11 @@ function decorationRanges(
     for (const range of findUnderlineRanges(line.text)) {
       ranges.push(
         UNDERLINE_DECORATION.range(start + range.from, start + range.to),
+      );
+    }
+    for (const range of line.boneyard) {
+      ranges.push(
+        BONEYARD_DECORATION.range(start + range.from, start + range.to),
       );
     }
   }

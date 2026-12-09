@@ -7,6 +7,7 @@ body {
   --fn-parenthetical-color: var(--text-muted);
   --fn-title-page-color: var(--text-muted);
   --fn-page-break-color: var(--text-muted);
+  --fn-boneyard-color: var(--text-faint);
   --fn-caret-color: var(--text-normal);
   --fn-selection-color: var(--text-selection);
 }
@@ -144,6 +145,10 @@ body.is-phone .fn-script-view {
 .markdown-preview-view .fn-page-break {
   color: var(--fn-page-break-color);
   border-bottom: 1px dashed var(--background-modifier-border);
+}
+
+.markdown-source-view.mod-cm6 .fn-boneyard {
+  color: var(--fn-boneyard-color);
 }
 
 .markdown-source-view.mod-cm6

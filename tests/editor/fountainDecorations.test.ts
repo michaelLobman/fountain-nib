@@ -106,6 +106,17 @@ describe("fountainEditorExtension", () => {
     expect(marks).toEqual(["_never_"]);
   });
 
+  it("marks /* boneyard */ text, inline and across lines", () => {
+    const state = createState(
+      () => true,
+      "Mara /* slowly */ waits.\n\n/* cut\nBOB\nHi. */\n\n%% note %%",
+    );
+    const marks = decoratedRanges(state, "fn-boneyard").map(({ from, to }) =>
+      state.doc.sliceString(from, to),
+    );
+    expect(marks).toEqual(["/* slowly */", "/* cut", "BOB", "Hi. */"]);
+  });
+
   it("marks the editor of a script note", () => {
     expect(editorClasses(createState(() => true))).toContain("fn-script");
   });

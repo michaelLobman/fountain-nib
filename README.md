@@ -46,8 +46,8 @@ To skip typing the property, keep it in a template (the core **Templates**
 plugin) and insert that into each new script.
 
 Use `%% comments %%` for notes to yourself; they never print. Fountain's
-boneyard (`/* … */`) and synopsis lines (`= …`) are also left out of the
-PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF
+boneyard (`/* … */`, shown faint in the editor) and synopsis lines (`= …`)
+are also left out of the PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF
 prints their text. When you bring in a script from other Fountain apps, change
 its `[[notes]]` to `%% notes %%` first.
 
@@ -121,7 +121,7 @@ them, add a [CSS snippet](https://help.obsidian.md/snippets):
 The variables: `--fn-background`, `--fn-text-color`,
 `--fn-scene-heading-color`, `--fn-transition-color`, `--fn-character-color`,
 `--fn-parenthetical-color`, `--fn-title-page-color`, `--fn-page-break-color`,
-`--fn-caret-color`, and `--fn-selection-color`.
+`--fn-boneyard-color`, `--fn-caret-color`, and `--fn-selection-color`.
 
 ### Sky blue and orange dark palette
 
@@ -139,6 +139,7 @@ selection. Save this as a snippet to use it:
   --fn-parenthetical-color: #ababab;
   --fn-title-page-color: #ababab;
   --fn-page-break-color: #848484;
+  --fn-boneyard-color: #848484;
   --fn-caret-color: #ff8e33;
   --fn-selection-color: #693b19;
 }

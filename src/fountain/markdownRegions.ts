@@ -1,3 +1,5 @@
+import type { TextRange } from "./emphasis";
+
 const FRONTMATTER_FENCE = /^---\s*$/;
 const CODE_FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 const ATX_HEADING = /^ {0,3}#{1,6}(?:\s|$)/;
@@ -9,6 +11,8 @@ const COMMENT_CLOSERS: ReadonlyMap<string, string> = new Map([
   ["%%", "%%"],
   ["/*", "*/"],
 ]);
+const BONEYARD_CLOSER = "*/";
+const NO_RANGES: readonly TextRange[] = [];
 const LEADING_SPACE = /^\s+/;
 const TRAILING_SPACE = /\s$/;
 
@@ -37,6 +41,7 @@ export const INITIAL_SCAN_STATE: ScanState = { fence: null, comment: null };
 
 export interface ScannedLines {
   readonly texts: (FountainText | null)[];
+  readonly boneyards: (readonly TextRange[])[];
   readonly states: ScanState[];
   readonly unclosedFrontmatter: boolean;
 }
@@ -76,36 +81,49 @@ function scan(
   frontmatterEnd: number,
 ): Omit<ScannedLines, "unclosedFrontmatter"> {
   const states: ScanState[] = [];
+  const boneyards: (readonly TextRange[])[] = [];
   let state = start;
   const texts = lines.map((line, i) => {
     if (i <= frontmatterEnd) {
       states.push(state);
+      boneyards.push(NO_RANGES);
       return null;
     }
     const scanned = scanLine(line, state);
     state = scanned.state;
     states.push(state);
+    boneyards.push(scanned.boneyard);
     return scanned.text;
   });
   removeSetextHeadingsAndRules(texts);
-  return { texts, states };
+  return { texts, boneyards, states };
 }
 
-function scanLine(
-  line: string,
-  state: ScanState,
-): { readonly text: FountainText | null; readonly state: ScanState } {
+interface ScannedLine {
+  readonly text: FountainText | null;
+  readonly boneyard: readonly TextRange[];
+  readonly state: ScanState;
+}
+
+function scanLine(line: string, state: ScanState): ScannedLine {
   if (state.fence) {
     const fence = closesFence(line, state.fence) ? null : state.fence;
-    return { text: null, state: { fence, comment: null } };
+    return { text: null, boneyard: NO_RANGES, state: { fence, comment: null } };
   }
   if (state.comment === null) {
     const fence = parseFenceOpening(line);
-    if (fence) return { text: null, state: { fence, comment: null } };
+    if (fence) {
+      return {
+        text: null,
+        boneyard: NO_RANGES,
+        state: { fence, comment: null },
+      };
+    }
   }
   const masked = maskComments(line, state.comment);
   return {
     text: toFountainText(line, masked),
+    boneyard: masked.boneyard,
     state: { fence: null, comment: masked.openComment },
   };
 }
@@ -144,9 +162,19 @@ function toFountainText(
 function maskComments(
   line: string,
   startsInComment: string | null,
-): FountainText & { readonly openComment: string | null } {
+): FountainText & {
+  readonly openComment: string | null;
+  readonly boneyard: readonly TextRange[];
+} {
   let text = "";
   let printText = "";
+  const boneyard: TextRange[] = [];
+  const markBoneyard = (from: number, to: number): void => {
+    const last = boneyard.at(-1);
+    if (last?.to === from)
+      boneyard[boneyard.length - 1] = { from: last.from, to };
+    else if (from < to) boneyard.push({ from, to });
+  };
   let closer = startsInComment;
   let followsComment = startsInComment !== null;
   let position = 0;
@@ -156,6 +184,7 @@ function maskComments(
     const segment = line.slice(position, segmentEnd);
     if (closer !== null) {
       text += " ".repeat(segment.length);
+      if (closer === BONEYARD_CLOSER) markBoneyard(position, segmentEnd);
     } else {
       text += segment;
       printText += followsComment
@@ -164,11 +193,19 @@ function maskComments(
     }
     if (!delimiter) break;
     text += " ".repeat(delimiter.length);
+    if (closer === BONEYARD_CLOSER || delimiter.closer === BONEYARD_CLOSER) {
+      markBoneyard(delimiter.index, delimiter.index + delimiter.length);
+    }
     followsComment = closer !== null;
     closer = delimiter.closer;
     position = delimiter.index + delimiter.length;
   }
-  return { text, printText, openComment: closer };
+  return {
+    text,
+    printText,
+    openComment: closer,
+    boneyard: boneyard.length ? boneyard : NO_RANGES,
+  };
 }
 
 function nextCommentDelimiter(

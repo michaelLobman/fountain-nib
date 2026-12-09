@@ -422,6 +422,31 @@ describe("classifyLines: Fountain boneyard and synopses", () => {
     expect(line?.printText).toBe("Mara waits.");
   });
 
+  it("records where boneyard text sits on each line", () => {
+    const lines = classifyLines([
+      "Mara /* slowly */ waits.",
+      "/* cut",
+      "",
+      "Hi. */ Bob leaves.",
+    ]);
+    expect(lines.map((line) => line.boneyard)).toEqual([
+      [{ from: 5, to: 17 }],
+      [{ from: 0, to: 6 }],
+      [],
+      [{ from: 0, to: 6 }],
+    ]);
+  });
+
+  it.each([
+    "Mara %% note %% waits.",
+    "```\n/* code */\n```",
+    "---\n/* x */\n---",
+  ])("records no boneyard for %j", (text) => {
+    expect(
+      classifyLines(text.split("\n")).flatMap((line) => line.boneyard),
+    ).toEqual([]);
+  });
+
   it.each(["= Mara finds the drawer.", "=Mara finds it", "  = indented"])(
     "treats the synopsis %j as Markdown",
     (line) => {

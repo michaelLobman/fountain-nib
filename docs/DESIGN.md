@@ -134,10 +134,19 @@ Dual dialogue (`^`), lyrics (`~`), sections (`#`), and Fountain notes
 (`[[ ]]`, which are links in Obsidian and print as text). Use Obsidian comments
 (`%% %%`) for notes to yourself.
 
-Synopses (`= text`) and boneyard (`/* */`) are not styled, but they are
-ignored like comments, so they never print. A Fountain script brought in from
-another app may hold both, and printing them would leak private notes into the
-finished PDF.
+Synopses (`= text`) and boneyard (`/* */`) are ignored like comments, so they
+never print. A Fountain script brought in from another app may hold both, and
+printing them would leak private notes into the finished PDF.
+
+Boneyard text is shown faint in the editor (`fn-boneyard`), from `/*` through
+`*/`. _Why:_ Obsidian draws its own `%% %%` comments faint but knows nothing of
+`/* */`, so without this a boneyard looked like script text that silently
+didn't print. A stray `/*` (`See example.com/*`) hides everything after it, and
+the faint text shows where. No warning is given at export: the editor already
+shows it. Synopses aren't styled; they're one line and start with `=`, so
+they're easy to spot. Reading view doesn't mark boneyard text: Obsidian renders
+it as plain text, and an inline boneyard can't be matched to the rendered
+paragraph reliably.
 
 ### Markdown adjustments
 
@@ -252,6 +261,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
 | `--fn-parenthetical-color` | Parentheticals          | `--text-muted`         |
 | `--fn-title-page-color`    | The title page block    | `--text-muted`         |
 | `--fn-page-break-color`    | `===` page breaks       | `--text-muted`         |
+| `--fn-boneyard-color`      | `/* */` boneyard text   | `--text-faint`         |
 | `--fn-caret-color`         | The caret               | `--text-normal`        |
 | `--fn-selection-color`     | Selected text           | `--text-selection`     |
 
@@ -288,7 +298,7 @@ predictable; ratios are against the background.
 | Background                           | neutral 6   | `#131313` | n/a      |
 | Text                                 | neutral 90  | `#e2e2e2` | 14.3:1   |
 | Muted text (parentheticals, title)   | neutral 70  | `#ababab` | 8.1:1    |
-| Faint text (page breaks)             | neutral 55  | `#848484` | 5.0:1    |
+| Faint text (page breaks, boneyard)   | neutral 55  | `#848484` | 5.0:1    |
 | Accent (scene headings, transitions) | sky blue 80 | `#83cfff` | 10.9:1   |
 | Caret                                | orange 70   | `#ff8e33` | 8.1:1    |
 | Selection                            | orange 30   | `#693b19` | n/a      |
@@ -343,8 +353,9 @@ classifier as the editor, and adds the same `fn-` classes:
   (`white-space: pre-wrap`), as in the editor and PDF. The newline Obsidian
   leaves after each rendered line break is removed first, so it doesn't
   become a blank line.
-- Reading view never has less styling than the editor. Like the editor, it
-  shows text as typed: forcing characters (`@`, `>`, `<`) stay visible.
+- Reading view never has less styling than the editor, except for boneyard
+  text (see [Not supported](#not-supported)). Like the editor, it shows text
+  as typed: forcing characters (`@`, `>`, `<`) stay visible.
 
 ## Title page
 

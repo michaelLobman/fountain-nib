@@ -1,5 +1,6 @@
+import type { TextRange } from "./emphasis";
 import { scanFountainLines, scanPassage } from "./markdownRegions";
-import type { FountainText, ScanState } from "./markdownRegions";
+import type { ScanState, ScannedLines } from "./markdownRegions";
 import { findFirstBlock, findTitlePage } from "./titlePage";
 import type { LineRange } from "./titlePage";
 
@@ -21,7 +22,10 @@ export interface ClassifiedLine {
   readonly kind: LineKind;
   readonly text: string;
   readonly printText: string;
+  readonly boneyard: readonly TextRange[];
 }
+
+type ScannedTexts = Pick<ScannedLines, "texts" | "boneyards">;
 
 interface LineContext {
   readonly inDialogue: boolean;
@@ -70,11 +74,11 @@ export function classifyScript(lines: readonly string[]): ClassifiedScript {
   const texts = scanned.texts.map((line) => line?.text ?? null);
   const firstBlock = findFirstBlock(texts);
   const titlePage = findTitlePage(texts);
-  const unnamed = classifyTexts(scanned.texts, titlePage, NO_NAMES);
+  const unnamed = classifyTexts(scanned, titlePage, NO_NAMES);
   const characterNames = countCharacterNames(unnamed);
   return {
     lines: hasLowercaseCandidate(unnamed, characterNames)
-      ? classifyTexts(scanned.texts, titlePage, characterNames)
+      ? classifyTexts(scanned, titlePage, characterNames)
       : unnamed,
     states: scanned.states,
     characterNames,
@@ -90,7 +94,7 @@ export function classifyPassage(
 ): ClassifiedPassage {
   const scanned = scanPassage(lines, start);
   return {
-    lines: classifyTexts(scanned.texts, null, characterNames),
+    lines: classifyTexts(scanned, null, characterNames),
     states: scanned.states,
   };
 }
@@ -146,7 +150,7 @@ export function isAwaitingDialogue(
 }
 
 function classifyTexts(
-  fountainLines: readonly (FountainText | null)[],
+  { texts: fountainLines, boneyards }: ScannedTexts,
   titlePage: LineRange | null,
   characterNames: CharacterNames,
 ): ClassifiedLine[] {
@@ -162,6 +166,7 @@ function classifyTexts(
     const lineTexts = {
       text: text ?? "",
       printText: fountainLines[i]?.printText ?? "",
+      boneyard: boneyards[i] ?? [],
     };
     if (isTitlePage(i)) return { kind: "titlePage", ...lineTexts };
     const kind = classifyLine(text, {
