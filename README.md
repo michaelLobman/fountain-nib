@@ -1,9 +1,7 @@
 # Fountain Nib
 
-Write screenplays in Obsidian using [Fountain](https://fountain.io/syntax).
-Script notes look like a screenplay while you write, in the editor and in
-reading view, and export to a PDF with a title page. There are no panels or
-toolbars to manage.
+Write screenplays in [Fountain](https://fountain.io/syntax) syntax with minimal
+styling and PDF export. There are no panels or toolbars to manage.
 
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 
