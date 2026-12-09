@@ -14,8 +14,11 @@ What it does and why: [docs/DESIGN.md](https://github.com/michaelLobman/fountain
 
 ## Install
 
-From Obsidian: open **Settings → Community plugins → Browse**, search for
-**Fountain Nib**, then install and enable it.
+Fountain Nib is awaiting review for Obsidian's community plugin list. Until
+it's listed, install it manually (below).
+
+From Obsidian, once listed: open **Settings → Community plugins → Browse**,
+search for **Fountain Nib**, then install and enable it.
 
 Manually: download `main.js`, `manifest.json`, and `styles.css` from the
 [latest release](https://github.com/michaelLobman/fountain-nib/releases/latest)
