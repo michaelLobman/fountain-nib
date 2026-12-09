@@ -42,6 +42,20 @@ const FADE_IN = /^>?\s*fade in\b/i;
 const PAGE_BREAK = /^={3,}$/;
 const UPPERCASE_LETTER = /\p{Lu}/u;
 const LOWERCASE_LETTER = /\p{Ll}/u;
+const SPACES = /\s+/g;
+const KNOWN_TRANSITIONS: ReadonlySet<string> = new Set([
+  "CUT TO:",
+  "SMASH CUT TO:",
+  "MATCH CUT TO:",
+  "JUMP CUT TO:",
+  "HARD CUT TO:",
+  "TIME CUT TO:",
+  "DISSOLVE TO:",
+  "MATCH DISSOLVE TO:",
+  "FADE TO:",
+  "WIPE TO:",
+  "BACK TO:",
+]);
 
 const DIALOGUE_KINDS: ReadonlySet<LineKind> = new Set([
   "character",
@@ -212,7 +226,10 @@ function isSceneHeading(content: string): boolean {
 }
 
 function isTransition(content: string): boolean {
-  return content.toUpperCase().endsWith("TO:");
+  return (
+    (isAllCaps(content) && content.endsWith("TO:")) ||
+    KNOWN_TRANSITIONS.has(content.replace(SPACES, " ").toUpperCase())
+  );
 }
 
 function isCharacter(content: string, characterNames: CharacterNames): boolean {

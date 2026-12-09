@@ -83,12 +83,24 @@ the Markdown adjustments listed below.
 | Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed.   | Indented 2.2"                |
 | Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                    | Narrow column                |
 | Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                   | Indented, muted              |
-| Transition    | A line ending in `TO:` (any case), with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                                                                                   | Right-aligned, bold, colored |
+| Transition    | A line in capitals ending in `TO:`, or a [common transition](#transitions) in any case, with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                              | Right-aligned, bold, colored |
 | FADE IN       | Any line starting with `FADE IN` (any case, anywhere, with or without `>`; `FADE INTO` doesn't count). A transition that opens the script, so it sits flush left as in a printed script.                                                                                                                   | Left-aligned, bold, colored  |
 | Centered text | `>text<`                                                                                                                                                                                                                                                                                                   | Indented 2.2"                |
 | Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                               | Subtle rule                  |
 | Emphasis      | `*italic*`, `**bold**`, `***bold italic***` (rendered by Obsidian), and `_underline_` (by the plugin).                                                                                                                                                                                                     | As named                     |
 | Action        | Any other line; forced with a leading `!` (use `!FADE IN` to keep a sentence starting with "Fade in" as action).                                                                                                                                                                                           | Plain                        |
+
+### Transitions
+
+Common transitions (`CUT TO:`, `SMASH CUT TO:`, `MATCH CUT TO:`, `JUMP CUT TO:`,
+`HARD CUT TO:`, `TIME CUT TO:`, `DISSOLVE TO:`, `MATCH DISSOLVE TO:`,
+`FADE TO:`, `WIPE TO:`, `BACK TO:`) are recognized in any case, so `cut to:`
+works on a phone. Any other line ending in `TO:` must be in capitals, as
+Fountain requires. _Why:_ until 2026-12-09 any line ending in `to:` (any
+case) was a transition. Once transitions were written in capitals on Enter,
+a one-line paragraph such as `Her list comes down to:` was rewritten as
+`HER LIST COMES DOWN TO:`, prose turned into a transition that other
+Fountain apps read as action.
 
 ### Character names
 

@@ -162,9 +162,18 @@ describe("classifyLines: transitions", () => {
     "  DISSOLVE TO:",
     "cut to:",
     "Match cut to:",
+    "dissolve  to:",
+    "FLASH FORWARD TO:",
   ])("accepts %j between blank lines", (line) => {
     expect(classify(`\n${line}\n`)[1]).toBe("transition");
   });
+
+  it.each(["Her list comes down to:", "SHE TURNS to:", "Flash forward to:"])(
+    "reads %j as action: only known transitions may be lowercase",
+    (line) => {
+      expect(classify(`\n${line}\n`)[1]).toBe("action");
+    },
+  );
 
   it("keeps a line ending in to: as dialogue inside a speech", () => {
     expect(classify("MARA\ncut to:")[1]).toBe("dialogue");
