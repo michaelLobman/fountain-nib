@@ -7,6 +7,7 @@ import {
   fountainEditorExtension,
   recheckScriptNote,
 } from "../editor/fountainDecorations";
+import { plainEllipsesExtension } from "../editor/plainEllipses";
 import { isScriptFile } from "./scriptFiles";
 import { onScriptStatusMayChange } from "./scriptStatus";
 
@@ -14,9 +15,12 @@ export function registerFountainEditor(plugin: Plugin): void {
   const { app } = plugin;
   const openViews = trackOpenViews(plugin);
 
-  plugin.registerEditorExtension(
-    fountainEditorExtension((state) => isScriptFile(app, fileOf(state))),
-  );
+  const isScriptNote = (state: EditorState): boolean =>
+    isScriptFile(app, fileOf(state));
+  plugin.registerEditorExtension([
+    fountainEditorExtension(isScriptNote),
+    plainEllipsesExtension(isScriptNote),
+  ]);
 
   onScriptStatusMayChange(plugin, () => {
     for (const view of openViews) {
