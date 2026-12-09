@@ -15,8 +15,8 @@ dialogue as the cursor moves under it, cover typing names on a phone.
 
 ## Open questions
 
-- Obsidian's `EditorSuggest` would insert the name into the note. Inserting
-  `MATT` changes the text, which the plugin otherwise never does; inserting
-  `Matt` as typed would keep that rule.
+- Obsidian's `EditorSuggest` would insert the name into the note. It should
+  insert `MATT`, matching the capitals written on Enter (see Capitals in
+  [DESIGN.md](../DESIGN.md#editor-styling)).
 - Tab alone (desktop) was also raised, but it does nothing for the phone,
   where typing names is hardest.

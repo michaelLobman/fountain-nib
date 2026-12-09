@@ -14,6 +14,7 @@ import { reclassify } from "../fountain/reclassify";
 import type { LineChange, LineSource } from "../fountain/reclassify";
 import { findUnderlineRanges } from "../fountain/emphasis";
 import { lineClasses } from "../fountain/lineClasses";
+import { capitalizeOnEnter } from "./capitalizeOnEnter";
 
 export const recheckScriptNote = StateEffect.define();
 
@@ -62,7 +63,7 @@ const NOT_A_SCRIPT: ScriptStyling = {
 export function fountainEditorExtension(
   isScriptNote: (state: EditorState) => boolean,
 ): Extension {
-  return StateField.define<ScriptEditorState>({
+  const scriptField = StateField.define<ScriptEditorState>({
     create: (state) =>
       withAwaitedDialogue(
         state,
@@ -81,6 +82,12 @@ export function fountainEditorExtension(
       ),
     ],
   });
+  return [
+    scriptField,
+    capitalizeOnEnter(
+      (state) => state.field(scriptField, false)?.script ?? null,
+    ),
+  ];
 }
 
 function updatedStyling(

@@ -279,3 +279,64 @@ describe("fountainEditorExtension edits", () => {
     }
   });
 });
+
+describe("fountainEditorExtension: capitals on Enter", () => {
+  function pressEnter(doc: string, userEvent = "input"): EditorState {
+    return createState(() => true, doc).update({
+      changes: { from: doc.length, insert: "\n" },
+      selection: { anchor: doc.length + 1 },
+      userEvent,
+    }).state;
+  }
+
+  it("capitalizes a scene heading", () => {
+    const state = pressEnter("\nint. office - night");
+    expect(state.doc.toString()).toBe("\nINT. OFFICE - NIGHT\n");
+    expect(state.selection.main.head).toBe(state.doc.length);
+  });
+
+  it("capitalizes a known name, and keeps it styled as a character", () => {
+    const state = pressEnter("MIKE\nHi.\n\nmike");
+    expect(state.doc.toString()).toBe("MIKE\nHi.\n\nMIKE\n");
+    expect(decoratedLines(state, "fn-character fn-uppercase")).toEqual([1, 4]);
+    expect(decoratedLines(state, "fn-dialogue")).toEqual([2, 5]);
+  });
+
+  it("counts an Enter that trims trailing spaces", () => {
+    const doc = "\nint. office  ";
+    const state = createState(() => true, doc).update({
+      changes: { from: 12, to: doc.length, insert: "\n" },
+      userEvent: "input",
+    }).state;
+    expect(state.doc.toString()).toBe("\nINT. OFFICE\n");
+  });
+
+  it("makes the newline and the capitals one change, so one undo reverts both", () => {
+    const doc = "\nint. office";
+    const start = createState(() => true, doc);
+    const transaction = start.update({
+      changes: { from: doc.length, insert: "\n" },
+      userEvent: "input",
+    });
+    const undone = transaction.changes
+      .invert(start.doc)
+      .apply(transaction.state.doc);
+    expect(undone.toString()).toBe(doc);
+  });
+
+  it("leaves pasted text, other notes, and Enter mid-line alone", () => {
+    expect(pressEnter("\nint. office", "input.paste").doc.toString()).toBe(
+      "\nint. office\n",
+    );
+    const other = createState(() => false, "\nint. office").update({
+      changes: { from: 12, insert: "\n" },
+      userEvent: "input",
+    }).state;
+    expect(other.doc.toString()).toBe("\nint. office\n");
+    const midLine = createState(() => true, "\nint. office").update({
+      changes: { from: 5, insert: "\n" },
+      userEvent: "input",
+    }).state;
+    expect(midLine.doc.toString()).toBe("\nint.\n office");
+  });
+});

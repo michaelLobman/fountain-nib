@@ -21,8 +21,9 @@ restore it from there rather than starting over.
 
 ## Why it was removed
 
-- It broke the rule that the plugin never changes the note's text (see
-  "Display only" in [DESIGN.md](../DESIGN.md#editor-styling)).
+- It changed text the writer meant to type. The plugin rewrites text only
+  where Fountain needs it: capitals on Enter (see Capitals in
+  [DESIGN.md](../DESIGN.md#editor-styling)).
 - It ran on desktop too, so a deliberately typed em dash
   (Option-Shift-hyphen on a Mac) could not be kept.
 - Courier Prime has both characters, so the PDF prints them correctly

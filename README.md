@@ -45,6 +45,13 @@ I guess I'll just do it.
 To skip typing the property, keep it in a template (the core **Templates**
 plugin) and insert that into each new script.
 
+Scene headings, transitions, and character names are written in capitals
+when you press Enter at the end of the line: `int. office - night` becomes
+`INT. OFFICE - NIGHT`. A name only has to be typed in capitals once: after
+`MIKE` has spoken, `mike` + Enter becomes `MIKE`. To keep the lowercase
+text, undo once. Start a line with `!` to keep it as action. The note stays
+plain Fountain, so it reads correctly in other Fountain apps.
+
 Use `%% comments %%` for notes to yourself; they never print. Fountain's
 boneyard (`/* … */`, shown faint in the editor) and synopsis lines (`= …`)
 are also left out of the PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF

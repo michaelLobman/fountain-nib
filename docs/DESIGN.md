@@ -16,18 +16,21 @@ same commit as the code.
   in ordinary Obsidian notes.
 - A correct, professional PDF with a title page.
 - Stay out of the way: the plugin adds no UI except commands and one menu item.
+- The note's text is a script on its own: copied into any plain-text app or
+  another Fountain app, it reads the way the editor shows it (see
+  [Capitals](#editor-styling)).
 
 **Non-goals**
 
 - A separate screenwriting environment (navigator, sidebar, index cards, statistics).
-- Round-tripping with other Fountain apps or Final Draft. Scripts leave
-  Obsidian only as PDFs.
+- Import or export tools for other Fountain apps or Final Draft. Scripts
+  leave Obsidian as PDFs, or as their own text, copied by hand.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
 - A synonym lookup. One was built and removed to keep the plugin lean; its
   decisions are kept in [future/synonyms.md](future/synonyms.md).
 - Rewriting typed punctuation (an iOS smart em dash or ellipsis back to
-  `--` or `...`). It was built and removed: the plugin never changes the
-  note's text, and the keyboard's own setting does the job. See
+  `--` or `...`). It was built and removed: it overrode punctuation typed on
+  purpose, and the keyboard's own setting does the job. See
   [future/typed-punctuation.md](future/typed-punctuation.md).
 
 ## Script notes
@@ -107,15 +110,20 @@ capitals once:
   its last capitalized use was deleted.
 - **Forcing action:** a line that is only a known name with text under it
   is read as dialogue. Start it with `!` to keep it as action.
-- **Shown and printed in capitals:** a character line is shown in capitals
-  in the editor and reading view and printed in capitals, extension included
-  (`Matt (cont'd)` prints as `MATT (CONT'D)`). The note keeps the text as
-  typed. Forced names (`@McCLANE`) keep their case.
+- **Written in capitals on Enter:** pressing Enter after a known name
+  (`Matt` or `matt (v.o.)`) rewrites the line in capitals (`MATT (V.O.)`)
+  in the note, as part of the same edit as the new line, so one undo
+  restores what was typed. See Capitals under
+  [Editor styling](#editor-styling). A character line is also shown and
+  printed in capitals, so one written in lowercase some other way (pasted,
+  or edited without Enter) still looks and prints right. Forced names
+  (`@McCLANE`) keep their case.
 - _Why:_ typing capitals on a phone means toggling caps lock for every
   name. Other options were weighed on 2026-12-09: a `characters:` list in
-  the frontmatter has to be kept up to date by hand, and rewriting `Matt`
-  to `MATT` in the note would break the never-change-the-text rule (see
-  Display only under [Editor styling](#editor-styling)).
+  the frontmatter has to be kept up to date by hand. Names were first only
+  _shown_ in capitals, with the note keeping `Matt`; that was dropped the
+  same day because other Fountain apps read a lowercase `Matt` as action,
+  so the script broke silently once it left Obsidian.
 - **Name suggestions** (a popup offering `MATT` after typing `Ma`, or Tab
   completion) were left out; see
   [future/character-suggestions.md](future/character-suggestions.md).
@@ -212,17 +220,29 @@ Script notes are still Markdown, so a few things clash. In script notes:
   the left, 1.5" from the right), so a name centered on the whole line
   lands right of the dialogue under it and right of where the PDF prints
   it. Names were centered at first, and looked pushed to the right.
-- **Display only:** the note's text is never changed. Everything stays flush
-  left in the file, and turning the plugin off shows plain text.
-- **Capitals:** scene headings and transitions are _shown_ in capitals as soon as the line
-  becomes one (for example, on typing the period in `int.`), but the text
-  you typed is kept. This follows other Fountain apps, which
-  never rewrite your source to change how it looks; rewriting text as you
-  type would also fight with undo and paste. The PDF prints them in
-  capitals too. Character names are shown in capitals the same way, so a
-  [known name](#character-names) typed as `Matt` shows as `MATT`. Other
-  elements are shown as typed (a forced character such as `@McCLANE`
-  keeps its mixed case, as Fountain intends).
+- **Layout is display only:** indents and alignment are styling.
+  Everything stays flush left in the file, and turning the plugin off
+  shows plain text.
+- **Capitals:** scene headings, transitions (`FADE IN` included), and
+  character names are written in capitals. Pressing Enter at the end of
+  one rewrites the line in capitals in the note: `int. office - night`
+  becomes `INT. OFFICE - NIGHT`, and a [known name](#character-names)
+  `matt` becomes `MATT`. The capitals are part of the same edit as the new
+  line, so one undo brings back the line as typed (with the cursor at its
+  end). Only typed Enter at the end of a line counts: pasted text, Enter
+  in the middle of a line, and notes already written are left alone.
+  Comments, boneyard, links, and inline code in the line keep their case.
+  Forced names (`@McCLANE`) keep their mixed case, as Fountain intends.
+  These lines are also _shown_ in capitals as soon as the line becomes one
+  (for example, on typing the period in `int.`), and the PDF prints them
+  in capitals, so a line written in lowercase some other way still looks
+  and prints right. _Why the text changes:_ the goal is a note that reads
+  as a script anywhere. A lowercase `matt` is action in other Fountain apps,
+  and a lowercase heading reads as prose when pasted into a plain-text app.
+  _Why on Enter:_ Enter ends the line, so it is known by then what the line
+  is; a name only becomes a character once Enter shows dialogue is next.
+  Changing letters as they are typed would also fight with phone
+  keyboards' own suggestions. Other elements are never rewritten.
 - **A name waiting for dialogue:** a character needs a line of text under
   it, so `MATT` + Enter would stay action until the first letter of
   dialogue. Instead, while the cursor is alone on the blank line right
@@ -499,11 +519,15 @@ src/
     inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds,
                            Obsidian-only syntax). Shared by the PDF and reading view.
     lineClasses.ts         Element kind → `fn-` CSS classes, shared by editor and reading view.
+    capitals.ts            Which lines are written in capitals, and a line in capitals
+                           with comments, boneyard, links, and code kept as typed.
   editor/
     fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
                            Marks a script note's editor with the `fn-script` class.
                            No Obsidian imports; asks a host-supplied predicate whether
                            the note is a script note.
+    capitalizeOnEnter.ts   Writes the line in capitals when Enter ends a scene heading,
+                           transition, or character name.
   reading/
     scriptSection.ts       Adds `fn-` classes to a rendered reading-view block, splitting
                            mixed blocks into lines. DOM only, no Obsidian imports.
