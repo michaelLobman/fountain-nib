@@ -1,14 +1,24 @@
-import { isAwaitingDialogue } from "./classify";
+import { classifyScript, isAwaitingDialogue } from "./classify";
 import type { ClassifiedLine, ClassifiedScript, LineKind } from "./classify";
 import { INLINE_CODE } from "./emphasis";
 import type { TextRange } from "./emphasis";
 
-const CAPITALIZED_KINDS: ReadonlySet<LineKind> = new Set([
-  "sceneHeading",
-  "transition",
-  "fadeIn",
-  "character",
-]);
+export type CapitalizedElement = "sceneHeading" | "transition" | "character";
+
+export interface LineCapitalization {
+  readonly index: number;
+  readonly element: CapitalizedElement;
+  readonly text: string;
+}
+
+const CAPITALIZED_ELEMENTS: ReadonlyMap<LineKind, CapitalizedElement> = new Map(
+  [
+    ["sceneHeading", "sceneHeading"],
+    ["transition", "transition"],
+    ["fadeIn", "transition"],
+    ["character", "character"],
+  ],
+);
 
 const KEPT_AS_TYPED = [/\[\[[^\]]*\]\]/g, /\]\([^)]*\)/g, INLINE_CODE];
 
@@ -23,12 +33,35 @@ export function capitalizedLine(
   return capitalized === written ? null : capitalized;
 }
 
+export function capitalizeScript(
+  lines: readonly string[],
+): LineCapitalization[] {
+  const script = classifyScript(lines);
+  return lines.flatMap((written, index) => {
+    const line = script.lines[index];
+    const element = line && capitalizedElement(line);
+    if (!line || !element) return [];
+    const text = capitalize(written, line);
+    return text === written ? [] : [{ index, element, text }];
+  });
+}
+
 function isWrittenInCapitals(script: ClassifiedScript, index: number): boolean {
   const line = script.lines[index];
-  if (!line || line.text.trim().startsWith("@")) return false;
+  if (!line) return false;
   return (
-    CAPITALIZED_KINDS.has(line.kind) || isAwaitingDialogue(script, index + 1)
+    capitalizedElement(line) !== null ||
+    (!isForcedName(line) && isAwaitingDialogue(script, index + 1))
   );
+}
+
+function capitalizedElement(line: ClassifiedLine): CapitalizedElement | null {
+  if (isForcedName(line)) return null;
+  return CAPITALIZED_ELEMENTS.get(line.kind) ?? null;
+}
+
+function isForcedName(line: ClassifiedLine): boolean {
+  return line.text.trim().startsWith("@");
 }
 
 function capitalize(written: string, line: ClassifiedLine): string {

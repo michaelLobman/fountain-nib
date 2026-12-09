@@ -228,7 +228,12 @@ Script notes are still Markdown, so a few things clash. In script notes:
   `matt` becomes `MATT`. The capitals are part of the same edit as the new
   line, so one undo brings back the line as typed (with the cursor at its
   end). Only typed Enter at the end of a line counts: pasted text, Enter
-  in the middle of a line, and notes already written are left alone.
+  in the middle of a line, and notes already written are left alone; for
+  those, the command **Capitalize scene headings, transitions, and
+  character names** does the whole note at once, as one undo step, and
+  says how many of each it changed. Names it capitalizes must have
+  dialogue under them; a lowercase name with nothing under it stays
+  action.
   Comments, boneyard, links, and inline code in the line keep their case.
   Forced names (`@McCLANE`) keep their mixed case, as Fountain intends.
   The editor and reading view show the text as it is in the note, so a
@@ -551,6 +556,8 @@ src/
     fountainEditor.ts      Registers the editor styling, tracks open editors, and
                            rechecks them when the script status may have changed.
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
+    capitalizeCommand.ts   The command that writes a whole script note's scene headings,
+                           transitions, and character names in capitals.
     editorFont.ts          Registers the bundled Courier Prime for script-note editors,
                            in the main window and every pop-out window.
     scriptViews.ts         Marks script-note tabs with `fn-script-view` (colors,

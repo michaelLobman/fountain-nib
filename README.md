@@ -52,6 +52,11 @@ when you press Enter at the end of the line: `int. office - night` becomes
 text, undo once. Start a line with `!` to keep it as action. The note stays
 plain Fountain, so it reads correctly in other Fountain apps.
 
+Lines changed without pressing Enter (edited in the middle, pasted, or
+written before this feature) can stay in lowercase. Run **Capitalize scene
+headings, transitions, and character names** from the command palette to
+fix the whole script at once; one undo reverts it.
+
 Use `%% comments %%` for notes to yourself; they never print. Fountain's
 boneyard (`/* … */`, shown faint in the editor) and synopsis lines (`= …`)
 are also left out of the PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF

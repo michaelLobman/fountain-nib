@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capitalizedLine } from "../../src/fountain/capitals";
+import { capitalizeScript, capitalizedLine } from "../../src/fountain/capitals";
 import { classifyScript } from "../../src/fountain/classify";
 
 function capitalizedAt(text: string, lineNumber: number): string | null {
@@ -61,5 +61,36 @@ describe("capitalizedLine", () => {
     ).toBe(
       "INT. OFFICE %% note %% /* old */ [[Mike's place]] [MAP](https://x.io/a) `c`",
     );
+  });
+});
+
+describe("capitalizeScript", () => {
+  it("capitalizes every heading, transition, and character name in the note", () => {
+    const script = [
+      "---",
+      "fountain: true",
+      "---",
+      "int. office - night",
+      "",
+      "MIKE",
+      "hi.",
+      "",
+      "mike (v.o.)",
+      "bye.",
+      "",
+      "cut to:",
+      "",
+      "@McCLANE",
+      "Yippee.",
+    ];
+    expect(capitalizeScript(script)).toEqual([
+      { index: 3, element: "sceneHeading", text: "INT. OFFICE - NIGHT" },
+      { index: 8, element: "character", text: "MIKE (V.O.)" },
+      { index: 11, element: "transition", text: "CUT TO:" },
+    ]);
+  });
+
+  it("leaves a lowercase name with nothing under it as action", () => {
+    expect(capitalizeScript(["MIKE", "Hi.", "", "mike"])).toEqual([]);
   });
 });
