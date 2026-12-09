@@ -58,16 +58,31 @@ describe("mergeTitleFields", () => {
     ).toEqual({ title: "X", draft_date: "Monday" });
   });
 
-  it("treats author and authors as one field", () => {
+  it("treats author and authors as one field, named author", () => {
     expect(mergeTitleFields({ author: "Old" }, { authors: "New" })).toEqual({
-      authors: "New",
+      author: "New",
+    });
+    expect(mergeTitleFields({ authors: "Sam" }, {})).toEqual({
+      author: "Sam",
     });
   });
 
-  it("treats date and draft date as one field", () => {
+  it("treats date and draft date as one field, named draft_date", () => {
     expect(
       mergeTitleFields({ draft_date: "2026-01-01" }, { date: "2026-12-09" }),
-    ).toEqual({ date: "2026-12-09" });
+    ).toEqual({ draft_date: "2026-12-09" });
+    expect(mergeTitleFields({ Date: "Monday" }, {})).toEqual({
+      draft_date: "Monday",
+    });
+  });
+
+  it("prefers author over authors, and draft date over date, from one source", () => {
+    expect(
+      mergeTitleFields(
+        { draft_date: "2026-12-07", date: "2026-01-01" },
+        { author: "Mike", authors: "Sam" },
+      ),
+    ).toEqual({ draft_date: "2026-12-07", author: "Mike" });
   });
 });
 

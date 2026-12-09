@@ -21,7 +21,7 @@ export function layoutScriptDocument(
     pages: [layoutTitlePage(fields, fileName), ...layoutScript(lines)],
     info: {
       title: scriptTitle(fields, fileName),
-      author: fieldLines(fields.author ?? fields.authors).join(", ") || null,
+      author: fieldLines(fields.author).join(", ") || null,
     },
   };
 }

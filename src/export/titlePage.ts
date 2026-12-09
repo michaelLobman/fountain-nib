@@ -40,7 +40,7 @@ export function layoutTitlePage(
   const centeredGroups = [
     titleLines.length ? titleLines : [fileName],
     field("credit"),
-    fieldLines(frontmatter?.author ?? frontmatter?.authors),
+    field("author"),
     field("source"),
   ];
   const leftCornerGroups = [
@@ -48,10 +48,7 @@ export function layoutTitlePage(
     field("copyright"),
     field("contact"),
   ];
-  const rightCornerGroups = [
-    field("revision"),
-    fieldLines(frontmatter?.draft_date ?? frontmatter?.date),
-  ];
+  const rightCornerGroups = [field("revision"), field("draft_date")];
   const centered = placeFromTop(centeredGroups, CENTERED);
   const firstCornerRow =
     (centered.at(-1)?.row ?? TITLE_ROW) + 1 + BLANK_ROWS_BETWEEN_FIELDS;

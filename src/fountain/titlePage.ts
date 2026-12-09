@@ -21,7 +21,7 @@ const OPENING_KEYS: ReadonlySet<string> = new Set([
   "revision",
 ]);
 
-const FIELD_ALIASES: readonly (readonly string[])[] = [
+const FIELD_ALIASES: readonly (readonly [string, string])[] = [
   ["author", "authors"],
   ["draft_date", "date"],
 ];
@@ -30,16 +30,25 @@ export function mergeTitleFields(
   frontmatter: Frontmatter | undefined,
   titlePage: Frontmatter,
 ): Frontmatter {
-  const merged: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(frontmatter ?? {})) {
-    merged[fieldName(key)] = value;
+  const fromProperties = withCanonicalNames(
+    Object.fromEntries(
+      Object.entries(frontmatter ?? {}).map(([key, value]) => [
+        fieldName(key),
+        value,
+      ]),
+    ),
+  );
+  return { ...fromProperties, ...withCanonicalNames(titlePage) };
+}
+
+function withCanonicalNames(fields: Frontmatter): Frontmatter {
+  const renamed: Record<string, unknown> = { ...fields };
+  for (const [name, alias] of FIELD_ALIASES) {
+    if (!(alias in renamed)) continue;
+    renamed[name] ??= renamed[alias];
+    Reflect.deleteProperty(renamed, alias);
   }
-  for (const aliases of FIELD_ALIASES) {
-    if (aliases.some((alias) => alias in titlePage)) {
-      for (const alias of aliases) Reflect.deleteProperty(merged, alias);
-    }
-  }
-  return { ...merged, ...titlePage };
+  return renamed;
 }
 
 export function findTitlePage(
