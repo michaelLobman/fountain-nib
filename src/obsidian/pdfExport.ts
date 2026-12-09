@@ -2,12 +2,15 @@ import { MarkdownView, Notice, TFile } from "obsidian";
 import type { App, Plugin } from "obsidian";
 import { exportPath } from "../export/exportFileName";
 import { renderPdf } from "../export/pdf";
+import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { COURIER_PRIME } from "../fonts/courierPrime";
 import { isScriptFile } from "./scriptFiles";
 
 const COMMAND_NAME = "Export to PDF";
 const MENU_ICON = "file-down";
+const MISSING_CHARACTERS_SHOWN = 10;
+const WARNING_DURATION_MS = 15_000;
 
 export function registerPdfExport(plugin: Plugin): void {
   const { app } = plugin;
@@ -51,6 +54,7 @@ export function registerPdfExport(plugin: Plugin): void {
 
 async function exportScript(app: App, file: TFile): Promise<void> {
   try {
+    const { bytes, missingCharacters } = await buildPdf(app, file);
     const pdf = await app.vault.createBinary(
       exportPath(
         file.parent?.path ?? "",
@@ -58,9 +62,15 @@ async function exportScript(app: App, file: TFile): Promise<void> {
         new Date(),
         (path) => app.vault.getAbstractFileByPath(path) !== null,
       ),
-      toArrayBuffer(await buildPdf(app, file)),
+      toArrayBuffer(bytes),
     );
     await app.workspace.getLeaf("tab").openFile(pdf);
+    if (missingCharacters.length > 0) {
+      new Notice(
+        missingCharactersWarning(file, missingCharacters),
+        WARNING_DURATION_MS,
+      );
+    }
   } catch (error) {
     console.error("Fountain Nib: PDF export failed", error);
     new Notice(
@@ -69,7 +79,7 @@ async function exportScript(app: App, file: TFile): Promise<void> {
   }
 }
 
-async function buildPdf(app: App, file: TFile): Promise<Uint8Array> {
+async function buildPdf(app: App, file: TFile): Promise<RenderedPdf> {
   const { pages, info } = layoutScriptDocument(
     await currentText(app, file),
     app.metadataCache.getFileCache(file)?.frontmatter,
@@ -86,6 +96,19 @@ async function currentText(app: App, file: TFile): Promise<string> {
   return openEditor instanceof MarkdownView
     ? openEditor.editor.getValue()
     : app.vault.read(file);
+}
+
+function missingCharactersWarning(
+  file: TFile,
+  characters: readonly string[],
+): string {
+  const shown = characters.slice(0, MISSING_CHARACTERS_SHOWN).join(" ");
+  const more = characters.length - MISSING_CHARACTERS_SHOWN;
+  const list = more > 0 ? `${shown} and ${String(more)} more` : shown;
+  return (
+    `“${file.basename}” was exported, but Courier Prime has no ${list}. ` +
+    `They print as empty boxes.`
+  );
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {

@@ -95,6 +95,10 @@ you like) or from the note's right-click / "…" menu. The PDF is saved next to
 the note as `<note name> <date>.pdf` and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
+The PDF is set in Courier Prime, which covers Latin scripts only. Other
+characters (Greek, Cyrillic, CJK, arrows, emoji) print as empty boxes, and
+the export names any it finds.
+
 ## Colors
 
 Script notes follow your theme in light and dark mode (scene headings use its

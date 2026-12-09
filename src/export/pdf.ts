@@ -12,6 +12,11 @@ export interface DocumentInfo {
   readonly author: string | null;
 }
 
+export interface RenderedPdf {
+  readonly bytes: Uint8Array;
+  readonly missingCharacters: readonly string[];
+}
+
 type FontKey = keyof FontFiles;
 type FontCache = ReadonlyMap<FontKey, PDFFont>;
 
@@ -36,14 +41,17 @@ export async function renderPdf(
   pages: readonly Page[],
   fontFiles: FontFiles,
   info: DocumentInfo,
-): Promise<Uint8Array> {
+): Promise<RenderedPdf> {
   const document = await PDFDocument.create();
   document.registerFontkit(fontkit);
   setDocumentInfo(document, info);
   const fonts = await embedFonts(document, fontFiles, fontKeysUsed(pages));
   for (const page of pages)
     drawPage(document.addPage([PAGE_WIDTH, PAGE_HEIGHT]), page, fonts);
-  return document.save();
+  return {
+    bytes: await document.save(),
+    missingCharacters: findMissingCharacters(pages, fonts),
+  };
 }
 
 function setDocumentInfo(document: PDFDocument, info: DocumentInfo): void {
@@ -74,6 +82,33 @@ async function embedFonts(
     ),
   );
   return new Map(entries);
+}
+
+function findMissingCharacters(
+  pages: readonly Page[],
+  fonts: FontCache,
+): string[] {
+  const characterSets = new Map<PDFFont, ReadonlySet<number>>();
+  const supports = (font: PDFFont, character: string): boolean => {
+    let characters = characterSets.get(font);
+    if (!characters) {
+      characters = new Set(font.getCharacterSet());
+      characterSets.set(font, characters);
+    }
+    return characters.has(character.codePointAt(0) ?? 0);
+  };
+  const missing = new Set<string>();
+  for (const page of pages) {
+    for (const line of page.lines) {
+      for (const run of line.runs) {
+        const font = fontFor(fonts, run.style);
+        for (const character of run.text) {
+          if (!supports(font, character)) missing.add(character);
+        }
+      }
+    }
+  }
+  return [...missing];
 }
 
 function fontKey(style: TextStyle): FontKey {

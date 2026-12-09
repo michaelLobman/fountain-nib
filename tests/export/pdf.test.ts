@@ -19,7 +19,7 @@ describe("renderPdf", () => {
         "***END***",
       ]),
     ];
-    const bytes = await renderPdf(pages, COURIER_PRIME, {
+    const { bytes } = await renderPdf(pages, COURIER_PRIME, {
       title: "The Drawer",
       author: "Mike",
     });
@@ -29,5 +29,29 @@ describe("renderPdf", () => {
     expect(document.getPage(0).getSize()).toEqual({ width: 612, height: 792 });
     expect(document.getTitle()).toBe("The Drawer");
     expect(document.getAuthor()).toBe("Mike");
+  });
+
+  it("lists the characters Courier Prime can't print, once each", async () => {
+    const pages = layoutScript([
+      "Café → Москва → *日本* 🎬",
+      "",
+      "“Done…” — résumé",
+    ]);
+    const { missingCharacters } = await renderPdf(pages, COURIER_PRIME, {
+      title: "Glyphs",
+      author: null,
+    });
+    expect(missingCharacters).toEqual([
+      "→",
+      "М",
+      "о",
+      "с",
+      "к",
+      "в",
+      "а",
+      "日",
+      "本",
+      "🎬",
+    ]);
   });
 });

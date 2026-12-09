@@ -396,6 +396,13 @@ contact: |
   same note's export again before it finishes does nothing.
 - **Errors:** if export fails, a notice names the note and the reason; the
   details go to the developer console.
+- **Characters the font lacks:** Courier Prime covers Latin scripts only
+  (no Greek, Cyrillic, CJK, arrows, or emoji), and the PDF prints anything
+  else as an empty box. The editor shows those characters in a fallback
+  font, so after export a notice lists them (the first ten, then a count).
+  The PDF is still saved: the writer decides whether to change the text.
+  _Why not a fallback font:_ bundling one for every script would multiply
+  the plugin's size, and a screenplay is expected in Courier.
 - **Output:** saved next to the note as `<note name> <YYYY-MM-DD>.pdf`, in
   local time. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
   and so on, so nothing is overwritten. The PDF opens after export.
