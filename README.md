@@ -5,6 +5,11 @@ Script notes look like a screenplay while you write, in the editor and in
 reading view, and export to a PDF with a title page. There are no panels or
 toolbars to manage.
 
+![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
+
+<sub>Shown in dark mode with the optional
+[sky blue and orange palette](#sky-blue-and-orange-dark-palette).</sub>
+
 Works on desktop and mobile. The plugin makes no network requests.
 
 What it does and why: [docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md).
