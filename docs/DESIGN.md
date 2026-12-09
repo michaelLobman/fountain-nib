@@ -387,7 +387,9 @@ contact: |
   because Fountain has no strikethrough; delete text you want cut.
 - **Unsaved text:** if the note is open in an editor, the export uses the
   editor's current text, so a change typed a moment ago is included even
-  before Obsidian saves it.
+  before Obsidian saves it. Title-page properties are read from that same
+  text, not from Obsidian's metadata cache, which only catches up after a
+  save; the cache is used only if the frontmatter can't be parsed.
 - **Where to start it:** the command **Export to PDF** in the
   command palette (you can bind a hotkey), and the same item in a script note's
   right-click / "…" menu. It is not shown for non-script notes. There is no

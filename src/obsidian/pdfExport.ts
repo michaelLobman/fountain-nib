@@ -1,10 +1,17 @@
-import { MarkdownView, Notice, TFile } from "obsidian";
+import {
+  MarkdownView,
+  Notice,
+  TFile,
+  getFrontMatterInfo,
+  parseYaml,
+} from "obsidian";
 import type { App, Plugin } from "obsidian";
 import { exportPath } from "../export/exportFileName";
 import { renderPdf } from "../export/pdf";
 import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { COURIER_PRIME } from "../fonts/courierPrime";
+import type { Frontmatter } from "../fountain/scriptNote";
 import { isScriptFile } from "./scriptFiles";
 
 const COMMAND_NAME = "Export to PDF";
@@ -80,9 +87,10 @@ async function exportScript(app: App, file: TFile): Promise<void> {
 }
 
 async function buildPdf(app: App, file: TFile): Promise<RenderedPdf> {
+  const text = await currentText(app, file);
   const { pages, info } = layoutScriptDocument(
-    await currentText(app, file),
-    app.metadataCache.getFileCache(file)?.frontmatter,
+    text,
+    frontmatterOf(text) ?? app.metadataCache.getFileCache(file)?.frontmatter,
     file.basename,
   );
   return renderPdf(pages, COURIER_PRIME, info);
@@ -96,6 +104,21 @@ async function currentText(app: App, file: TFile): Promise<string> {
   return openEditor instanceof MarkdownView
     ? openEditor.editor.getValue()
     : app.vault.read(file);
+}
+
+function frontmatterOf(text: string): Frontmatter | undefined {
+  const { exists, frontmatter } = getFrontMatterInfo(text);
+  if (!exists) return undefined;
+  try {
+    const parsed: unknown = parseYaml(frontmatter);
+    return isFrontmatter(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isFrontmatter(value: unknown): value is Frontmatter {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function missingCharactersWarning(
