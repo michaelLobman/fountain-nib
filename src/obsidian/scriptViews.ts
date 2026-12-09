@@ -31,7 +31,9 @@ export function registerScriptViewClass(plugin: Plugin): void {
 
   app.workspace.onLayoutReady(markScriptViews);
   plugin.registerEvent(app.workspace.on("layout-change", markScriptViews));
-  onScriptStatusMayChange(plugin, markScriptViews);
+  onScriptStatusMayChange(plugin, () => {
+    markScriptViews();
+  });
   plugin.register(() => {
     for (const view of openMarkdownViews(app)) {
       view.containerEl.classList.remove(SCRIPT_VIEW_CLASS);

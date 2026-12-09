@@ -18,8 +18,9 @@ export function registerFountainEditor(plugin: Plugin): void {
     isScriptFile(app, fileOf(state));
   plugin.registerEditorExtension(fountainEditorExtension(isScriptNote));
 
-  onScriptStatusMayChange(plugin, () => {
+  onScriptStatusMayChange(plugin, (changed) => {
     for (const view of openViews) {
+      if (changed && fileOf(view.state) !== changed) continue;
       view.dispatch({ effects: recheckScriptNote.of(null) });
     }
   });

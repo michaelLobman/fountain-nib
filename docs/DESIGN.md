@@ -647,7 +647,11 @@ columns to points and draws.
   asks it. `obsidian/scriptStatus.ts` is the only list of events that can
   change the answer, so the editor and the tab class can't drift apart. A
   recheck that finds the status unchanged keeps the editor's decorations
-  as they are. Frontmatter comes from Obsidian's metadata cache, so adding
+  as they are. A rename or frontmatter change rechecks only the editors
+  showing that note; Obsidian reports one for every saved file, so
+  rechecking every editor each time would wake all of them for nothing.
+  Opening a file rechecks every editor, since an editor may have just
+  switched notes. Frontmatter comes from Obsidian's metadata cache, so adding
   `fountain: true` takes effect once Obsidian has parsed the change (a moment
   after typing), not on the keystroke itself.
 - **Namespaced CSS.** All classes start with `fn-`, so they don't collide with
