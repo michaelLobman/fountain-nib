@@ -23,7 +23,8 @@ export const WIKI_LINK = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
 export const LINK_DESTINATION = /\]\([^)]*\)/g;
 const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
 export const FOOTNOTE = /\[\^[^\]]+\]|\^\[[^\]]*\]/g;
-export const TAG = /(^|\s)#(?!\d)[\p{L}\p{N}_/-]+/gu;
+export const TAG =
+  /(^|\s)#(?!\d|\p{L}\d*(?![\p{L}\p{N}_/-]))[\p{L}\p{N}_/-]+/gu;
 const ESCAPE = /\\[!-/:-@[-`{-~]/g;
 const TAB = /\t/g;
 const MASK = "\0";

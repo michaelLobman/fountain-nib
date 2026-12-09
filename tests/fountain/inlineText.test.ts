@@ -79,9 +79,17 @@ describe("toStyledRuns: Obsidian-only syntax", () => {
     expect(describeRuns(text).join("")).toBe(expected);
   });
 
-  it("keeps tags that start with a digit, such as room numbers", () => {
-    expect(describeRuns("INT. APARTMENT #4B - NIGHT").join("")).toBe(
-      "INT. APARTMENT #4B - NIGHT",
+  it.each([
+    ["starts with a digit", "INT. APARTMENT #4B - NIGHT"],
+    ["is a single letter", "INT. APARTMENT #B - NIGHT"],
+    ["is a letter and digits", "INT. HANGAR #C12 - DAY"],
+  ])("keeps a room number that %s", (_reason, heading) => {
+    expect(describeRuns(heading).join("")).toBe(heading);
+  });
+
+  it("leaves out a tag that starts with one letter", () => {
+    expect(describeRuns("She waits. #B2-rewrite #Bob").join("")).toBe(
+      "She waits.",
     );
   });
 

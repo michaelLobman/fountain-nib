@@ -60,6 +60,9 @@ describe("capitalizedLine", () => {
     expect(
       capitalizedAt("\nint. apartment #4b - night #rewrite ^[check] [^1]\n", 2),
     ).toBe("INT. APARTMENT #4B - NIGHT #rewrite ^[check] [^1]");
+    expect(capitalizedAt("\nint. apartment #b - night\n", 2)).toBe(
+      "INT. APARTMENT #B - NIGHT",
+    );
   });
 
   it("keeps comments, boneyard, links, and code as typed", () => {

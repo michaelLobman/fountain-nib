@@ -39,7 +39,8 @@ A **script note** is a Markdown (`.md`) note with `fountain: true` in its
 frontmatter (properties). It can be in any folder. Nothing else is styled or
 exported, so there is no opt-out.
 
-Every feature applies only to script notes: highlighting and export.
+Every feature applies only to script notes: styling (editor and reading
+view), capitals, and export.
 
 _Why a property:_ the opt-in belongs to the file, so it survives moving the
 note and doesn't dictate how the vault is organized. Script notes were first
@@ -247,8 +248,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   dialogue under them; a lowercase name with nothing under it stays
   action.
   Comments, boneyard, links, inline code, tags, and footnotes in the line
-  keep their case (a room number such as `#4b` is text, not a tag, so it
-  is capitalized).
+  keep their case (a room number such as `#4b` or `#b` is text, not a tag,
+  so it is capitalized).
   Forced names (`@McCLANE`) keep their mixed case, as Fountain intends.
   The editor and reading view show the text as it is in the note, so a
   line still in lowercase (pasted, or edited without Enter) shows that
@@ -505,9 +506,10 @@ contact: |
 - **Obsidian-only syntax:** `==highlights==`, `~~strikethrough~~`, and
   `` `inline code` `` print their text without the markers (and nothing
   inside code is treated as emphasis, a link, or a tag). Tags (`#draft`) and
-  footnotes (`[^1]`, `^[note]`) are left out, except tags that start with a
-  digit: `#4B` in `INT. APARTMENT #4B` is a room number far more often than a
-  tag, so it prints. Strikethrough prints as plain text
+  footnotes (`[^1]`, `^[note]`) are left out, except tags that look like a
+  room number: ones that start with a digit (`#4B`) or are a single letter,
+  alone or followed by digits (`#B`, `#C12`). In `INT. APARTMENT #B` that is a
+  room far more often than a tag, so it prints. Strikethrough prints as plain text
   because Fountain has no strikethrough; delete text you want cut.
 - **Unsaved text:** if the note is open in an editor, the export uses the
   editor's current text, so a change typed a moment ago is included even
