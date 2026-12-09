@@ -6,14 +6,16 @@ import { renderPdf } from "../export/pdf";
 import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { COURIER_PRIME } from "../fonts/courierPrime";
-import { openMarkdownViews } from "./markdownViews";
+import { parseFrontmatter } from "../fountain/frontmatter";
 import type { Frontmatter } from "../fountain/scriptNote";
+import { openMarkdownViews } from "./markdownViews";
 import { isScriptFile } from "./scriptFiles";
 
 const COMMAND_NAME = "Export to PDF";
 const MENU_ICON = "file-down";
 const WARNING_DURATION_MS = 15_000;
 const ERROR_DURATION_MS = 15_000;
+const SAVE_ATTEMPTS = 3;
 
 export function registerPdfExport(plugin: Plugin): void {
   const { app } = plugin;
@@ -83,16 +85,25 @@ interface SavedPdf {
 
 async function savePdf(app: App, file: TFile): Promise<SavedPdf> {
   const { bytes, missingCharacters, title } = await buildPdf(app, file);
-  const pdf = await app.vault.createBinary(
-    exportPath(
-      file.parent?.path ?? "",
-      exportName(title, file.basename),
-      new Date(),
-      (path) => app.vault.getAbstractFileByPath(path) !== null,
-    ),
-    toArrayBuffer(bytes),
-  );
-  return { pdf, missingCharacters };
+  const name = exportName(title, file.basename);
+  const data = bytes.slice().buffer;
+  for (let attempt = 1; ; attempt++) {
+    const path = exportPath(file.parent?.path ?? "", name, new Date(), (p) =>
+      fileExists(app, p),
+    );
+    try {
+      return {
+        pdf: await app.vault.createBinary(path, data),
+        missingCharacters,
+      };
+    } catch (error) {
+      if (attempt >= SAVE_ATTEMPTS || !fileExists(app, path)) throw error;
+    }
+  }
+}
+
+function fileExists(app: App, path: string): boolean {
+  return app.vault.getAbstractFileByPath(path) !== null;
 }
 
 function reportError(message: string, error: unknown): void {
@@ -124,23 +135,7 @@ async function currentText(app: App, file: TFile): Promise<string> {
 
 function frontmatterOf(text: string): Frontmatter | undefined {
   const { exists, frontmatter } = getFrontMatterInfo(text);
-  if (!exists) return undefined;
-  try {
-    const parsed: unknown = parseYaml(frontmatter);
-    return isFrontmatter(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function isFrontmatter(value: unknown): value is Frontmatter {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return copy.buffer;
+  return exists ? parseFrontmatter(frontmatter, parseYaml) : undefined;
 }
 
 function errorMessage(error: unknown): string {

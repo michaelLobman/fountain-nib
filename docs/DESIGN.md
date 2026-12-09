@@ -541,7 +541,9 @@ contact: |
   file name stays within the 255-byte limit of common file systems. _Why the
   title:_ the PDF is the finished script, so it's named like its title page,
   not like the working note. The same plain title is the PDF's Title property. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
-  and so on, so nothing is overwritten. The PDF opens after export.
+  and so on, so nothing is overwritten. If another export takes the name
+  between choosing it and saving (two notes with the same title exported at
+  once), the next free name is used. The PDF opens after export.
 
 ## Architecture
 
@@ -556,6 +558,7 @@ src/
     emphasis.ts            Finds `_underline_` spans.
     titlePage.ts           Finds and reads a Fountain `Key: value` title page.
     scriptNote.ts          The script-note rule (`fountain: true`).
+    frontmatter.ts         Parsed frontmatter → properties, or nothing if it isn't a map.
     inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds,
                            Obsidian-only syntax). Shared by the PDF and reading view.
     lineClasses.ts         Element kind → `fn-` CSS classes, shared by editor and reading view.
