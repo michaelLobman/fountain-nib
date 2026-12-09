@@ -63,6 +63,12 @@ describe("mergeTitleFields", () => {
       authors: "New",
     });
   });
+
+  it("treats date and draft date as one field", () => {
+    expect(
+      mergeTitleFields({ draft_date: "2026-01-01" }, { date: "2026-12-09" }),
+    ).toEqual({ date: "2026-12-09" });
+  });
 });
 
 describe("classifyLines: title page", () => {

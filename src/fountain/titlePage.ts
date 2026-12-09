@@ -21,7 +21,10 @@ const OPENING_KEYS: ReadonlySet<string> = new Set([
   "revision",
 ]);
 
-const FIELD_ALIASES: readonly (readonly string[])[] = [["author", "authors"]];
+const FIELD_ALIASES: readonly (readonly string[])[] = [
+  ["author", "authors"],
+  ["draft_date", "date"],
+];
 
 export function mergeTitleFields(
   frontmatter: Frontmatter | undefined,

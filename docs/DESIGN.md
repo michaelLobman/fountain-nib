@@ -418,7 +418,8 @@ the editor and is not printed in the script.
 
 Fields can also come from the note's frontmatter (Obsidian properties), which
 Obsidian can collapse out of view; if both give a field, the Fountain title
-page wins (`author` and `authors` count as one field). Property names work in
+page wins (`author` and `authors` count as one field, as do `draft_date` and
+`date`). Property names work in
 any case and with spaces (`Draft date` is `draft_date`):
 
 ```yaml
