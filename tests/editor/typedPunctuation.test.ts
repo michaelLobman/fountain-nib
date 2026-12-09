@@ -53,31 +53,36 @@ describe("typedPunctuationExtension", () => {
     });
   });
 
-  describe("em dashes", () => {
-    it("turns two typed hyphens into an em dash", () => {
+  describe("dashes", () => {
+    /** iOS replaces the typed hyphen and the one before it with an em dash. */
+    function typeSmartDash(state: EditorState, userEvent = "input.type") {
+      const end = state.doc.length;
+      return state.update({
+        changes: { from: end - 1, to: end, insert: "\u2014" },
+        selection: EditorSelection.cursor(end),
+        userEvent,
+      }).state;
+    }
+
+    it("turns a typed em dash back into two hyphens", () => {
+      const state = typeSmartDash(createState("I told you not to-"));
+      expect(state.doc.toString()).toBe("I told you not to--");
+      expect(state.selection.main.head).toBe(19);
+    });
+
+    it("keeps two typed hyphens", () => {
       const state = type(type(createState("Wait"), "-"), "-");
-      expect(state.doc.toString()).toBe("Wait—");
-      expect(state.selection.main.head).toBe(5);
-    });
-
-    it("keeps a single hyphen", () => {
-      const state = type(createState("well"), "-");
-      expect(state.doc.toString()).toBe("well-");
-    });
-
-    it("keeps hyphens that start a line, as in a frontmatter fence", () => {
-      const state = type(type(type(createState("Mara\n"), "-"), "-"), "-");
-      expect(state.doc.toString()).toBe("Mara\n---");
-    });
-
-    it("keeps pasted double hyphens", () => {
-      const state = type(createState("Wait-"), "-", "input.paste");
       expect(state.doc.toString()).toBe("Wait--");
+    });
+
+    it("keeps a pasted em dash", () => {
+      const state = typeSmartDash(createState("Wait-"), "input.paste");
+      expect(state.doc.toString()).toBe("Wait\u2014");
     });
 
     it("leaves other notes alone", () => {
-      const state = type(createState("Wait-", false), "-");
-      expect(state.doc.toString()).toBe("Wait--");
+      const state = typeSmartDash(createState("Wait-", false));
+      expect(state.doc.toString()).toBe("Wait\u2014");
     });
   });
 });
