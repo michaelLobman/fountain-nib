@@ -364,7 +364,8 @@ contact: |
   of the following block under it. Dialogue never splits right after a
   parenthetical, prefers to split after a sentence ends, prints `(MORE)`
   under the first part, and repeats the character name with `(CONT'D)` on
-  the next page (unless the name already ends with it).
+  the next page (unless the name already ends with it, typed with a straight
+  or curly apostrophe).
 - **Emphasis:** `*italic*`, `**bold**`, `***bold italic***`, and
   `_underline_` print in the matching Courier Prime style; escaped markers
   (`\*`) print as plain characters. Underline uses the same rule as the

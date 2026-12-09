@@ -255,6 +255,15 @@ describe("layoutScript: pages", () => {
     ]);
   });
 
+  it.each(["MARA (CONT'D)", "MARA (CONT’D)", "MARA (cont'd)"])(
+    "does not repeat (CONT'D) after %s",
+    (name) => {
+      const filler = actionLines(LINES_PER_PAGE - 5, "Fill");
+      const pages = layout(`${filler}\n\n${name}\n${actionLines(6)}`);
+      expect(pageText(pages[1])[0]?.trim()).toBe(name);
+    },
+  );
+
   it("does not end a page on a parenthetical", () => {
     const filler = actionLines(LINES_PER_PAGE - 6, "Fill");
     const pages = layout(
