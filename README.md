@@ -1,7 +1,7 @@
 # Fountain Nib
 
 Write screenplays in [Fountain](https://fountain.io/syntax) syntax with minimal
-styling and PDF export. There are no panels or toolbars to manage.
+styling and PDF export.
 
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 
