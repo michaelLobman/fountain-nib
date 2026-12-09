@@ -40,10 +40,6 @@ export function scriptPageCount(text: string): number {
   return layoutScript(text.split("\n")).length;
 }
 
-/**
- * A script note whose exported script runs to at least `pages` pages
- * (not counting the title page).
- */
 export function longScript(pages: number): string {
   const sample = 20;
   const pagesPerScene = scriptPageCount(scriptWithScenes(sample)) / sample;

@@ -47,7 +47,6 @@ export function findTitlePage(
   return firstLine && opensTitlePage(firstLine) ? block : null;
 }
 
-/** The script's first run of non-blank lines: where a title page can be. */
 export function findFirstBlock(
   texts: readonly (string | null)[],
 ): LineRange | null {

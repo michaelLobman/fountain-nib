@@ -46,15 +46,10 @@ const DIALOGUE_KINDS: ReadonlySet<LineKind> = new Set([
 
 export interface ClassifiedPassage {
   readonly lines: readonly ClassifiedLine[];
-  /** What is still open (code block, comment) at the end of each line. */
   readonly states: readonly ScanState[];
 }
 
 export interface ClassifiedScript extends ClassifiedPassage {
-  /**
-   * An edit at or before this line can change the frontmatter or the title
-   * page, so the whole script must be classified again.
-   */
   readonly headEnd: number;
 }
 
@@ -76,11 +71,6 @@ export function classifyScript(lines: readonly string[]): ClassifiedScript {
   };
 }
 
-/**
- * Classifies lines from the body of a script (after its title page), given
- * what was open at the end of the line before them. The first line must be
- * blank, so nothing earlier can change how these lines read.
- */
 export function classifyPassage(
   lines: readonly string[],
   start: ScanState,

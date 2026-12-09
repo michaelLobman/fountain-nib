@@ -416,6 +416,8 @@ src/
   main.ts                  Plugin entry: registers extensions and commands. Wiring only.
   fountain/                Pure logic. No Obsidian or DOM imports.
     classify.ts            Text lines → element kind (and comment-free text) per line.
+    reclassify.ts          Updates a classified script after an edit, classifying again
+                           only the passage around it.
     markdownRegions.ts     Separates Markdown (frontmatter, code, comments, headings, rules).
     emphasis.ts            Finds `_underline_` spans.
     titlePage.ts           Finds and reads a Fountain `Key: value` title page.
@@ -474,11 +476,25 @@ columns to points and draws.
 - **Pure core, thin adapters.** Anything that can be a pure function on strings
   is one, with unit tests. Obsidian and CodeMirror code only connects the
   pieces.
-- **Whole-document classification.** Character, dialogue, code-block, and
-  frontmatter detection depend on earlier lines, so the classifier runs over
-  the whole document whenever it changes. It is a single linear pass, and a
-  feature-length script is a few thousand lines, so this is cheap. Revisit
-  only if profiling shows a problem.
+- **Restyle only around an edit.** Classifying the whole script on every
+  keystroke took 4 to 7 ms on 90 to 180 page scripts, so the editor
+  restyles only the passage an edit can affect (`fountain/reclassify.ts`),
+  about 0.1 ms. A line's kind depends on its neighbours and on whether a
+  comment or code block is open at that point, and neighbours stop
+  mattering at a blank line. So the editor keeps, for each line, its
+  classification and what is still open at its end. After an edit it
+  classifies again from the blank line before the edit to the first blank
+  line after it where what is open matches what was open there before the
+  edit; everything past that point is unchanged and its decorations are
+  only moved. An edit in the frontmatter or the title page (the script's
+  first block), or anywhere while the frontmatter is unclosed, restyles the
+  whole script, since those change how every line reads. Randomized tests
+  check after every edit that the result matches classifying from scratch,
+  for both the classifier and the editor's decorations. Reading view and the
+  PDF still classify the whole note: they run once per render or export,
+  not per keystroke.
+- **Timings:** `npm run bench` times keystrokes and export on 90 to 180 page
+  scripts. It is kept out of `npm test` so speed never fails CI.
 - **One definition of "script note".** `obsidian/scriptFiles.ts`
   (`isScriptFile`) is the only place that decides it, and every feature
   asks it. `obsidian/scriptStatus.ts` is the only list of events that can

@@ -46,7 +46,6 @@ async function medianTime(
   return Math.round(median(times) * 10) / 10;
 }
 
-/** Types one character at a time into the middle of the script. */
 function typist(text: string): () => void {
   let state = EditorState.create({
     doc: text,

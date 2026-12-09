@@ -41,7 +41,6 @@ const SCRIPT_EDITOR_ATTRIBUTES = { class: "fn-script" };
 interface ScriptEditorState {
   readonly isScript: boolean;
   readonly decorations: DecorationSet;
-  /** The classified lines of a script note, kept to update after edits. */
   readonly script: ClassifiedScript | null;
 }
 
@@ -91,7 +90,6 @@ function classifiedState(doc: Text): ScriptEditorState {
   };
 }
 
-/** Restyles only the lines around an edit; see `reclassify`. */
 function editedState(
   value: ScriptEditorState,
   script: ClassifiedScript,
@@ -130,7 +128,6 @@ function changedLines(transaction: Transaction): LineChange {
   return { from, newTo };
 }
 
-/** Decorations for lines `from`..`to` (0-based, inclusive), in order. */
 function decorationRanges(
   doc: Text,
   lines: readonly ClassifiedLine[],

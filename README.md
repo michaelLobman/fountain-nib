@@ -156,7 +156,7 @@ npm run check   # format check, lint, typecheck, tests, production build
 ```
 
 Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
-`test:watch`. CI runs `npm run check` on every push and pull request.
+`test:watch`, and `bench` (keystroke and export timings on long scripts). CI runs `npm run check` on every push and pull request.
 
 ### Installing a build
 

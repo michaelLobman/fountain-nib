@@ -1,15 +1,9 @@
-/**
- * Seeded random edits for checking that incremental restyling always matches
- * restyling from scratch. Seeded so that a failure can be replayed.
- */
-
 export interface TextEdit {
   readonly from: number;
   readonly to: number;
   readonly insert: string;
 }
 
-/** A script that exercises everything that spans lines or looks around. */
 export const EDIT_FIXTURE = `---
 fountain: true
 title: Fixture
@@ -96,7 +90,6 @@ const SNIPPETS = [
   "    ",
 ];
 
-/** mulberry32: a small, fast, seedable generator. */
 export function seededRandom(seed: number): () => number {
   let state = seed;
   return () => {

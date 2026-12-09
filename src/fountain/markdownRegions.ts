@@ -28,7 +28,6 @@ interface OpenFence {
   readonly length: number;
 }
 
-/** What is still open at the end of a line: a code block or a comment. */
 export interface ScanState {
   readonly fence: OpenFence | null;
   readonly comment: string | null;
@@ -38,9 +37,7 @@ export const INITIAL_SCAN_STATE: ScanState = { fence: null, comment: null };
 
 export interface ScannedLines {
   readonly texts: (FountainText | null)[];
-  /** The state at the end of each line. */
   readonly states: ScanState[];
-  /** The frontmatter opens but never closes, so any edit can change it. */
   readonly unclosedFrontmatter: boolean;
 }
 
@@ -50,7 +47,6 @@ export function extractFountainLines(
   return scanFountainLines(lines).texts;
 }
 
-/** Scans a whole note, frontmatter included. */
 export function scanFountainLines(lines: readonly string[]): ScannedLines {
   const frontmatterEnd = findFrontmatterEnd(lines);
   return {
@@ -59,7 +55,6 @@ export function scanFountainLines(lines: readonly string[]): ScannedLines {
   };
 }
 
-/** Scans lines from the middle of a note, starting in a known state. */
 export function scanPassage(
   lines: readonly string[],
   start: ScanState,
