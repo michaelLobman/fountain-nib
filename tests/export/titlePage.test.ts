@@ -149,3 +149,31 @@ describe("layoutTitlePage with every field", () => {
     expect(texts(both)).toEqual(["x", "2026-12-07"]);
   });
 });
+
+describe("layoutTitlePage with more text than fits", () => {
+  const lines = (count: number, label: string): string =>
+    Array.from({ length: count }, (_, i) => `${label} ${String(i + 1)}`).join(
+      "\n",
+    );
+
+  it("keeps the corner blocks below the centered block and on the page", () => {
+    const page = layoutTitlePage(
+      { title: "THE DRAWER", notes: lines(60, "note"), contact: "you@x.io" },
+      "draft",
+    );
+    const title = lineWithText(page, "THE DRAWER");
+    const corner = page.lines.filter((line) => line !== title);
+    expect(Math.min(...corner.map((line) => line.row))).toBe(
+      (title?.row ?? 0) + 2,
+    );
+    expect(lineWithText(page, "you@x.io")?.row).toBe(LINES_PER_PAGE - 1);
+    expect(texts(page)).not.toContain("note 1");
+  });
+
+  it("drops centered lines that would run past the last row", () => {
+    const page = layoutTitlePage({ title: lines(60, "line") }, "draft");
+    expect(Math.max(...page.lines.map((line) => line.row))).toBe(
+      LINES_PER_PAGE - 1,
+    );
+  });
+});

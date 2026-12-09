@@ -450,6 +450,11 @@ contact: |
   (emphasis works), so write the title in capitals if you want it that way.
 - **Values:** a field can be text, a multi-line block (`|`), or a list; each
   line or item prints on its own line. The title page has no page number.
+- **Too much text:** the corner blocks stop a blank line below the
+  centered block, and lines that don't fit are left off: the top of a
+  corner block (its notes before its contact), and the end of the centered
+  block. No warning is given; a title page that full is rare, and the PDF
+  shows what was dropped.
 
 ## PDF export
 

@@ -52,12 +52,15 @@ export function layoutTitlePage(
     field("revision"),
     fieldLines(frontmatter?.draft_date ?? frontmatter?.date),
   ];
+  const centered = placeFromTop(centeredGroups, CENTERED);
+  const firstCornerRow =
+    (centered.at(-1)?.row ?? TITLE_ROW) + 1 + BLANK_ROWS_BETWEEN_FIELDS;
   return {
     numberLabel: null,
     lines: [
-      ...placeFromTop(centeredGroups, CENTERED),
-      ...placeAtBottom(leftCornerGroups, BOTTOM_LEFT),
-      ...placeAtBottom(rightCornerGroups, BOTTOM_RIGHT),
+      ...centered,
+      ...placeAtBottom(leftCornerGroups, BOTTOM_LEFT, firstCornerRow),
+      ...placeAtBottom(rightCornerGroups, BOTTOM_RIGHT, firstCornerRow),
     ],
   };
 }
@@ -77,17 +80,22 @@ function placeFromTop(
   groups: readonly (readonly string[])[],
   box: TextBox,
 ): PageLine[] {
-  return placeGroups(groups, box, TITLE_ROW);
+  return placeGroups(groups, box, TITLE_ROW).filter(
+    (line) => line.row < LINES_PER_PAGE,
+  );
 }
 
 function placeAtBottom(
   groups: readonly (readonly string[])[],
   box: TextBox,
+  firstRow: number,
 ): PageLine[] {
   const placed = placeGroups(groups, box, 0);
   const lastRow = placed.at(-1)?.row ?? 0;
   const shift = LINES_PER_PAGE - 1 - lastRow;
-  return placed.map((line) => ({ ...line, row: line.row + shift }));
+  return placed
+    .map((line) => ({ ...line, row: line.row + shift }))
+    .filter((line) => line.row >= firstRow);
 }
 
 function placeGroups(
