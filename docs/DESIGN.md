@@ -80,7 +80,7 @@ the Markdown adjustments listed below.
 | Element       | Recognized when                                                                                                                                                                                                                                                                                            | Editor styling               |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | Scene heading | Starts with `INT`, `EXT`, `EST`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E`, followed by `.` or a space (any case); or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it. | Bold, accent color           |
-| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed.   | Indented 2.2", capitals      |
+| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed.   | Indented 2.2"                |
 | Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                    | Narrow column                |
 | Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                   | Indented, muted              |
 | Transition    | A line ending in `TO:` (any case), with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                                                                                   | Right-aligned, bold, colored |
@@ -114,10 +114,8 @@ capitals once:
   (`Matt` or `matt (v.o.)`) rewrites the line in capitals (`MATT (V.O.)`)
   in the note, as part of the same edit as the new line, so one undo
   restores what was typed. See Capitals under
-  [Editor styling](#editor-styling). A character line is also shown and
-  printed in capitals, so one written in lowercase some other way (pasted,
-  or edited without Enter) still looks and prints right. Forced names
-  (`@McCLANE`) keep their case.
+  [Editor styling](#editor-styling). Forced names (`@McCLANE`) keep their
+  case.
 - _Why:_ typing capitals on a phone means toggling caps lock for every
   name. Other options were weighed on 2026-12-09: a `characters:` list in
   the frontmatter has to be kept up to date by hand. Names were first only
@@ -233,16 +231,20 @@ Script notes are still Markdown, so a few things clash. In script notes:
   in the middle of a line, and notes already written are left alone.
   Comments, boneyard, links, and inline code in the line keep their case.
   Forced names (`@McCLANE`) keep their mixed case, as Fountain intends.
-  These lines are also _shown_ in capitals as soon as the line becomes one
-  (for example, on typing the period in `int.`), and the PDF prints them
-  in capitals, so a line written in lowercase some other way still looks
-  and prints right. _Why the text changes:_ the goal is a note that reads
+  The editor and reading view show the text as it is in the note, so a
+  line still in lowercase (pasted, or edited without Enter) shows that
+  way; the PDF still prints these lines in capitals. _Why the text changes:_ the goal is a note that reads
   as a script anywhere. A lowercase `matt` is action in other Fountain apps,
   and a lowercase heading reads as prose when pasted into a plain-text app.
   _Why on Enter:_ Enter ends the line, so it is known by then what the line
   is; a name only becomes a character once Enter shows dialogue is next.
   Changing letters as they are typed would also fight with phone
   keyboards' own suggestions. Other elements are never rewritten.
+  _Why not shown in capitals:_ until 2026-12-09 these lines were only
+  shown in capitals (CSS `text-transform`). With capitals written on
+  Enter, that would hide the lines that are still lowercase in the note,
+  which are the ones that break in other apps, so what the editor shows is
+  what the note holds.
 - **A name waiting for dialogue:** a character needs a line of text under
   it, so `MATT` + Enter would stay action until the first letter of
   dialogue. Instead, while the cursor is alone on the blank line right
@@ -437,7 +439,8 @@ contact: |
 - **Format:** US Letter, Courier Prime 12pt (10 characters per inch, 6 lines
   per inch), 1.5" left margin, 1" top and right margins. 55 lines per page.
   The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
-  Scene headings and transitions print in bold capitals, matching the editor.
+  Scene headings and transitions print in bold capitals, and character
+  names in capitals, whatever their case in the note.
 - **Element positions** (from the 1.5" left margin): action and scene
   headings use the full 6"; character names start 2.2" in; dialogue starts
   1" in and is 3.5" wide; parentheticals start 1.6" in and are 2.5" wide;

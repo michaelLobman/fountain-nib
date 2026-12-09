@@ -67,7 +67,7 @@ describe("styleScriptSection", () => {
     );
     const lines = Array.from(element.querySelectorAll("p > span.fn-line"));
     expect(lines.map((line) => line.className)).toEqual([
-      "fn-line fn-character fn-uppercase",
+      "fn-line fn-character",
       "fn-line fn-parenthetical",
       "fn-line fn-dialogue",
     ]);

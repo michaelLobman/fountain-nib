@@ -21,7 +21,7 @@ export const recheckScriptNote = StateEffect.define();
 const LINE_DECORATIONS = new Map<string, Decoration>();
 
 function lineDecoration(line: ClassifiedLine): Decoration | null {
-  const classes = lineClasses(line);
+  const classes = lineClasses(line.kind);
   if (classes.length === 0) return null;
   const className = classes.join(" ");
   let decoration = LINE_DECORATIONS.get(className);

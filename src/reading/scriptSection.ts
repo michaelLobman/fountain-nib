@@ -146,6 +146,6 @@ function lineElement(
 }
 
 function addLineClasses(element: Element, line: ClassifiedLine): void {
-  const classes = lineClasses(line);
+  const classes = lineClasses(line.kind);
   if (classes.length > 0) element.classList.add(...classes);
 }

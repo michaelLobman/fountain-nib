@@ -96,18 +96,12 @@ body.is-phone .fn-script-view {
 .markdown-preview-view .fn-scene-heading {
   font-weight: var(--bold-weight, 700);
   color: var(--fn-scene-heading-color);
-  text-transform: uppercase;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-character,
 .markdown-preview-view .fn-character {
   padding-inline-start: var(--fn-character-start);
   color: var(--fn-character-color);
-}
-
-.markdown-source-view.mod-cm6 .cm-line.fn-uppercase,
-.markdown-preview-view .fn-uppercase {
-  text-transform: uppercase;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-dialogue,
@@ -128,7 +122,6 @@ body.is-phone .fn-script-view {
   text-align: end;
   font-weight: var(--bold-weight, 700);
   color: var(--fn-transition-color);
-  text-transform: uppercase;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-transition.fn-fade-in,
