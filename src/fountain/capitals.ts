@@ -2,6 +2,7 @@ import { classifyScript, isAwaitingDialogue } from "./classify";
 import type { ClassifiedLine, ClassifiedScript, LineKind } from "./classify";
 import { INLINE_CODE } from "./emphasis";
 import type { TextRange } from "./emphasis";
+import { FOOTNOTE, LINK_DESTINATION, TAG, WIKI_LINK } from "./inlineText";
 
 export type CapitalizedElement = "sceneHeading" | "transition" | "character";
 
@@ -20,7 +21,7 @@ const CAPITALIZED_ELEMENTS: ReadonlyMap<LineKind, CapitalizedElement> = new Map(
   ],
 );
 
-const KEPT_AS_TYPED = [/\[\[[^\]]*\]\]/g, /\]\([^)]*\)/g, INLINE_CODE];
+const KEPT_AS_TYPED = [WIKI_LINK, LINK_DESTINATION, INLINE_CODE, FOOTNOTE, TAG];
 
 export function capitalizedLine(
   script: ClassifiedScript,

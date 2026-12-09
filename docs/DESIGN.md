@@ -246,7 +246,9 @@ Script notes are still Markdown, so a few things clash. In script notes:
   says how many of each it changed. Names it capitalizes must have
   dialogue under them; a lowercase name with nothing under it stays
   action.
-  Comments, boneyard, links, and inline code in the line keep their case.
+  Comments, boneyard, links, inline code, tags, and footnotes in the line
+  keep their case (a room number such as `#4b` is text, not a tag, so it
+  is capitalized).
   Forced names (`@McCLANE`) keep their mixed case, as Fountain intends.
   The editor and reading view show the text as it is in the note, so a
   line still in lowercase (pasted, or edited without Enter) shows that
@@ -540,7 +542,8 @@ src/
                            Obsidian-only syntax). Shared by the PDF and reading view.
     lineClasses.ts         Element kind → `fn-` CSS classes, shared by editor and reading view.
     capitals.ts            Which lines are written in capitals, and a line in capitals
-                           with comments, boneyard, links, and code kept as typed.
+                           with comments, boneyard, links, code, tags, and footnotes
+                           kept as typed (patterns shared with inlineText.ts).
   editor/
     fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
                            Marks a script note's editor with the `fn-script` class.

@@ -52,6 +52,12 @@ describe("capitalizedLine", () => {
     expect(capitalizedAt("\nINT. OFFICE\n", 2)).toBeNull();
   });
 
+  it("keeps tags and footnotes as typed, but capitalizes a room number", () => {
+    expect(
+      capitalizedAt("\nint. apartment #4b - night #rewrite ^[check] [^1]\n", 2),
+    ).toBe("INT. APARTMENT #4B - NIGHT #rewrite ^[check] [^1]");
+  });
+
   it("keeps comments, boneyard, links, and code as typed", () => {
     expect(
       capitalizedAt(

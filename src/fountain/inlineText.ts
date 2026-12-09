@@ -19,11 +19,11 @@ export const PLAIN: TextStyle = {
 
 const EMBED = /\s*!\[\[[^\]]*\]\]/g;
 const IMAGE = /\s*!\[[^\]]*\]\([^)]*\)/g;
-const WIKI_LINK = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
+export const WIKI_LINK = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
+export const LINK_DESTINATION = /\]\([^)]*\)/g;
 const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
-const FOOTNOTE = /\[\^[^\]]+\]|\^\[[^\]]*\]/g;
-const TAG = /(^|\s)#([\p{L}\p{N}_/-]+)/gu;
-const STARTS_WITH_DIGIT = /^\d/;
+export const FOOTNOTE = /\[\^[^\]]+\]|\^\[[^\]]*\]/g;
+export const TAG = /(^|\s)#(?!\d)[\p{L}\p{N}_/-]+/gu;
 const ESCAPE = /\\[!-/:-@[-`{-~]/g;
 const TAB = /\t/g;
 const MASK = "\0";
@@ -102,9 +102,7 @@ function replaceObsidianSyntax(text: string): string {
     .replace(EMBED, "")
     .replace(IMAGE, "")
     .replace(FOOTNOTE, "")
-    .replace(TAG, (tag, _space, name: string) =>
-      STARTS_WITH_DIGIT.test(name) ? tag : "",
-    )
+    .replace(TAG, "")
     .replace(WIKI_LINK, (_link, target: string, alias?: string) =>
       (alias ?? target).trim(),
     )
