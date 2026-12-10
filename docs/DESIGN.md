@@ -279,9 +279,10 @@ Script notes are still Markdown, so a few things clash. In script notes:
   the editor, which knows where you're typing, anticipates the dialogue.
   An action line in capitals (`BOOM.`) + Enter also shows indented for a
   moment, which is what typing on the next line would do anyway.
-- **Colors:** each colored part of a script has its own CSS variable,
-  so a CSS snippet can change any of them (see [Colors](#colors)). There
-  are no color settings in the plugin.
+- **Colors:** script tabs use the plugin's own Sky palette in light and
+  dark mode. Each colored part of a script has its own CSS variable, so a
+  CSS snippet can change any of them (see [Colors](#colors)). There are no
+  color settings in the plugin.
 - **Caret:** in script notes the caret is steady, not blinking
   (`caret-animation: manual`). Obsidian uses the browser's own caret, not
   one drawn by CodeMirror, so its color comes from Obsidian's
@@ -299,83 +300,102 @@ Script notes are still Markdown, so a few things clash. In script notes:
 
 ### Colors
 
-| Variable                   | Colors                  | Default                |
-| -------------------------- | ----------------------- | ---------------------- |
-| `--fn-background`          | The script tab          | `--background-primary` |
-| `--fn-text-color`          | Action and dialogue     | `--text-normal`        |
-| `--fn-scene-heading-color` | Scene headings          | `--text-accent`        |
-| `--fn-transition-color`    | Transitions and FADE IN | `--text-accent`        |
-| `--fn-character-color`     | Character names         | `--fn-text-color`      |
-| `--fn-parenthetical-color` | Parentheticals          | `--text-muted`         |
-| `--fn-title-page-color`    | The title page block    | `--text-muted`         |
-| `--fn-page-break-color`    | `===` page breaks       | `--text-muted`         |
-| `--fn-boneyard-color`      | `/* */` boneyard text   | `--text-faint`         |
-| `--fn-caret-color`         | The caret               | `--fn-text-color`      |
-| `--fn-selection-color`     | Selected text           | `--text-selection`     |
+| Variable                   | Colors                  | Light     | Dark      |
+| -------------------------- | ----------------------- | --------- | --------- |
+| `--fn-background`          | The script tab          | `#f9f9f9` | `#131313` |
+| `--fn-text-color`          | Action and dialogue     | `#1b1b1b` | `#e2e2e2` |
+| `--fn-scene-heading-color` | Scene headings          | `#00658d` | `#83cfff` |
+| `--fn-transition-color`    | Transitions and FADE IN | `#00658d` | `#83cfff` |
+| `--fn-character-color`     | Character names         | `#23695a` | `#90d4c1` |
+| `--fn-parenthetical-color` | Parentheticals          | `#5e5e5e` | `#bbbbbb` |
+| `--fn-title-page-color`    | The title page block    | `#5e5e5e` | `#bbbbbb` |
+| `--fn-page-break-color`    | `===` page breaks       | `#6a6a6a` | `#848484` |
+| `--fn-boneyard-color`      | `/* */` boneyard text   | `#6a6a6a` | `#848484` |
+| `--fn-caret-color`         | The caret               | `#a85300` | `#ff8e33` |
+| `--fn-selection-color`     | Selected text           | `#ffc9a8` | `#693b19` |
 
-- **Defaults:** in both modes each variable takes the active theme's color,
-  so the plugin works with any theme and the accent color setting. The
-  [dark palette](#sky-blue-and-orange-dark-palette) is an optional snippet.
-- **Where they're set:** the defaults are set on `body`, so a snippet's
-  `.fn-script-view { … }` (both modes) or `.theme-dark .fn-script-view { … }`
-  (one mode) wins without `!important`. Character names and the caret
-  default to `--fn-text-color`, so a snippet that changes only the text
-  color changes them too. Those two defaults are set on the script tab
-  itself, in `:where(.fn-script-view)`: a default set on `body` is worked
-  out there, from the theme, before a snippet's text color could reach it.
-  `:where` gives the rule no specificity, so a snippet still wins.
-- **Why the plugin has no palette of its own:** it used to give script tabs a
-  fixed dark palette, overriding the theme. Following the theme respects the
-  user's choice and Obsidian's guidance to build on its CSS variables, and the
-  palette is a few lines of snippet for anyone who wants it.
+- **One palette, Sky, in both modes:** script tabs use the
+  [Sky palette](#the-sky-palette) whatever the theme. The light or dark
+  version follows Obsidian's light or dark mode. There is no setting to choose
+  another palette or to fall back to the theme's colors.
+- **Where they're set:** the light values are set on `body` and the dark
+  values on `body.theme-dark`. A snippet's `.fn-script-view { … }` (both
+  modes) or `.theme-dark .fn-script-view { … }` (one mode) sets them on the
+  script tab itself, so it wins over the inherited values without
+  `!important`.
+- **Why a palette of its own:** the plugin used to follow the theme, with Sky
+  as an optional snippet. Theme colors aren't chosen for hours of reading a
+  script: their accents and muted grays vary widely, and many fall short of
+  the contrast below. One palette, tested for contrast in both modes, gives
+  every writer a comfortable page from the start. Every color is still a
+  variable, so a snippet can change any of them.
 - **Why separate variables instead of overriding the theme's:** a script tab
   used to redefine `--text-accent` and the other theme colors, so nothing
   could change just scene headings. The script tab now maps only the
-  background, text, and selection colors onto Obsidian's own variables, since
-  Obsidian draws those itself.
+  background, text, selection, and caret colors onto Obsidian's own
+  variables, since Obsidian draws those itself.
 - **No setting, no Style Settings block:** a snippet is a few lines, and
   keeping customization in CSS keeps the plugin free of settings.
 
-### Sky blue and orange dark palette
+### The Sky palette
 
-An optional snippet (in the README) that sets the
-[color variables](#colors) for dark mode, built for long writing sessions on the principles of
-[Material 3's dark theme](https://m3.material.io/styles/color/system/how-the-system-works):
-dark grey rather than black, off-white rather than white text, and
-desaturated, light accent colors. The values are tones from Material 3's
-HCT tonal palettes (tone 0 is black, 100 is white), so their contrast is
-predictable; ratios are against the background.
+Built for long writing sessions in both modes. The values are tones from
+Material 3's HCT color space (hue, chroma, and tone, where tone 0 is black and
+100 is white), worked out with Google's material-color-utilities. Tone tracks
+lightness, so contrast is predictable. Contrast is against the page and is
+checked in `tests/styles/colors.test.ts`: WCAG 2 ratios, plus APCA (the
+contrast method proposed for WCAG 3) for reading text, because WCAG 2
+overstates the contrast of light text on dark.
 
-| Role                                 | Tone        | Value     | Contrast |
-| ------------------------------------ | ----------- | --------- | -------- |
-| Background                           | neutral 6   | `#131313` | n/a      |
-| Text                                 | neutral 90  | `#e2e2e2` | 14.3:1   |
-| Muted text (parentheticals, title)   | neutral 70  | `#ababab` | 8.1:1    |
-| Faint text (page breaks, boneyard)   | neutral 55  | `#848484` | 5.0:1    |
-| Accent (scene headings, transitions) | sky blue 80 | `#83cfff` | 10.9:1   |
-| Caret                                | orange 70   | `#ff8e33` | 8.1:1    |
-| Selection                            | orange 30   | `#693b19` | n/a      |
+| Role                               | Hue, chroma | Light tone | Light contrast | Dark tone | Dark contrast |
+| ---------------------------------- | ----------- | ---------- | -------------- | --------- | ------------- |
+| Page                               | neutral     | 98         | n/a            | 6         | n/a           |
+| Text                               | neutral     | 10         | 16.4:1, Lc 100 | 90        | 14.3:1, Lc 88 |
+| Scene headings, transitions        | 237.9, 42   | 40         | 6.1:1, Lc 78   | 80        | 10.9:1, Lc 72 |
+| Character names                    | 178, 32     | 40         | 6.2:1, Lc 78   | 80        | 10.9:1, Lc 72 |
+| Parentheticals, title page         | neutral     | 40         | 6.2:1, Lc 79   | 76        | 9.7:1, Lc 65  |
+| Faint text (page breaks, boneyard) | neutral     | 45         | 5.1:1          | 55        | 5.0:1         |
+| Caret                              | 53.2, 58.9  | 45         | 5.1:1          | 70        | 8.1:1         |
+| Selection                          | 52.5, 30.3  | 85         | 1.4:1          | 30        | 2.0:1         |
 
-- **Why not black:** pure black next to bright text causes halation (text
-  seems to glow and smear), and makes it hard to show depth. Tone 6 is
-  Material 3's dark surface.
-- **Faint text** is tone 55, not 50, so the `===` of a page break still
-  meets WCAG AA (4.5:1); tone 50 (`#777777`) gave 4.1:1.
-- **Why not white text:** near-white at full strength is glaring over hours;
-  tone 90 keeps contrast far above WCAG AAA (7:1).
-- **Two hues, two jobs:** sky blue (HCT hue 238) marks the script; orange
-  (hue 53) marks you: the caret and the selection. Scene headings and
-  transitions are sky blue at tone 80 (Material 3's dark-theme accent tone).
-  The caret is tone 70, a
-  little stronger, because a one-pixel line needs more color to find at a
-  glance.
-- **Selection:** the caret's orange, muted (chroma 30) at tone 30, Material
-  3's dark "container" tone, so it reads as amber. Text keeps 7.2:1 on it
-  (WCAG AAA) and scene headings 5.5:1. Muted text drops to 4.1:1 while
-  selected, accepted because a selection is transient and a darker one would
-  be hard to see. Blue is the usual selection color and was tried first
-  (`#2d4960`); orange was chosen to match the caret and to keep blue for
-  scene headings alone. `==Highlights==` keep the theme's color.
+- **Dark mode, after Material 3's dark theme:** dark gray rather than black,
+  and off-white rather than white text. Pure black next to bright text causes
+  halation (the text seems to glow and smear, worse with astigmatism).
+  Near-white at full strength is glaring over hours, while tone 90 keeps
+  contrast well above WCAG AAA (7:1). Accents are light and soft (tone 80),
+  since saturated colors vibrate on a dark page.
+- **Light mode as well as dark:** studies of reading on screens (Piepenbrock
+  et al., _Ergonomics_, 2013 and 2014) found dark text on a light page gives
+  better accuracy and proofreading at all ages, while dark mode suits dim
+  rooms. So the palette has both and follows Obsidian's mode.
+- **Two hues for the script, one for you:** blue marks scene headings and
+  transitions, and teal-green marks character names. Orange (hue 53) marks
+  you: the caret and the selection. Blue is the usual selection color and was
+  tried first (`#2d4960`); orange was chosen to match the caret and to keep
+  blue for scene headings alone.
+- **Colors aren't the only cue:** headings and names differ only in hue at the
+  same lightness, and some color blindness makes them look alike. Their
+  layout already tells them apart: headings are bold, flush left, and start
+  with INT. or EXT.; names are in capitals and indented. Dialogue is never
+  colored.
+- **Parentheticals in dark mode are tone 76:** tone 70 (`#ababab`) passes
+  WCAG at 8.1:1 but gives APCA Lc 56, below the Lc 60 floor for reading
+  text.
+- **Faint text** is tone 55 in dark mode, not 50, so the `===` of a page
+  break still meets WCAG AA (4.5:1); tone 50 (`#777777`) gave 4.1:1. Light
+  mode uses tone 45 for the same 5:1.
+- **Caret:** a step stronger than the accents (tone 70 in dark, 45 in light)
+  because a one-pixel line needs more color to find at a glance.
+- **Selection:** the caret's orange, muted (chroma 30.3), at Material 3's
+  "container" tones: 30 in dark, so it reads as amber, and 85 in light,
+  where tone 90 (1.2:1) was too close to the page. Text keeps 7.2:1 on it in
+  dark and 11.6:1 in light. While selected, parentheticals keep 4.9:1 in
+  dark; in light, headings, names, and parentheticals drop to 4.4:1, and
+  faint text in both modes falls below 4.5:1. That's accepted because a
+  selection is temporary. `==Highlights==` keep the theme's color.
+- **Pure gray, not tinted:** grays tinted with the heading hue were tried.
+  The plugin colors only the script tab, so a tinted page clashed with
+  Obsidian's gray panes around it.
 
 ### Reading view
 

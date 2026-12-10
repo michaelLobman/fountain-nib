@@ -5,8 +5,7 @@ styling and PDF export.
 
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 
-<sub>Shown in dark mode with the optional
-[sky blue and orange palette](#sky-blue-and-orange-dark-palette).</sub>
+<sub>Shown in dark mode.</sub>
 
 Works on desktop and mobile. The plugin makes no network requests.
 
@@ -117,9 +116,13 @@ the export names any it finds.
 
 ## Colors
 
-Script notes follow your theme in light and dark mode (scene headings use its
-accent color). Each colored part of a script has a CSS variable; to change
-them, add a [CSS snippet](https://help.obsidian.md/snippets):
+Script notes use Sky, a palette made for long writing sessions, in light and
+dark mode. It has blue scene headings and transitions, teal-green character
+names, and an orange caret and selection on a soft white or dark gray page.
+Every color meets WCAG AA contrast, and body text meets AAA.
+
+Each colored part of a script has a CSS variable. To change any of them, add
+a [CSS snippet](https://help.obsidian.md/snippets):
 
 ```css
 /* Both modes */
@@ -138,28 +141,6 @@ The variables: `--fn-background`, `--fn-text-color`,
 `--fn-scene-heading-color`, `--fn-transition-color`, `--fn-character-color`,
 `--fn-parenthetical-color`, `--fn-title-page-color`, `--fn-page-break-color`,
 `--fn-boneyard-color`, `--fn-caret-color`, and `--fn-selection-color`.
-
-### Sky blue and orange dark palette
-
-A dark palette made for long writing sessions: dark grey page, off-white
-text, sky blue scene headings and transitions, and an orange caret and
-selection. Save this as a snippet to use it:
-
-```css
-.theme-dark .fn-script-view {
-  --fn-background: #131313;
-  --fn-text-color: #e2e2e2;
-  --fn-scene-heading-color: #83cfff;
-  --fn-transition-color: #83cfff;
-  --fn-character-color: #e2e2e2;
-  --fn-parenthetical-color: #ababab;
-  --fn-title-page-color: #ababab;
-  --fn-page-break-color: #848484;
-  --fn-boneyard-color: #848484;
-  --fn-caret-color: #ff8e33;
-  --fn-selection-color: #693b19;
-}
-```
 
 ## Development
 
