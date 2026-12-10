@@ -15,7 +15,8 @@ same commit as the code.
 - Script-style highlighting and layout for [Fountain](https://fountain.io/syntax)
   in ordinary Obsidian notes.
 - A correct, professional PDF with a title page.
-- Stay out of the way: the plugin adds no UI except commands and one menu item.
+- Stay out of the way: the plugin adds no UI except commands, one menu item,
+  and one setting (script colors).
 - The note's text is a script on its own: copied into any plain-text app or
   another Fountain app, it reads the way the editor shows it (see
   [Capitals](#editor-styling)).
@@ -280,9 +281,9 @@ Script notes are still Markdown, so a few things clash. In script notes:
   An action line in capitals (`BOOM.`) + Enter also shows indented for a
   moment, which is what typing on the next line would do anyway.
 - **Colors:** script tabs use the plugin's own Sky palette in light and
-  dark mode. Each colored part of a script has its own CSS variable, so a
-  CSS snippet can change any of them (see [Colors](#colors)). There are no
-  color settings in the plugin.
+  dark mode, or Monochrome if chosen in settings. Each colored part of a
+  script has its own CSS variable, so a CSS snippet can change any of them
+  (see [Colors](#colors)).
 - **Caret:** in script notes the caret is steady, not blinking
   (`caret-animation: manual`). Obsidian uses the browser's own caret, not
   one drawn by CodeMirror, so its color comes from Obsidian's
@@ -314,10 +315,16 @@ Script notes are still Markdown, so a few things clash. In script notes:
 | `--fn-caret-color`         | The caret               | `#a85300` | `#ff8e33` |
 | `--fn-selection-color`     | Selected text           | `#ffc9a8` | `#693b19` |
 
-- **One palette, Sky, in both modes:** script tabs use the
-  [Sky palette](#the-sky-palette) whatever the theme. The light or dark
-  version follows Obsidian's light or dark mode. There is no setting to choose
-  another palette or to fall back to the theme's colors.
+- **Two schemes, Sky and Monochrome:** script tabs use the
+  [Sky palette](#the-sky-palette) whatever the theme, and its light or dark
+  version follows Obsidian's mode. The one setting, **Script colors**, picks
+  Sky (the default) or Monochrome. Monochrome puts scene headings and
+  transitions in the text color; bold, capitals and position still mark
+  them, and nothing depends on seeing color. Every other value, including
+  the orange caret and selection, is Sky's. Monochrome is the
+  `fn-monochrome` class on the script tab (`obsidian/scriptViews.ts`), and
+  its rule is wrapped in `:where()` so a snippet's `.fn-script-view { … }`
+  still wins. There is no setting to fall back to the theme's colors.
 - **Where they're set:** the light values are set on `body` and the dark
   values on `body.theme-dark`. A snippet's `.fn-script-view { … }` (both
   modes) or `.theme-dark .fn-script-view { … }` (one mode) sets them on the
@@ -334,8 +341,11 @@ Script notes are still Markdown, so a few things clash. In script notes:
   could change just scene headings. The script tab now maps only the
   background, text, selection, and caret colors onto Obsidian's own
   variables, since Obsidian draws those itself.
-- **No setting, no Style Settings block:** a snippet is a few lines, and
-  keeping customization in CSS keeps the plugin free of settings.
+- **One setting, no Style Settings block:** Monochrome is a setting
+  because it's a choice of look, not a tweak; finer changes stay in a few
+  lines of CSS. Sky stays the default. A Meadow (teal-green) palette and
+  Azure, Cyan and Teal heading hues were compared and dropped (see
+  [The Sky palette](#the-sky-palette)).
 
 ### The Sky palette
 
@@ -579,7 +589,8 @@ contact: |
 
 ```
 src/
-  main.ts                  Plugin entry: registers extensions and commands. Wiring only.
+  main.ts                  Plugin entry: loads settings, registers extensions, commands
+                           and the settings tab. Wiring only.
   fountain/                Pure logic. No Obsidian or DOM imports.
     classify.ts            Text lines → element kind (and comment-free text) per line.
     reclassify.ts          Updates a classified script after an edit, classifying again
@@ -616,6 +627,8 @@ src/
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
   fonts/
     courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
+  settings/
+    pluginSettings.ts      Saved settings → validated settings, with defaults.
   obsidian/
     scriptFiles.ts         `isScriptFile`: the script-note rules applied to a vault file.
     scriptStatus.ts        The events after which a note may have become or stopped
@@ -628,8 +641,9 @@ src/
     editorFont.ts          Registers the bundled Courier Prime for script-note editors,
                            in the main window and every pop-out window.
     scriptViews.ts         Marks script-note tabs with `fn-script-view` (colors,
-                           reading-view font), and re-renders reading view when a
-                           note's script status changes.
+                           reading-view font) and, in Monochrome, `fn-monochrome`;
+                           re-renders reading view when a note's script status changes.
+    settingsTab.ts         The settings tab: the Script colors dropdown.
     readingView.ts         Reading-view post-processor: classifies the note and styles
                            each rendered block. Re-renders script notes on load and unload.
     markdownViews.ts       The open Markdown views, for the modules that act on them.

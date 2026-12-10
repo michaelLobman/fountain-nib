@@ -28,6 +28,11 @@ body.theme-dark {
   --fn-character-color: var(--fn-text-color);
 }
 
+:where(.fn-script-view.fn-monochrome) {
+  --fn-scene-heading-color: var(--fn-text-color);
+  --fn-transition-color: var(--fn-text-color);
+}
+
 .fn-script-view {
   --background-primary: var(--fn-background);
   --text-normal: var(--fn-text-color);

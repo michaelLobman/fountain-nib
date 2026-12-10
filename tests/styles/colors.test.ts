@@ -111,3 +111,20 @@ describe.each([
     expect(wcagContrastRatio(selection, background)).toBeGreaterThan(1.3);
   });
 });
+
+describe("the monochrome scheme", () => {
+  const rule = /:where\(\.fn-script-view\.fn-monochrome\) \{([^}]*)\}/.exec(
+    styles,
+  )?.[1];
+
+  it.each(["scene-heading-color", "transition-color"])(
+    "shows %s in the text color",
+    (name) => {
+      expect(rule).toContain(`--fn-${name}: var(--fn-text-color);`);
+    },
+  );
+
+  it("leaves the caret and selection orange", () => {
+    expect(rule).not.toMatch(/--fn-(caret|selection)-color/);
+  });
+});

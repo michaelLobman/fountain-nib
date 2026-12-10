@@ -5,14 +5,33 @@ import { registerFountainEditor } from "./obsidian/fountainEditor";
 import { registerPdfExport } from "./obsidian/pdfExport";
 import { registerReadingView } from "./obsidian/readingView";
 import { registerScriptViewClass } from "./obsidian/scriptViews";
+import { FountainNibSettingTab } from "./obsidian/settingsTab";
+import { DEFAULT_SETTINGS, parseSettings } from "./settings/pluginSettings";
+import type { PluginSettings } from "./settings/pluginSettings";
 
 export default class FountainNibPlugin extends Plugin {
-  override onload(): void {
+  override settings: PluginSettings = DEFAULT_SETTINGS;
+
+  override async onload(): Promise<void> {
+    this.settings = parseSettings(await this.loadData());
     registerEditorFont(this);
     registerFountainEditor(this);
-    registerScriptViewClass(this);
+    const refreshScriptViews = registerScriptViewClass(
+      this,
+      () => this.settings.colorScheme,
+    );
     registerReadingView(this);
     registerPdfExport(this);
     registerCapitalizeCommand(this);
+    this.addSettingTab(
+      new FountainNibSettingTab(this.app, this, {
+        current: () => this.settings,
+        update: async (changes) => {
+          this.settings = { ...this.settings, ...changes };
+          await this.saveData(this.settings);
+          refreshScriptViews();
+        },
+      }),
+    );
   }
 }

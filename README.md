@@ -122,6 +122,10 @@ and selection on a soft white or dark gray page. Character names and dialogue
 are in the text color.
 Every color meets WCAG AA contrast, and body text meets AAA.
 
+For a plainer page, open **Settings → Fountain Nib** and set **Script colors**
+to **Monochrome**: scene headings and transitions then stay in the text color,
+marked by bold and capitals alone. The caret and selection stay orange.
+
 Each colored part of a script has a CSS variable. To change any of them, add
 a [CSS snippet](https://help.obsidian.md/snippets):
 

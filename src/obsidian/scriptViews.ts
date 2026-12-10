@@ -1,16 +1,21 @@
 import type { MarkdownView, Plugin, TFile } from "obsidian";
 import { openMarkdownViews } from "./markdownViews";
 import { isScriptFile } from "./scriptFiles";
+import type { ColorScheme } from "../settings/pluginSettings";
 import { onScriptStatusMayChange } from "./scriptStatus";
 
 const SCRIPT_VIEW_CLASS = "fn-script-view";
+const MONOCHROME_CLASS = "fn-monochrome";
 
 interface ViewStatus {
   readonly file: TFile | null;
   readonly isScript: boolean;
 }
 
-export function registerScriptViewClass(plugin: Plugin): void {
+export function registerScriptViewClass(
+  plugin: Plugin,
+  colorScheme: () => ColorScheme,
+): () => void {
   const { app } = plugin;
   const lastStatus = new WeakMap<MarkdownView, ViewStatus>();
 
@@ -23,6 +28,10 @@ export function registerScriptViewClass(plugin: Plugin): void {
       const previous = lastStatus.get(view);
       lastStatus.set(view, status);
       view.containerEl.classList.toggle(SCRIPT_VIEW_CLASS, status.isScript);
+      view.containerEl.classList.toggle(
+        MONOCHROME_CLASS,
+        status.isScript && colorScheme() === "monochrome",
+      );
       if (previous && changedScriptStatus(previous, status)) {
         view.previewMode.rerender(true);
       }
@@ -36,9 +45,10 @@ export function registerScriptViewClass(plugin: Plugin): void {
   });
   plugin.register(() => {
     for (const view of openMarkdownViews(app)) {
-      view.containerEl.classList.remove(SCRIPT_VIEW_CLASS);
+      view.containerEl.classList.remove(SCRIPT_VIEW_CLASS, MONOCHROME_CLASS);
     }
   });
+  return markScriptViews;
 }
 
 function changedScriptStatus(
