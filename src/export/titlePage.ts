@@ -1,12 +1,16 @@
 import { toStyledRuns } from "../fountain/inlineText";
+import type { StyledRun } from "../fountain/inlineText";
 import type { Frontmatter } from "../fountain/scriptNote";
 import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
 import type { Page, PageLine, PlacedText, TextBox } from "./page";
-import { plainText } from "./styledText";
+import { boldRuns, plainText, uppercaseRuns } from "./styledText";
 
 const TITLE_ROW = 18;
 const CORNER_WIDTH = 30;
-const BLANK_ROWS_BETWEEN_FIELDS = 1;
+const BLANK_ROWS_BETWEEN_CENTERED_FIELDS = 2;
+const BLANK_ROWS_BETWEEN_CORNER_FIELDS = 1;
+
+type Field = readonly (readonly StyledRun[])[];
 
 const CENTERED: TextBox = {
   column: 0,
@@ -35,10 +39,11 @@ export function layoutTitlePage(
   frontmatter: Frontmatter | undefined,
   fileName: string,
 ): Page {
-  const field = (key: string): string[] => fieldLines(frontmatter?.[key]);
-  const titleLines = field("title");
+  const field = (key: string): Field =>
+    fieldLines(frontmatter?.[key]).map(toStyledRuns);
+  const title = field("title");
   const centeredGroups = [
-    titleLines.length ? titleLines : [fileName],
+    (title.length ? title : [toStyledRuns(fileName)]).map(titleRuns),
     field("credit"),
     field("author"),
     field("source"),
@@ -51,7 +56,7 @@ export function layoutTitlePage(
   const rightCornerGroups = [field("revision"), field("draft_date")];
   const centered = placeFromTop(centeredGroups, CENTERED);
   const firstCornerRow =
-    (centered.at(-1)?.row ?? TITLE_ROW) + 1 + BLANK_ROWS_BETWEEN_FIELDS;
+    (centered.at(-1)?.row ?? TITLE_ROW) + 1 + BLANK_ROWS_BETWEEN_CORNER_FIELDS;
   return {
     numberLabel: null,
     lines: [
@@ -73,21 +78,25 @@ export function fieldLines(value: unknown): string[] {
     .filter((line) => line !== "");
 }
 
-function placeFromTop(
-  groups: readonly (readonly string[])[],
-  box: TextBox,
-): PageLine[] {
-  return placeGroups(groups, box, TITLE_ROW).filter(
-    (line) => line.row < LINES_PER_PAGE,
-  );
+function titleRuns(runs: readonly StyledRun[]): StyledRun[] {
+  return boldRuns(uppercaseRuns(runs));
+}
+
+function placeFromTop(groups: readonly Field[], box: TextBox): PageLine[] {
+  return placeGroups(
+    groups,
+    box,
+    TITLE_ROW,
+    BLANK_ROWS_BETWEEN_CENTERED_FIELDS,
+  ).filter((line) => line.row < LINES_PER_PAGE);
 }
 
 function placeAtBottom(
-  groups: readonly (readonly string[])[],
+  groups: readonly Field[],
   box: TextBox,
   firstRow: number,
 ): PageLine[] {
-  const placed = placeGroups(groups, box, 0);
+  const placed = placeGroups(groups, box, 0, BLANK_ROWS_BETWEEN_CORNER_FIELDS);
   const lastRow = placed.at(-1)?.row ?? 0;
   const shift = LINES_PER_PAGE - 1 - lastRow;
   return placed
@@ -96,20 +105,21 @@ function placeAtBottom(
 }
 
 function placeGroups(
-  groups: readonly (readonly string[])[],
+  groups: readonly Field[],
   box: TextBox,
   firstRow: number,
+  blankRowsBetween: number,
 ): PageLine[] {
   const lines: PageLine[] = [];
   let row = firstRow;
-  for (const group of groups.filter((texts) => texts.length)) {
+  for (const group of groups.filter((field) => field.length)) {
     for (const line of boxLines(group, box))
       lines.push({ row: row++, ...line });
-    row += BLANK_ROWS_BETWEEN_FIELDS;
+    row += blankRowsBetween;
   }
   return lines;
 }
 
-function boxLines(texts: readonly string[], box: TextBox): PlacedText[] {
-  return texts.flatMap((text) => fitToBox(toStyledRuns(text), box));
+function boxLines(field: Field, box: TextBox): PlacedText[] {
+  return field.flatMap((runs) => fitToBox(runs, box));
 }

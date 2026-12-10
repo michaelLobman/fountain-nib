@@ -105,7 +105,7 @@ body.is-phone .fn-script-view {
 
 .cm-editor.fn-script .cm-content,
 .fn-script-view .markdown-preview-view {
-  font-family: "Fountain Nib Courier Prime", var(--font-monospace);
+  font-family: "Fountain Nib Courier Prime Sans", var(--font-monospace);
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-title-page,

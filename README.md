@@ -92,7 +92,8 @@ Contact:
 INT.  OFFICE - NIGHT
 ```
 
-Title, credit, author, and source are centered; notes, copyright, and contact
+Title, credit, author, and source are centered, with the title in bold
+capitals; notes, copyright, and contact
 go in the bottom-left corner; revision and draft date (or `Date`) in the
 bottom-right. Or add the same fields as properties (frontmatter). Any you
 leave out are left off the page, and the note's name is used if there is no
@@ -118,7 +119,10 @@ the note as `<title> <date>.pdf`, named after the title page (or the note, if
 there is no title), and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
-The PDF is set in Courier Prime, which covers Latin scripts only. Other
+Script notes are written in Courier Prime Sans; the PDF is set in Courier
+Prime, the standard screenplay face. Both have the same character width, so
+lines break in the editor where they do on the page. Courier Prime covers
+Latin scripts only. Other
 characters (Greek, Cyrillic, CJK, arrows, emoji) print as empty boxes, and
 the export names any it finds.
 
@@ -193,5 +197,6 @@ syncs and Obsidian is restarted.
 
 ## License
 
-[MIT](https://github.com/michaelLobman/fountain-nib/blob/main/LICENSE). The bundled Courier Prime font is under the SIL Open Font
-License ([assets/fonts/OFL.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL.txt)).
+[MIT](https://github.com/michaelLobman/fountain-nib/blob/main/LICENSE). The bundled Courier Prime and Courier Prime Sans fonts are under the SIL Open Font
+License ([assets/fonts/OFL.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL.txt),
+[assets/fonts/OFL-CourierPrimeSans.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL-CourierPrimeSans.txt)).

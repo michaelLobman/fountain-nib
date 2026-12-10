@@ -28,15 +28,25 @@ describe("layoutTitlePage", () => {
     "draft",
   );
 
-  it("stacks title, credit, and author with a blank line between", () => {
-    const rows = ["The Drawer", "Written by", "Mike"].map(
+  it("stacks title, credit, and author with two blank lines between", () => {
+    const rows = ["THE DRAWER", "Written by", "Mike"].map(
       (text) => lineWithText(page, text)?.row,
     );
-    expect(rows).toEqual([18, 20, 22]);
+    expect(rows).toEqual([18, 21, 24]);
   });
 
   it("centers the title", () => {
-    expect(lineWithText(page, "The Drawer")?.column).toBe(25);
+    expect(lineWithText(page, "THE DRAWER")?.column).toBe(25);
+  });
+
+  it("prints the title in bold capitals", () => {
+    const runs = lineWithText(page, "THE DRAWER")?.runs ?? [];
+    expect(runs.length).toBeGreaterThan(0);
+    expect(runs.every((run) => run.style.bold)).toBe(true);
+  });
+
+  it("leaves the other fields as typed", () => {
+    expect(lineWithText(page, "Written by")?.runs[0]?.style.bold).toBe(false);
   });
 
   it("puts the contact in the bottom-left corner", () => {
@@ -60,7 +70,7 @@ describe("layoutTitlePage", () => {
 
   it("uses the file name when there is no title and leaves off empty fields", () => {
     const fallback = layoutTitlePage({ credit: "", author: null }, "Heist");
-    expect(texts(fallback)).toEqual(["Heist"]);
+    expect(texts(fallback)).toEqual(["HEIST"]);
   });
 
   it("prints emphasis in the title", () => {
@@ -120,7 +130,7 @@ describe("layoutTitlePage with every field", () => {
 
   it("centers the source under the author", () => {
     expect(lineWithText(page, "Based on the novel by Sam")).toMatchObject({
-      row: 22,
+      row: 24,
     });
   });
 
@@ -164,6 +174,7 @@ describe("layoutTitlePage with more text than fits", () => {
 
   it("drops centered lines that would run past the last row", () => {
     const page = layoutTitlePage({ title: lines(60, "line") }, "draft");
+    expect(texts(page)[0]).toBe("LINE 1");
     expect(Math.max(...page.lines.map((line) => line.row))).toBe(
       LINES_PER_PAGE - 1,
     );

@@ -1,8 +1,8 @@
 import type { Plugin } from "obsidian";
-import { COURIER_PRIME } from "../fonts/courierPrime";
-import type { FontFiles } from "../fonts/courierPrime";
+import { COURIER_PRIME_SANS } from "../fonts/courierPrimeSans";
+import type { FontFiles } from "../fonts/fontFiles";
 
-const FONT_FAMILY = "Fountain Nib Courier Prime";
+const FONT_FAMILY = "Fountain Nib Courier Prime Sans";
 
 const FACE_STYLES: Readonly<Record<keyof FontFiles, FontFaceDescriptors>> = {
   regular: { weight: "400", style: "normal" },
@@ -37,14 +37,14 @@ function addFontFaces(doc: Document): () => void {
     ([key, descriptors]) =>
       new FontFaceInWindow(
         FONT_FAMILY,
-        COURIER_PRIME[key as keyof FontFiles].slice(),
+        COURIER_PRIME_SANS[key as keyof FontFiles].slice(),
         descriptors,
       ),
   );
   for (const face of faces) {
     doc.fonts.add(face);
     face.load().catch((error: unknown) => {
-      console.error("Fountain Nib: couldn't load Courier Prime", error);
+      console.error("Fountain Nib: couldn't load Courier Prime Sans", error);
     });
   }
   return () => {

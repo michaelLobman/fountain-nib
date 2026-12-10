@@ -4,7 +4,7 @@ import { textWidth, writePdf } from "./pdfWriter";
 import type { PdfLine, PdfPage, PdfText, WrittenPdf } from "./pdfWriter";
 import { parseTrueType } from "./trueType";
 import type { TrueTypeFont } from "./trueType";
-import type { FontFiles } from "../fonts/courierPrime";
+import type { FontFiles } from "../fonts/fontFiles";
 import { PLAIN } from "../fountain/inlineText";
 import type { StyledRun, TextStyle } from "../fountain/inlineText";
 

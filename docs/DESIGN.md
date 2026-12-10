@@ -359,8 +359,12 @@ Script notes are still Markdown, so a few things clash. In script notes:
   `--caret-color`, which a script tab sets from `--fn-caret-color`.
   _Why:_ a steady caret is less distracting than a blinking one, and
   calmer over a long writing session.
-- **Font:** script notes are written in Courier Prime (bundled, the same font
-  as the PDF and a common screenplay font in other Fountain apps), at the theme's text size.
+- **Font:** script notes are written in Courier Prime Sans (bundled), at the
+  theme's text size; the PDF stays in Courier Prime. _Why:_ Courier Prime
+  Sans is easier on the eye for long writing sessions, while Courier Prime
+  is the face a screenplay is expected to print in. Both advance every
+  character 0.6 em (only the rare ′ ″ primes differ, and the fi/fl ligatures
+  take two cells for two letters), so the editor's columns match the page.
   The font is added to a window the first time a script note shows there
   (a script tab, or a script editor anywhere, such as a canvas card), not
   when the plugin loads. _Why:_ most vaults open more often than they
@@ -558,14 +562,15 @@ contact: |
   settings.
 - Empty or missing fields are simply left off the title page.
 - **Layout:** title, credit, author (`authors` also works), and source are
-  centered, starting about a third of the way down, with a blank line between
-  them. Notes, copyright, and contact are stacked in the bottom-left corner,
+  centered, starting about a third of the way down, with two blank lines
+  between them. The title prints in bold capitals, however it's typed
+  (the PDF's metadata and file name keep it as typed). Notes, copyright, and contact are stacked in the bottom-left corner,
   and revision and draft date in the bottom-right, ending on the page's last
   line, as in the Fountain recommendation. `Date` is used when there is no
   `Draft date`. Every other standard key prints. Two pairs share a place, so
   only one of each prints: `Draft date` over `Date`, and `Author` over
-  `Authors`. Fields print as typed
-  (emphasis works), so write the title in capitals if you want it that way.
+  `Authors`. The corner blocks keep one blank line between fields. Other
+  fields print as typed (emphasis works, in the title too).
 - **Values:** a field can be text, a multi-line block (`|`), or a list; each
   line or item prints on its own line. The title page has no page number.
 - **Too much text:** the corner blocks stop a blank line below the
@@ -751,7 +756,9 @@ src/
     pdfWriter.ts           Writes a PDF file from pages of placed text and lines,
                            embedding each TrueType face used.
   fonts/
-    courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
+    fontFiles.ts           `FontFiles`: a font's four faces as bytes.
+    courierPrime.ts        The bundled Courier Prime font files, for the PDF.
+    courierPrimeSans.ts    The bundled Courier Prime Sans font files, for the editor.
   settings/
     pluginSettings.ts      Saved settings → validated settings, with defaults.
   obsidian/
@@ -763,7 +770,7 @@ src/
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
     capitalizeCommand.ts   The command that writes a whole script note's scene headings,
                            transitions, and character names in capitals.
-    editorFont.ts          Registers the bundled Courier Prime in a window (main or
+    editorFont.ts          Registers the bundled Courier Prime Sans in a window (main or
                            pop-out) the first time a script note shows there.
     scriptViews.ts         Marks script-note tabs with `fn-script-view` (colors,
                            reading-view font) and, in Monochrome, `fn-monochrome`;
@@ -772,7 +779,8 @@ src/
     readingView.ts         Reading-view post-processor: classifies the note and styles
                            each rendered block. Re-renders script notes on load and unload.
     markdownViews.ts       The open Markdown views, for the modules that act on them.
-assets/fonts/              Courier Prime (SIL Open Font License, see OFL.txt).
+assets/fonts/              Courier Prime and Courier Prime Sans (SIL Open Font
+                           License, see OFL.txt and OFL-CourierPrimeSans.txt).
 tests/                     Unit tests for the pure modules, the editor field, the
                            reading-view styling (in happy-dom), and the PDF writer (Vitest).
 ```
@@ -836,12 +844,15 @@ columns to points and draws.
 - TypeScript in strict mode, bundled with esbuild into a single `main.js`.
   Obsidian, CodeMirror, and Lezer modules are external, so the plugin uses the
   copies that ship with Obsidian (CodeMirror breaks if two copies are loaded).
-- The Courier Prime `.ttf` files are inlined into `main.js` as bytes
+- The `.ttf` files are inlined into `main.js` as bytes
   (esbuild's `binary` loader), because an Obsidian plugin ships only
   `main.js`, `manifest.json`, and `styles.css`. `vitest.config.mjs` loads
   `.ttf` the same way, so tests use the real font module.
-- **Bundle size:** `main.js` is about 450 KB, most of it the inlined fonts
-  (about 400 KB). The plugin has no runtime dependencies: it writes PDFs
+- **Bundle size:** `main.js` is about 1.1 MB, most of it the inlined fonts
+  (about 1 MB: eight faces, base64-encoded by esbuild). Courier Prime Sans
+  added about 650 KB on 2026-12-09; its faces are bigger than Courier
+  Prime's, and they're shipped unmodified because the license reserves the
+  name for the original files. The plugin has no runtime dependencies: it writes PDFs
   with its own `export/pdfWriter.ts` (see [Bundle](#bundle)).
 - **The PDF code loads on first export:** `obsidian/pdfExport.ts` imports
   `export/pdf.ts` with `import()`, which esbuild keeps in the one `main.js`

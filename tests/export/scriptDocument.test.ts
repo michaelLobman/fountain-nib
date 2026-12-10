@@ -19,7 +19,7 @@ describe("layoutScriptDocument", () => {
 
   it("puts the title page first and the script after it", () => {
     const { pages } = layoutScriptDocument(script, undefined, "draft");
-    expect(texts(pages[0])).toEqual(["The Drawer", "Mike"]);
+    expect(texts(pages[0])).toEqual(["THE DRAWER", "Mike"]);
     expect(texts(pages[1])).toEqual(["INT. KITCHEN - NIGHT", "Mara waits."]);
   });
 
@@ -39,7 +39,7 @@ describe("layoutScriptDocument", () => {
       "Heist",
     );
     expect(info).toEqual({ title: "Heist", author: "Sam, Kim" });
-    expect(texts(pages[0])).toEqual(["Heist", "Sam", "Kim"]);
+    expect(texts(pages[0])).toEqual(["HEIST", "Sam", "Kim"]);
   });
 
   it("has no author when none is given", () => {
