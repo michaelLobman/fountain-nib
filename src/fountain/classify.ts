@@ -43,6 +43,7 @@ const PAGE_BREAK = /^={3,}$/;
 const UPPERCASE_LETTER = /\p{Lu}/u;
 const LOWERCASE_LETTER = /\p{Ll}/u;
 const SPACES = /\s+/g;
+const MAX_EARLY_NAME_WORDS = 3;
 const KNOWN_TRANSITIONS: ReadonlySet<string> = new Set([
   "CUT TO:",
   "SMASH CUT TO:",
@@ -160,7 +161,22 @@ export function isAwaitingDialogue(
     precedesElement: true,
     characterNames: script.characterNames,
   });
-  return kind === "character";
+  return kind === "character" && looksLikeName(name.text.trim(), script);
+}
+
+/**
+ * A new name in capitals is indented early only if it's short; a longer
+ * line in capitals is more likely action, which waits for text under it.
+ */
+function looksLikeName(content: string, script: ClassifiedScript): boolean {
+  if (content.startsWith("@") || isKnownName(content, script.characterNames)) {
+    return true;
+  }
+  return wordCount(nameBeforeExtension(content)) <= MAX_EARLY_NAME_WORDS;
+}
+
+function wordCount(text: string): number {
+  return text.split(SPACES).filter(Boolean).length;
 }
 
 function classifyTexts(

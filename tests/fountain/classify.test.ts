@@ -531,6 +531,9 @@ describe("isAwaitingDialogue", () => {
     ["a known name in lowercase", "MATT\nHi.\n\nMatt\n"],
     ["a forced name", "@McCLANE\n"],
     ["a name with an extension", "\nMATT (V.O.)\n"],
+    ["a three-word name", "\nMARY JANE WATSON (V.O.)\n"],
+    ["a long known name", "OLD MAN AT BAR\nHi.\n\nOld man at bar\n"],
+    ["a long forced name", "@Old Man At Bar\n"],
   ])("is true under %s", (_reason, text) => {
     expect(awaiting(text)).toBe(true);
   });
@@ -541,6 +544,7 @@ describe("isAwaitingDialogue", () => {
     ["a transition", "\nCUT TO:\n"],
     ["a name with text above it", "Action.\nMATT\n"],
     ["a line that isn't blank", "\nMATT\nHi."],
+    ["a line of four words in capitals", "\nMIKE PROVES A BUG.\n"],
     ["the first line", ""],
   ])("is false under %s", (_reason, text) => {
     expect(awaiting(text)).toBe(false);

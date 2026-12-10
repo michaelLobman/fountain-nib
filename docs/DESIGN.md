@@ -278,8 +278,15 @@ Script notes are still Markdown, so a few things clash. In script notes:
   alone. _Why the cursor:_ a name with nothing under it isn't a character
   in Fountain, so the classifier, reading view and PDF keep that rule; only
   the editor, which knows where you're typing, anticipates the dialogue.
-  An action line in capitals (`BOOM.`) + Enter also shows indented for a
-  moment, which is what typing on the next line would do anyway.
+  A new name in capitals waits like this only if it has at most three
+  words before any extension (`MARY JANE WATSON (V.O.)`); known and forced
+  names wait whatever their length. _Why:_ an action line in capitals
+  (`MIKE PROVES SOMETHING.`) + Enter jumped to the character indent while
+  you meant to leave a blank line. Names rarely run past three words, and a
+  longer line still becomes a character once text is typed under it, as
+  Fountain requires. A short action line in capitals (`BOOM.`) still shows
+  indented for a moment, which is what typing on the next line would do
+  anyway.
 - **Colors:** script tabs use the plugin's own Sky palette in light and
   dark mode, or Monochrome if chosen in settings. Each colored part of a
   script has its own CSS variable, so a CSS snippet can change any of them
