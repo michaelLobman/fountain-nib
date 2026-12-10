@@ -932,7 +932,19 @@ first compact layout, and the even steps of 4 now used.
 ### Bundle
 
 `main.js` was first estimated at a few hundred KB; fontkit, which pdf-lib
-needs to embed a custom font, made it about 1.8 MB.
+needs to embed a custom font, made it about 1.8 MB, of which about 1.3 MB
+was PDF libraries. On 2026-12-09 our own TrueType reader and PDF writer
+replaced pdf-lib and fontkit ([plan](future/pdf-writer.md)):
+
+| Measure                    | pdf-lib      | Own writer |
+| -------------------------- | ------------ | ---------- |
+| `main.js`                  | 1,822 KB     | 451 KB     |
+| PDF render, 90 / 180 pages | 171 / 314 ms | 18 / 30 ms |
+| PDF of a 120-page script   | 325 KB       | 237 KB     |
+
+The exports render the same pixel for pixel in macOS PDFKit. pdf-lib's
+last release was in 2021, and subsetting fonts, its main feature beyond
+what this needs, isn't worth the code for one monospaced font.
 
 ## Later
 
