@@ -378,8 +378,7 @@ overstates the contrast of light text on dark.
   page calm. Teal-green names (`#23695a` light, `#90d4c1` dark) were tried
   and dropped on 2026-12-09. Dialogue is never colored.
 - **Why blue rather than teal-green for headings:** at the same tone the two
-  have the same contrast, but under simulated deuteranopia (Machado et al.,
-  2009) teal-green at tone 40 is indistinguishable from the tone-40 gray of
+  have the same contrast, but under simulated deuteranopia (Machado et al., 2009) teal-green at tone 40 is indistinguishable from the tone-40 gray of
   parentheticals, and moves closer to the orange caret. Blue sits on the
   blue-yellow axis that red-green color blindness keeps, so it stays
   distinct from the grays and opposite the orange. Hue 237.9 at tone 40 and
