@@ -3,8 +3,12 @@
 **Status: done (2026-12-09).** pdf-lib and `@pdf-lib/fontkit` are replaced
 by `export/trueType.ts` and `export/pdfWriter.ts`. `main.js` went from
 1,822 KB to 451 KB, PDF rendering got about 10 times faster, and a
-120-page script's PDF went from 325 KB to 237 KB. Still to do: the
-checks by hand in the viewers below. The current design is in
+120-page script's PDF went from 325 KB to 237 KB. Checked by hand on
+2026-12-09 in Obsidian's PDF viewer on desktop: the export looks right,
+and searching, highlighting, and copying text work. macOS PDFKit renders
+it the same as the pdf-lib export, pixel for pixel. Not yet checked:
+Obsidian on a phone, iOS Files / Quick Look, Adobe Acrobat Reader,
+Chrome, and `qpdf --check`. The current design is in
 [DESIGN.md](../DESIGN.md#pdf-export); this page is kept as the record of
 the plan.
 
