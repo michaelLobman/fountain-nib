@@ -10,13 +10,20 @@ import {
 import { isScriptFile } from "./scriptFiles";
 import { onScriptStatusMayChange } from "./scriptStatus";
 
-export function registerFountainEditor(plugin: Plugin): void {
+export function registerFountainEditor(
+  plugin: Plugin,
+  onScriptEditor: (doc: Document) => void,
+): void {
   const { app } = plugin;
   const openViews = trackOpenViews(plugin);
 
   const isScriptNote = (state: EditorState): boolean =>
     isScriptFile(app, fileOf(state));
-  plugin.registerEditorExtension(fountainEditorExtension(isScriptNote));
+  plugin.registerEditorExtension(
+    fountainEditorExtension(isScriptNote, (view) => {
+      onScriptEditor(view.dom.ownerDocument);
+    }),
+  );
 
   onScriptStatusMayChange(plugin, (changed) => {
     for (const view of openViews) {

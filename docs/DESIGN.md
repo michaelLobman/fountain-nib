@@ -389,6 +389,10 @@ Script notes are still Markdown, so a few things clash. In script notes:
   calmer over a long writing session.
 - **Font:** script notes are written in Courier Prime (bundled, the same font
   as the PDF and a common screenplay font in other Fountain apps), at the theme's text size.
+  The font is added to a window the first time a script note shows there
+  (a script tab, or a script editor anywhere, such as a canvas card), not
+  when the plugin loads. _Why:_ most vaults open more often than they
+  show a script, and four font faces were decoded at every launch.
 - **Marking script notes:** a script note's editor carries the `fn-script`
   class (its font keys on this, so it works in any editor, including
   embedded ones), and its tab carries `fn-script-view` (the colors and the
@@ -748,8 +752,8 @@ src/
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
     capitalizeCommand.ts   The command that writes a whole script note's scene headings,
                            transitions, and character names in capitals.
-    editorFont.ts          Registers the bundled Courier Prime for script-note editors,
-                           in the main window and every pop-out window.
+    editorFont.ts          Registers the bundled Courier Prime in a window (main or
+                           pop-out) the first time a script note shows there.
     scriptViews.ts         Marks script-note tabs with `fn-script-view` (colors,
                            reading-view font) and, in Monochrome, `fn-monochrome`;
                            re-renders reading view when a note's script status changes.

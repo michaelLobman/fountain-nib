@@ -14,12 +14,12 @@ export default class FountainNibPlugin extends Plugin {
 
   override async onload(): Promise<void> {
     this.settings = parseSettings(await this.loadData());
-    registerEditorFont(this);
-    registerFountainEditor(this);
-    const refreshScriptViews = registerScriptViewClass(
-      this,
-      () => this.settings.colorScheme,
-    );
+    const loadFontIn = registerEditorFont(this);
+    registerFountainEditor(this, loadFontIn);
+    const refreshScriptViews = registerScriptViewClass(this, {
+      colorScheme: () => this.settings.colorScheme,
+      onScriptView: loadFontIn,
+    });
     registerReadingView(this);
     registerPdfExport(this);
     registerCapitalizeCommand(this);

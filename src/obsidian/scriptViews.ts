@@ -12,9 +12,14 @@ interface ViewStatus {
   readonly isScript: boolean;
 }
 
+export interface ScriptViewOptions {
+  readonly colorScheme: () => ColorScheme;
+  readonly onScriptView: (doc: Document) => void;
+}
+
 export function registerScriptViewClass(
   plugin: Plugin,
-  colorScheme: () => ColorScheme,
+  { colorScheme, onScriptView }: ScriptViewOptions,
 ): () => void {
   const { app } = plugin;
   const lastStatus = new WeakMap<MarkdownView, ViewStatus>();
@@ -28,6 +33,7 @@ export function registerScriptViewClass(
       };
       const previous = lastStatus.get(view);
       lastStatus.set(view, status);
+      if (status.isScript) onScriptView(view.containerEl.doc);
       view.containerEl.classList.toggle(SCRIPT_VIEW_CLASS, status.isScript);
       view.containerEl.classList.toggle(
         MONOCHROME_CLASS,

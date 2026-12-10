@@ -7,7 +7,7 @@ import type {
   Text,
   Transaction,
 } from "@codemirror/state";
-import { Decoration, EditorView } from "@codemirror/view";
+import { Decoration, EditorView, ViewPlugin } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
 import { classifyScript, isAwaitingDialogue } from "../fountain/classify";
 import type { ClassifiedLine, ClassifiedScript } from "../fountain/classify";
@@ -67,6 +67,7 @@ const NOT_A_SCRIPT: ScriptStyling = {
 
 export function fountainEditorExtension(
   isScriptNote: (state: EditorState) => boolean,
+  onScriptEditor: (view: EditorView) => void = () => undefined,
 ): Extension {
   const scriptField = StateField.define<ScriptEditorState>({
     create: (state) =>
@@ -87,8 +88,19 @@ export function fountainEditorExtension(
       ),
     ],
   });
+  const reportScriptEditor = (view: EditorView): void => {
+    if (view.state.field(scriptField).isScript) onScriptEditor(view);
+  };
   return [
     scriptField,
+    ViewPlugin.define((view) => {
+      reportScriptEditor(view);
+      return {
+        update: (update) => {
+          reportScriptEditor(update.view);
+        },
+      };
+    }),
     capitalizeOnEnter(
       (state) => state.field(scriptField, false)?.script ?? null,
     ),

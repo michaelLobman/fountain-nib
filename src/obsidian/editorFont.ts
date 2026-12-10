@@ -11,25 +11,12 @@ const FACE_STYLES: Readonly<Record<keyof FontFiles, FontFaceDescriptors>> = {
   boldItalic: { weight: "700", style: "italic" },
 };
 
-export function registerEditorFont(plugin: Plugin): void {
+export type FontLoader = (doc: Document) => void;
+
+export function registerEditorFont(plugin: Plugin): FontLoader {
   const { workspace } = plugin.app;
   const removers = new Map<Document, () => void>();
 
-  const addTo = (doc: Document): void => {
-    if (!removers.has(doc)) removers.set(doc, addFontFaces(doc));
-  };
-
-  addTo(document);
-  workspace.onLayoutReady(() => {
-    workspace.iterateAllLeaves((leaf) => {
-      addTo(leaf.view.containerEl.doc);
-    });
-  });
-  plugin.registerEvent(
-    workspace.on("window-open", (win) => {
-      addTo(win.doc);
-    }),
-  );
   plugin.registerEvent(
     workspace.on("window-close", (win) => {
       removers.delete(win.doc);
@@ -39,6 +26,9 @@ export function registerEditorFont(plugin: Plugin): void {
     for (const remove of removers.values()) remove();
     removers.clear();
   });
+  return (doc) => {
+    if (!removers.has(doc)) removers.set(doc, addFontFaces(doc));
+  };
 }
 
 function addFontFaces(doc: Document): () => void {
