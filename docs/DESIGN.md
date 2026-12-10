@@ -4,9 +4,10 @@ Fountain screenwriting inside Obsidian. You see a script layout while you write,
 and the PDF is the finished script. There are no panels, toolbars, or
 always-visible export buttons.
 
-This document records what the plugin does and why. Decisions were made in a
-design interview on 2026-12-07. When a decision changes, update this file in the
-same commit as the code.
+This document records what the plugin does and why. Each section states the
+current rules with a short reason; what was tried before and the options
+weighed are kept under [Decisions](#decisions). When a decision changes,
+update this file in the same commit as the code.
 
 ## Goals and non-goals
 
@@ -36,7 +37,7 @@ same commit as the code.
   [future/character-suggestions.md](future/character-suggestions.md)).
   A line that looks like a heading directly under text (`int.` ending a
   line of prose) isn't given a blank line above it: that would be a
-  guess, and Fountain reads it as action too. Decided on 2026-12-09.
+  guess, and Fountain reads it as action too.
 - Import or export tools for other screenwriting apps. Scripts
   leave Obsidian as PDFs, or as their own text, copied by hand.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
@@ -46,8 +47,8 @@ same commit as the code.
   `--` or `...`). It was built and removed: it overrode punctuation typed on
   purpose, and the keyboard's own setting does the job. See
   [future/typed-punctuation.md](future/typed-punctuation.md).
-- Capitalizing the first letter of each new line (action, dialogue).
-  Considered on 2026-12-09 and left to the keyboard, for the same reason:
+- Capitalizing the first letter of each new line (action, dialogue). Left
+  to the keyboard, for the same reason:
   it would override lowercase typed on purpose (dialogue continuing a
   sentence, `...and then`, `iPhone`), and phone keyboards already do it.
 
@@ -61,25 +62,8 @@ Every feature applies only to script notes: styling (editor and reading
 view), capitals, and export.
 
 _Why a property:_ the opt-in belongs to the file, so it survives moving the
-note and doesn't dictate how the vault is organized. Script notes were first
-marked by folder (`Scripts/`, any depth), which forced a script folder into
-every project and needed `fountain: false` for outlines kept beside the
-script. Other options were weighed on 2026-12-08:
-
-- **`Title:` as the first line** (the Fountain title page) is native
-  Fountain, but other notes start that way too (book notes), scripts
-  without a title page would need one, and a title kept in properties
-  couldn't count. Above all, Obsidian keeps no text in memory, only
-  frontmatter, so the file list's right-click **Export to PDF** would need
-  the plugin to read and index every note.
-- **`cssclasses: screenplay`** (Obsidian's built-in property) would make a
-  styling property also decide what can be exported.
-- **A tag** reads as a topic, not a file format, and a tag in the body is
-  screenplay text.
-- **The `.fountain` extension** loses Obsidian's properties, backlinks and
-  tag indexing, and clashes with other Fountain plugins that claim it.
-
-The frontmatter is in Obsidian's metadata cache, so every feature can ask
+note and doesn't dictate how the vault is organized (other ways of marking
+scripts are under [Decisions](#marking-script-notes)). The frontmatter is in Obsidian's metadata cache, so every feature can ask
 "is this a script?" instantly, including the file menu.
 
 _Why `.md` and not `.fountain`:_ everything leaves Obsidian as a PDF, so
@@ -115,11 +99,8 @@ Common transitions (`CUT TO:`, `SMASH CUT TO:`, `MATCH CUT TO:`, `JUMP CUT TO:`,
 `HARD CUT TO:`, `TIME CUT TO:`, `DISSOLVE TO:`, `MATCH DISSOLVE TO:`,
 `FADE TO:`, `WIPE TO:`, `BACK TO:`) are recognized in any case, so `cut to:`
 works on a phone. Any other line ending in `TO:` must be in capitals, as
-Fountain requires. _Why:_ until 2026-12-09 any line ending in `to:` (any
-case) was a transition. Once transitions were written in capitals on Enter,
-a one-line paragraph such as `Her list comes down to:` was rewritten as
-`HER LIST COMES DOWN TO:`, prose turned into a transition that other
-Fountain apps read as action.
+Fountain requires, so a one-line paragraph such as `Her list comes down to:`
+stays prose and isn't rewritten in capitals on Enter.
 
 **Endings** (`FADE OUT`, `FADE TO BLACK`, `CUT TO BLACK`, `THE END`) are
 also transitions, in any case, with or without a final period, and need no
@@ -133,39 +114,36 @@ script. _Why:_ Fountain makes them forced transitions (`>FADE OUT.`), and
 for the last lines of every script was a chore, and in Obsidian Enter after
 a `>` line starts the next line with `> `. The cost: other Fountain apps
 read an unforced `FADE OUT.` as action, flush left; the words are still
-right. Decided on 2026-12-09.
+right.
 
 ### Headings and transitions are never names
 
 Fountain reads any line in capitals with text right under it as a
-character, so `INT. HOUSE - DAY` or `CUT TO:` with the first action line
-directly beneath became a character and its dialogue, in the editor and
-the PDF. No name looks like a scene heading or a transition, so such a
-line is now never a character; with text directly under it, it is
-action. To keep the note real Fountain, Enter at the end of a scene
+character, which would make `INT. HOUSE - DAY` or `CUT TO:` with the first
+action line directly beneath a character and its dialogue. No name looks
+like a scene heading or a transition, so such a line is never a character;
+with text directly under it, it is action. To keep the note real Fountain, Enter at the end of a scene
 heading or transition also leaves a blank line under it (see Capitals
 under [Editor styling](#editor-styling)), so the usual way of writing
 never runs into this.
 
 The same holds for sentences: a line in capitals that ends in `.`, `!`,
 `?` or `…` before any extension (`BOOM. THE DOOR EXPLODES.`) is action,
-not a name, even with text under it. _Why:_ an action line in capitals
-followed by more action printed as dialogue. Names rarely end in
+not a name, even with text under it, so an action line in capitals
+followed by more action doesn't print as dialogue. Names rarely end in
 sentence punctuation (`MR. T` still counts).
 
-`EST` only starts a scene heading in capitals. _Why:_ a one-line
-paragraph such as `Est. 1922, the hotel stands empty.` was read as a
-scene heading and rewritten in capitals on Enter.
+`EST` only starts a scene heading in capitals, so a one-line paragraph
+such as `Est. 1922, the hotel stands empty.` stays prose.
 
 ### FADE IN
 
-_Why the narrower rule:_ until 2026-12-09 any line starting with `fade in`
-(any case, anywhere) was FADE IN. Once it was written in capitals on Enter
-and by the Capitalize command, a sentence such as `Fade in the music
-slowly.` inside an action paragraph was rewritten as `FADE IN THE MUSIC
-SLOWLY.` and shown and printed as a transition. A line now only shows as
-FADE IN when it would also be written and printed as one. Text may still
-follow it directly (`FADE IN:` with the first action line under it).
+FADE IN needs a blank line above it, and lowercase counts only when the
+line is just `fade in` (with any punctuation), so a sentence such as
+`Fade in the music slowly.` inside an action paragraph stays action. A
+line only shows as FADE IN when it would also be written and printed as
+one. Text may still follow it directly (`FADE IN:` with the first action
+line under it).
 
 ### Character names
 
@@ -194,11 +172,8 @@ capitals once:
   [Editor styling](#editor-styling). Forced names (`@McCLANE`) keep their
   case.
 - _Why:_ typing capitals on a phone means toggling caps lock for every
-  name. Other options were weighed on 2026-12-09: a `characters:` list in
-  the frontmatter has to be kept up to date by hand. Names were first only
-  _shown_ in capitals, with the note keeping `Matt`; that was dropped the
-  same day because other Fountain apps read a lowercase `Matt` as action,
-  so the script broke silently once it left Obsidian.
+  name, and a lowercase `Matt` is action in other Fountain apps (see
+  [Decisions](#character-names-1) for the options weighed).
 - **Name suggestions** (a popup offering `MATT` after typing `Ma`, or Tab
   completion) were left out; see
   [future/character-suggestions.md](future/character-suggestions.md).
@@ -281,13 +256,11 @@ Script notes are still Markdown, so a few things clash. In script notes:
   characters, not fractions of the line, so they mean the same at every
   width and text size. On a line shorter than 35 characters each indent
   shrinks in proportion, so very narrow lines keep room for text.
-  _Why:_ three layouts were compared side by side at phone widths on
-  2026-12-08. The page's proportions, scaled down, leave dialogue about 20
-  characters a line, and even short parentheticals wrap. A phone layout used
-  by other Fountain apps (dialogue at 8 running to the margin, names at 12)
-  was the first compact layout. Even steps fit the most words per line and are the
-  simplest rule; the 2-character right bound keeps dialogue from reading as
-  action.
+  _Why:_ the page's proportions, scaled down, leave dialogue about 20
+  characters a line, and even short parentheticals wrap. Even steps fit the
+  most words per line and are the simplest rule; the 2-character right
+  bound keeps dialogue from reading as action (layouts compared under
+  [Decisions](#phone-layout)).
 - **Phone margins:** script notes get a 16px right margin instead of
   Obsidian's 24px, and a left margin one character wider (16px plus one
   Courier character), so text doesn't sit against the left edge of the
@@ -295,7 +268,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
 - **Why names aren't centered:** dialogue sits left of center (1" in from
   the left, 1.5" from the right), so a name centered on the whole line
   lands right of the dialogue under it and right of where the PDF prints
-  it. Names were centered at first, and looked pushed to the right.
+  it, so it looks pushed to the right.
 - **Layout is display only:** indents and alignment are styling.
   Everything stays flush left in the file, and turning the plugin off
   shows plain text.
@@ -338,11 +311,10 @@ Script notes are still Markdown, so a few things clash. In script notes:
   the next line with `> `, which would make it a forced transition too.
   In script notes that carried `> ` is removed in the same edit, and the
   `>` line itself is written in capitals like any transition.
-  _Why not shown in capitals:_ until 2026-12-09 these lines were only
-  shown in capitals (CSS `text-transform`). With capitals written on
-  Enter, that would hide the lines that are still lowercase in the note,
-  which are the ones that break in other apps, so what the editor shows is
-  what the note holds.
+  _Why lines aren't shown in capitals:_ showing every heading and name in
+  capitals (CSS `text-transform`) would hide the lines still lowercase in
+  the note, which are the ones that break in other apps, so what the
+  editor shows is what the note holds.
   **The line being typed** is the exception: while the cursor is on a
   scene heading, transition, FADE IN, or character name, the editor shows
   it in capitals (`fn-pending-capitals`, `text-transform`), covering
@@ -431,22 +403,19 @@ Script notes are still Markdown, so a few things clash. In script notes:
   modes) or `.theme-dark .fn-script-view { … }` (one mode) sets them on the
   script tab itself, so it wins over the inherited values without
   `!important`.
-- **Why a palette of its own:** the plugin used to follow the theme, with Sky
-  as an optional snippet. Theme colors aren't chosen for hours of reading a
-  script: their accents and muted grays vary widely, and many fall short of
+- **Why a palette of its own:** theme colors aren't chosen for hours of
+  reading a script: their accents and muted grays vary widely, and many fall short of
   the contrast below. One palette, tested for contrast in both modes, gives
   every writer a comfortable page from the start. Every color is still a
   variable, so a snippet can change any of them.
-- **Why separate variables instead of overriding the theme's:** a script tab
-  used to redefine `--text-accent` and the other theme colors, so nothing
-  could change just scene headings. The script tab now maps only the
-  background, text, selection, and caret colors onto Obsidian's own
-  variables, since Obsidian draws those itself.
+- **Separate variables instead of the theme's:** each part of the script
+  has its own variable, so a snippet can change just scene headings. The
+  script tab maps only the background, text, selection, and caret colors
+  onto Obsidian's own variables, since Obsidian draws those itself.
 - **One setting, no Style Settings block:** Monochrome is a setting
   because it's a choice of look, not a tweak; finer changes stay in a few
-  lines of CSS. Sky stays the default. A Meadow (teal-green) palette and
-  Azure, Cyan and Teal heading hues were compared and dropped (see
-  [The Sky palette](#the-sky-palette)).
+  lines of CSS. Sky stays the default (other palettes are under
+  [Decisions](#colors-1)).
 
 ### The Sky palette
 
@@ -829,8 +798,7 @@ columns to points and draws.
   (esbuild's `binary` loader), because an Obsidian plugin ships only
   `main.js`, `manifest.json`, and `styles.css`. `vitest.config.mjs` loads
   `.ttf` the same way, so tests use the real font module.
-- **Bundle size:** `main.js` is about 1.8 MB, not the few hundred KB first
-  estimated. Most of it is `@pdf-lib/fontkit` (about 900 KB), which pdf-lib
+- **Bundle size:** `main.js` is about 1.8 MB. Most of it is `@pdf-lib/fontkit` (about 900 KB), which pdf-lib
   needs to embed any custom font, and the inlined fonts (about 400 KB).
 - **The PDF code loads on first export:** `obsidian/pdfExport.ts` imports
   `export/pdf.ts` with `import()`, which esbuild keeps in the one `main.js`
@@ -847,6 +815,93 @@ columns to points and draws.
 - `npm run build` and `npm run dev` copy the plugin into the vaults listed in
   `.env`. `npm run check` builds without copying (`--skip-vaults`), so
   checking unfinished work doesn't send it to your phone.
+
+## Decisions
+
+What was tried, changed, or weighed, by topic. The sections above hold the
+current rules.
+
+### Marking script notes
+
+Weighed on 2026-12-08. Script notes were first marked by folder
+(`Scripts/`, any depth), which forced a script folder into every project
+and needed `fountain: false` for outlines kept beside the script. The
+other options:
+
+- **`Title:` as the first line** (the Fountain title page) is native
+  Fountain, but other notes start that way too (book notes), scripts
+  without a title page would need one, and a title kept in properties
+  couldn't count. Above all, Obsidian keeps no text in memory, only
+  frontmatter, so the file list's right-click **Export to PDF** would need
+  the plugin to read and index every note.
+- **`cssclasses: screenplay`** (Obsidian's built-in property) would make a
+  styling property also decide what can be exported.
+- **A tag** reads as a topic, not a file format, and a tag in the body is
+  screenplay text.
+- **The `.fountain` extension** loses Obsidian's properties, backlinks and
+  tag indexing, and clashes with other Fountain plugins that claim it.
+
+### Recognizing elements
+
+Narrowed on 2026-12-09, once capitals were written on Enter. Each rule
+had rewritten prose:
+
+- **Transitions:** any line ending in `to:` (any case) was a transition,
+  so `Her list comes down to:` became `HER LIST COMES DOWN TO:`, which
+  other Fountain apps read as action.
+- **FADE IN:** any line starting with `fade in` (any case, anywhere) was
+  FADE IN, so `Fade in the music slowly.` inside an action paragraph was
+  rewritten in capitals and printed as a transition.
+- **`EST`:** `Est. 1922, the hotel stands empty.` was read as a scene
+  heading.
+- **Headings and transitions as names:** a heading or transition with
+  action directly under it became a character and its dialogue, in the
+  editor and the PDF; Enter now also leaves the blank line Fountain needs.
+- **Sentences in capitals:** an action line in capitals followed by more
+  action printed as dialogue.
+- **Endings** (`FADE OUT.`, `THE END`) became transitions without `>` on
+  2026-12-09.
+
+### Capitals
+
+- Scene headings, transitions and names were first only _shown_ in
+  capitals (CSS `text-transform`), with the note keeping what was typed.
+  Writing capitals on Enter replaced that on 2026-12-09, so the note
+  reads as a script in other apps; only the line being typed is still
+  shown in capitals.
+- Capitalizing the first letter of each line was considered on 2026-12-09
+  and left to the keyboard.
+
+### Character names
+
+Weighed on 2026-12-09. A `characters:` list in the frontmatter has to be
+kept up to date by hand. Names were first only _shown_ in capitals, with
+the note keeping `Matt`; that was dropped the same day because other
+Fountain apps read a lowercase `Matt` as action, so the script broke
+silently once it left Obsidian. Names were centered at first, and looked
+pushed to the right of their dialogue.
+
+### Phone layout
+
+Three layouts were compared side by side at phone widths on 2026-12-08:
+the page's proportions scaled down, a phone layout used by other Fountain
+apps (dialogue at 8 running to the margin, names at 12), which was the
+first compact layout, and the even steps of 4 now used.
+
+### Colors
+
+- The plugin first followed the theme, with Sky as an optional snippet.
+  Script tabs then redefined `--text-accent` and the other theme colors,
+  so nothing could change just scene headings; the `--fn-*` variables
+  replaced that.
+- A Meadow (teal-green) palette and Azure, Cyan and Teal heading hues were
+  compared and dropped; see [The Sky palette](#the-sky-palette) for the
+  reasons.
+
+### Bundle
+
+`main.js` was first estimated at a few hundred KB; fontkit, which pdf-lib
+needs to embed a custom font, made it about 1.8 MB.
 
 ## Later
 

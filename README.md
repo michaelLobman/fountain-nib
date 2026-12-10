@@ -67,9 +67,9 @@ fix the whole script at once; one undo reverts it.
 
 Use `%% comments %%` for notes to yourself; they never print. Fountain's
 boneyard (`/* … */`, shown faint in the editor) and synopsis lines (`= …`)
-are also left out of the PDF. Fountain's `[[notes]]` are not: in Obsidian they are links, and the PDF
-prints their text. When you bring in a script from other Fountain apps, change
-its `[[notes]]` to `%% notes %%` first.
+are also left out of the PDF. Fountain's `[[notes]]` are not: in Obsidian
+they are links, and the PDF prints their text. When you bring in a script
+from other Fountain apps, change its `[[notes]]` to `%% notes %%` first.
 
 Not supported: dual dialogue (`^`), lyrics (`~`), and sections (`#`, which
 stay Markdown headings and are left out of the PDF). The full list of
@@ -167,7 +167,8 @@ npm run check   # format check, lint, typecheck, tests, production build
 ```
 
 Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
-`test:watch`, and `bench` (keystroke and export timings on long scripts). CI runs `npm run check` on every push and pull request.
+`test:watch`, and `bench` (keystroke and export timings on long scripts).
+CI runs `npm run check` on every push and pull request.
 
 ### Installing a build
 
