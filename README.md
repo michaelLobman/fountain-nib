@@ -117,8 +117,9 @@ the export names any it finds.
 ## Colors
 
 Script notes use Sky, a palette made for long writing sessions, in light and
-dark mode. It has blue scene headings and transitions, teal-green character
-names, and an orange caret and selection on a soft white or dark gray page.
+dark mode. It has blue scene headings and transitions, and an orange caret
+and selection on a soft white or dark gray page. Character names and dialogue
+are in the text color.
 Every color meets WCAG AA contrast, and body text meets AAA.
 
 Each colored part of a script has a CSS variable. To change any of them, add

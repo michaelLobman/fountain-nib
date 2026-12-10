@@ -3,7 +3,6 @@ body {
   --fn-text-color: #1b1b1b;
   --fn-scene-heading-color: #00658d;
   --fn-transition-color: #00658d;
-  --fn-character-color: #23695a;
   --fn-parenthetical-color: #5e5e5e;
   --fn-title-page-color: #5e5e5e;
   --fn-page-break-color: #6a6a6a;
@@ -17,13 +16,16 @@ body.theme-dark {
   --fn-text-color: #e2e2e2;
   --fn-scene-heading-color: #83cfff;
   --fn-transition-color: #83cfff;
-  --fn-character-color: #90d4c1;
   --fn-parenthetical-color: #bbbbbb;
   --fn-title-page-color: #bbbbbb;
   --fn-page-break-color: #848484;
   --fn-boneyard-color: #848484;
   --fn-caret-color: #ff8e33;
   --fn-selection-color: #693b19;
+}
+
+:where(.fn-script-view) {
+  --fn-character-color: var(--fn-text-color);
 }
 
 .fn-script-view {

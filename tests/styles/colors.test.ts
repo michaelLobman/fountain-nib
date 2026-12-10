@@ -62,7 +62,6 @@ function apcaLightnessContrast(text: string, background: string): number {
 const READING_TEXT = [
   "scene-heading-color",
   "transition-color",
-  "character-color",
   "parenthetical-color",
   "title-page-color",
 ];

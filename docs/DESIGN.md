@@ -306,7 +306,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
 | `--fn-text-color`          | Action and dialogue     | `#1b1b1b` | `#e2e2e2` |
 | `--fn-scene-heading-color` | Scene headings          | `#00658d` | `#83cfff` |
 | `--fn-transition-color`    | Transitions and FADE IN | `#00658d` | `#83cfff` |
-| `--fn-character-color`     | Character names         | `#23695a` | `#90d4c1` |
+| `--fn-character-color`     | Character names         | text      | text      |
 | `--fn-parenthetical-color` | Parentheticals          | `#5e5e5e` | `#bbbbbb` |
 | `--fn-title-page-color`    | The title page block    | `#5e5e5e` | `#bbbbbb` |
 | `--fn-page-break-color`    | `===` page breaks       | `#6a6a6a` | `#848484` |
@@ -352,7 +352,6 @@ overstates the contrast of light text on dark.
 | Page                               | neutral     | 98         | n/a            | 6         | n/a           |
 | Text                               | neutral     | 10         | 16.4:1, Lc 100 | 90        | 14.3:1, Lc 88 |
 | Scene headings, transitions        | 237.9, 42   | 40         | 6.1:1, Lc 78   | 80        | 10.9:1, Lc 72 |
-| Character names                    | 178, 32     | 40         | 6.2:1, Lc 78   | 80        | 10.9:1, Lc 72 |
 | Parentheticals, title page         | neutral     | 40         | 6.2:1, Lc 79   | 76        | 9.7:1, Lc 65  |
 | Faint text (page breaks, boneyard) | neutral     | 45         | 5.1:1          | 55        | 5.0:1         |
 | Caret                              | 53.2, 58.9  | 45         | 5.1:1          | 70        | 8.1:1         |
@@ -368,16 +367,23 @@ overstates the contrast of light text on dark.
   et al., _Ergonomics_, 2013 and 2014) found dark text on a light page gives
   better accuracy and proofreading at all ages, while dark mode suits dim
   rooms. So the palette has both and follows Obsidian's mode.
-- **Two hues for the script, one for you:** blue marks scene headings and
-  transitions, and teal-green marks character names. Orange (hue 53) marks
-  you: the caret and the selection. Blue is the usual selection color and was
+- **One hue for the script, one for you:** blue marks scene headings and
+  transitions. Orange (hue 53) marks you: the caret and the selection. Blue is the usual selection color and was
   tried first (`#2d4960`); orange was chosen to match the caret and to keep
   blue for scene headings alone.
-- **Colors aren't the only cue:** headings and names differ only in hue at the
-  same lightness, and some color blindness makes them look alike. Their
-  layout already tells them apart: headings are bold, flush left, and start
-  with INT. or EXT.; names are in capitals and indented. Dialogue is never
-  colored.
+- **Character names aren't colored:** they take the text color
+  (`--fn-character-color` defaults to `--fn-text-color` on the script tab,
+  so a snippet that changes the text color moves names with it). Capitals
+  and the 2.2" indent already mark a name, and a single accent keeps the
+  page calm. Teal-green names (`#23695a` light, `#90d4c1` dark) were tried
+  and dropped on 2026-12-09. Dialogue is never colored.
+- **Why blue rather than teal-green for headings:** at the same tone the two
+  have the same contrast, but under simulated deuteranopia (Machado et al.,
+  2009) teal-green at tone 40 is indistinguishable from the tone-40 gray of
+  parentheticals, and moves closer to the orange caret. Blue sits on the
+  blue-yellow axis that red-green color blindness keeps, so it stays
+  distinct from the grays and opposite the orange. Hue 237.9 at tone 40 and
+  80 is already at the edge of the sRGB gamut, so no more vivid Sky exists.
 - **Parentheticals in dark mode are tone 76:** tone 70 (`#ababab`) passes
   WCAG at 8.1:1 but gives APCA Lc 56, below the Lc 60 floor for reading
   text.
@@ -390,7 +396,7 @@ overstates the contrast of light text on dark.
   "container" tones: 30 in dark, so it reads as amber, and 85 in light,
   where tone 90 (1.2:1) was too close to the page. Text keeps 7.2:1 on it in
   dark and 11.6:1 in light. While selected, parentheticals keep 4.9:1 in
-  dark; in light, headings, names, and parentheticals drop to 4.4:1, and
+  dark; in light, headings and parentheticals drop to 4.4:1, and
   faint text in both modes falls below 4.5:1. That's accepted because a
   selection is temporary. `==Highlights==` keep the theme's color.
 - **Pure gray, not tinted:** grays tinted with the heading hue were tried.
