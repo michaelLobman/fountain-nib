@@ -1,5 +1,5 @@
 import { Notice, TFile, getFrontMatterInfo, parseYaml } from "obsidian";
-import type { App, Plugin } from "obsidian";
+import type { App, Plugin, WorkspaceLeaf } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
 import { missingCharactersWarning } from "../export/missingCharacters";
 import type { RenderedPdf } from "../export/pdf";
@@ -15,16 +15,18 @@ const MENU_ICON = "file-down";
 const WARNING_DURATION_MS = 15_000;
 const ERROR_DURATION_MS = 15_000;
 const SAVE_ATTEMPTS = 3;
+const PDF_VIEW_TYPE = "pdf";
 
 export function registerPdfExport(plugin: Plugin): void {
   const { app } = plugin;
   const exporting = new Set<TFile>();
+  const openPdf = pdfOpener(app);
 
   const startExport = (file: TFile): void => {
     if (exporting.has(file)) return;
     exporting.add(file);
     const progress = new Notice(`Exporting “${file.basename}” to PDF…`, 0);
-    void exportScript(app, file).finally(() => {
+    void exportScript(app, file, openPdf).finally(() => {
       progress.hide();
       exporting.delete(file);
     });
@@ -56,7 +58,26 @@ export function registerPdfExport(plugin: Plugin): void {
   );
 }
 
-async function exportScript(app: App, file: TFile): Promise<void> {
+type PdfOpener = (script: TFile, pdf: TFile) => Promise<void>;
+
+function pdfOpener(app: App): PdfOpener {
+  const leaves = new Map<string, WorkspaceLeaf>();
+  return async (script, pdf) => {
+    const previous = leaves.get(script.path);
+    const isReusable =
+      previous !== undefined &&
+      app.workspace.getLeavesOfType(PDF_VIEW_TYPE).includes(previous);
+    const leaf = isReusable ? previous : app.workspace.getLeaf("tab");
+    leaves.set(script.path, leaf);
+    await leaf.openFile(pdf, { active: true });
+  };
+}
+
+async function exportScript(
+  app: App,
+  file: TFile,
+  openPdf: PdfOpener,
+): Promise<void> {
   let saved: SavedPdf;
   try {
     saved = await savePdf(app, file);
@@ -65,7 +86,7 @@ async function exportScript(app: App, file: TFile): Promise<void> {
     return;
   }
   try {
-    await app.workspace.getLeaf("tab").openFile(saved.pdf);
+    await openPdf(file, saved.pdf);
   } catch (error) {
     reportError(`Saved “${saved.pdf.path}”, but couldn't open it`, error);
   }

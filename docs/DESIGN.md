@@ -689,7 +689,11 @@ contact: |
   not like the working note. The same plain title is the PDF's Title property. Another export on the same day becomes `… (2).pdf`, `… (3).pdf`,
   and so on, so nothing is overwritten. If another export takes the name
   between choosing it and saving (two notes with the same title exported at
-  once), the next free name is used. The PDF opens after export.
+  once), the next free name is used. The PDF opens after export, in the
+  tab that showed this script's last PDF if it's still open, otherwise in
+  a new tab. _Why:_ proofing means exporting again and again, and each
+  export used to leave another tab behind (on a phone, another page to go
+  back through).
 
 ## Architecture
 
