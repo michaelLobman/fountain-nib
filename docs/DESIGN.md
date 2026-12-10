@@ -24,14 +24,19 @@ same commit as the code.
 **Non-goals**
 
 - A separate screenwriting environment (navigator, sidebar, index cards, statistics).
-- An element-based editor. The editor may fix the case and spacing of the
-  line Enter just ended, so the note is valid Fountain (capitals, and the
-  blank line after a scene heading, transition, or FADE IN). It never
-  chooses what the next line is, and never adds words you didn't type. So
-  there is no Tab to cycle elements, no `(CONT'D)` or `(MORE)` typed into
-  the note (the PDF adds them), and no name autocomplete (see
+- An element-based editor. When the plugin is sure what a line is, it
+  makes it valid Fountain, so the writer doesn't have to know the rules:
+  Enter writes a scene heading, transition, FADE IN, or character name in
+  capitals, and leaves a blank line after a heading, transition, or FADE
+  IN. When it would have to guess the writer's intent, it leaves the text
+  alone. It never chooses what the next line is, and never adds words you
+  didn't type. So there is no Tab to cycle elements, no `(CONT'D)` or
+  `(MORE)` typed into the note (the PDF adds them), and no name
+  autocomplete (see
   [future/character-suggestions.md](future/character-suggestions.md)).
-  Decided on 2026-12-09.
+  A line that looks like a heading directly under text (`int.` ending a
+  line of prose) isn't given a blank line above it: that would be a
+  guess, and Fountain reads it as action too. Decided on 2026-12-09.
 - Import or export tools for other screenwriting apps. Scripts
   leave Obsidian as PDFs, or as their own text, copied by hand.
 - Importing scripts. You bring scripts in by hand (see [Script notes](#script-notes)).
