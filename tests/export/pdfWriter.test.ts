@@ -157,7 +157,7 @@ describe("writePdf", () => {
     const [cidFont] = objectsOfType(pdf, "Font").filter((f) =>
       f.dictionary.includes("/CIDFontType2"),
     );
-    expect(cidFont?.dictionary).toContain("/DW 600 /W [400 [0] 401 [0]]");
+    expect(cidFont?.dictionary).toContain("/DW 599.609 /W [400 [0] 401 [0]]");
     expect(cidFont?.dictionary).toContain("/CIDToGIDMap /Identity");
   });
 

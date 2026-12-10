@@ -578,6 +578,30 @@ contact: |
 
 - **Engine:** the plugin builds the PDF itself, so it controls pagination and
   works on mobile.
+- **Writer:** `export/pdfWriter.ts` writes PDF 1.7 with no library. Each
+  Courier Prime face the script uses is embedded once, whole (no
+  subsetting: a face is 33 to 39 KB compressed, and subsetting is where
+  most of a PDF library's code goes), as a `Type0` font with
+  `Identity-H` encoding, so text is drawn as glyph IDs. A `/ToUnicode` map
+  per face turns those back into text, so the PDF can be searched and
+  copied. Details:
+  - Glyph widths are the font's own advances (599.609 of 1000), not a
+    rounded 600, so each glyph advances exactly as far as `textWidth`
+    measures underlines and the start of the next run; rounding moved text
+    by a fraction of a point.
+  - A missing character draws glyph 0 (an empty box) and has no
+    `/ToUnicode` entry, since glyph 0 stands for every missing character.
+  - Title and author are plain literal strings when they're printable
+    ASCII, otherwise UTF-16BE with a byte-order mark, so any title shows
+    correctly in document properties.
+  - TrueType has no stem width, so `/StemV` is estimated from the weight
+    class (`10 + 220 × (weight − 50) / 900`); viewers use it only when
+    they substitute a font.
+  - Streams are deflated with the platform's `CompressionStream`. Obsidian
+    mobile supports iOS 15, and Safari only has `CompressionStream` from
+    16.4, so on older iPhones the PDF is written uncompressed: valid, but
+    about 3.5 times larger (830 KB instead of 240 KB for 120 pages).
+  - The file `/ID` is random, so two exports of the same text differ.
 - **Format:** US Letter, Courier Prime 12pt (10 characters per inch, 6 lines
   per inch), 1.5" left margin, 1" top and right margins. 55 lines per page.
   The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
@@ -707,7 +731,9 @@ src/
     scriptDocument.ts      Note text and frontmatter → all pages and the PDF's metadata.
     exportFileName.ts      `<title> <date>.pdf`, numbered so nothing is overwritten.
     missingCharacters.ts   The notice naming characters Courier Prime can't print.
-    pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
+    pdf.ts                 Turns pages' rows and columns into points and styled runs
+                           into Courier Prime faces, for pdfWriter.ts. Font bytes are
+                           passed in.
     trueType.ts            Reads what a PDF needs from a TrueType font: names, metrics,
                            advance widths, and the Unicode character map.
     pdfWriter.ts           Writes a PDF file from pages of placed text and lines,
@@ -802,13 +828,14 @@ columns to points and draws.
   (esbuild's `binary` loader), because an Obsidian plugin ships only
   `main.js`, `manifest.json`, and `styles.css`. `vitest.config.mjs` loads
   `.ttf` the same way, so tests use the real font module.
-- **Bundle size:** `main.js` is about 1.8 MB. Most of it is `@pdf-lib/fontkit` (about 900 KB), which pdf-lib
-  needs to embed any custom font, and the inlined fonts (about 400 KB).
+- **Bundle size:** `main.js` is about 450 KB, most of it the inlined fonts
+  (about 400 KB). The plugin has no runtime dependencies: it writes PDFs
+  with its own `export/pdfWriter.ts` (see [Bundle](#bundle)).
 - **The PDF code loads on first export:** `obsidian/pdfExport.ts` imports
   `export/pdf.ts` with `import()`, which esbuild keeps in the one `main.js`
-  but runs only when called. pdf-lib and fontkit took about 45 ms to load on
-  a fast Mac, more on a phone, at every Obsidian launch, for a feature used
-  now and then.
+  but runs only when called. This mattered most with pdf-lib and fontkit,
+  which took about 45 ms to load at every Obsidian launch; it still keeps
+  export code from running at startup.
 - No Node type definitions are loaded (`"types": []`), so code in `src/`
   can't use Node APIs by accident: the plugin must run on mobile.
 - Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,

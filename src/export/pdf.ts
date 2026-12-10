@@ -1,8 +1,9 @@
-import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, rgb } from "pdf-lib";
-import type { PDFFont, PDFPage } from "pdf-lib";
 import { COLUMNS_PER_LINE } from "./page";
 import type { Page, PageLine } from "./page";
+import { textWidth, writePdf } from "./pdfWriter";
+import type { PdfLine, PdfPage, PdfText } from "./pdfWriter";
+import { parseTrueType } from "./trueType";
+import type { TrueTypeFont } from "./trueType";
 import type { FontFiles } from "../fonts/courierPrime";
 import { PLAIN } from "../fountain/inlineText";
 import type { StyledRun, TextStyle } from "../fountain/inlineText";
@@ -18,7 +19,7 @@ export interface RenderedPdf {
 }
 
 type FontKey = keyof FontFiles;
-type FontCache = ReadonlyMap<FontKey, PDFFont>;
+type Fonts = (style: TextStyle) => TrueTypeFont;
 
 const POINTS_PER_INCH = 72;
 const PAGE_WIDTH = 8.5 * POINTS_PER_INCH;
@@ -34,81 +35,39 @@ const CHARACTER_WIDTH = FONT_SIZE * 0.6;
 const TEXT_RIGHT_EDGE = LEFT_MARGIN + COLUMNS_PER_LINE * CHARACTER_WIDTH;
 const UNDERLINE_OFFSET = 1.8;
 const UNDERLINE_THICKNESS = 0.6;
-const INK = rgb(0, 0, 0);
 const CREATOR = "Fountain Nib";
+const MISSING_GLYPH = 0;
 
 export async function renderPdf(
   pages: readonly Page[],
   fontFiles: FontFiles,
   info: DocumentInfo,
 ): Promise<RenderedPdf> {
-  const document = await PDFDocument.create();
-  document.registerFontkit(fontkit);
-  setDocumentInfo(document, info);
-  const fonts = await embedFonts(document, fontFiles, fontKeysUsed(pages));
-  for (const page of pages)
-    drawPage(document.addPage([PAGE_WIDTH, PAGE_HEIGHT]), page, fonts);
-  return {
-    bytes: await document.save(),
-    missingCharacters: findMissingCharacters(pages, fonts),
-  };
-}
-
-function setDocumentInfo(document: PDFDocument, info: DocumentInfo): void {
-  document.setTitle(info.title);
-  if (info.author) document.setAuthor(info.author);
-  document.setCreator(CREATOR);
-  document.setProducer(CREATOR);
-}
-
-function fontKeysUsed(pages: readonly Page[]): Set<FontKey> {
-  const keys = new Set<FontKey>(["regular"]);
-  for (const page of pages) {
-    for (const line of page.lines) {
-      for (const run of line.runs) keys.add(fontKey(run.style));
-    }
-  }
-  return keys;
-}
-
-async function embedFonts(
-  document: PDFDocument,
-  files: FontFiles,
-  keys: ReadonlySet<FontKey>,
-): Promise<FontCache> {
-  const entries = await Promise.all(
-    [...keys].map(
-      async (key) => [key, await document.embedFont(files[key])] as const,
-    ),
+  const fonts = fontLoader(fontFiles);
+  const bytes = await writePdf(
+    pages.map((page) => pdfPage(page, fonts)),
+    {
+      title: info.title,
+      author: info.author,
+      creator: CREATOR,
+      producer: CREATOR,
+      created: new Date(),
+    },
   );
-  return new Map(entries);
+  return { bytes, missingCharacters: findMissingCharacters(pages, fonts) };
 }
 
-function findMissingCharacters(
-  pages: readonly Page[],
-  fonts: FontCache,
-): string[] {
-  const characterSets = new Map<PDFFont, ReadonlySet<number>>();
-  const supports = (font: PDFFont, character: string): boolean => {
-    let characters = characterSets.get(font);
-    if (!characters) {
-      characters = new Set(font.getCharacterSet());
-      characterSets.set(font, characters);
+function fontLoader(files: FontFiles): Fonts {
+  const parsed = new Map<FontKey, TrueTypeFont>();
+  return (style) => {
+    const key = fontKey(style);
+    let font = parsed.get(key);
+    if (!font) {
+      font = parseTrueType(files[key]);
+      parsed.set(key, font);
     }
-    return characters.has(character.codePointAt(0) ?? 0);
+    return font;
   };
-  const missing = new Set<string>();
-  for (const page of pages) {
-    for (const line of page.lines) {
-      for (const run of line.runs) {
-        const font = fontFor(fonts, run.style);
-        for (const character of run.text) {
-          if (!supports(font, character)) missing.add(character);
-        }
-      }
-    }
-  }
-  return [...missing];
 }
 
 function fontKey(style: TextStyle): FontKey {
@@ -118,54 +77,70 @@ function fontKey(style: TextStyle): FontKey {
   return "regular";
 }
 
-function fontFor(fonts: FontCache, style: TextStyle): PDFFont {
-  const font = fonts.get(fontKey(style)) ?? fonts.get("regular");
-  if (!font) throw new Error("The regular font was not embedded.");
-  return font;
+function findMissingCharacters(pages: readonly Page[], fonts: Fonts): string[] {
+  const missing = new Set<string>();
+  for (const page of pages) {
+    for (const line of page.lines) {
+      for (const run of line.runs) {
+        const font = fonts(run.style);
+        for (const character of run.text) {
+          const codePoint = character.codePointAt(0) ?? 0;
+          if (font.glyphId(codePoint) === MISSING_GLYPH) missing.add(character);
+        }
+      }
+    }
+  }
+  return [...missing];
 }
 
-function drawPage(pdfPage: PDFPage, page: Page, fonts: FontCache): void {
-  if (page.numberLabel) drawPageNumber(pdfPage, page.numberLabel, fonts);
-  for (const line of page.lines) drawLine(pdfPage, line, fonts);
+interface PageDrawing {
+  readonly texts: PdfText[];
+  readonly lines: PdfLine[];
+}
+
+function pdfPage(page: Page, fonts: Fonts): PdfPage {
+  const drawing: PageDrawing = { texts: [], lines: [] };
+  if (page.numberLabel) drawPageNumber(drawing, page.numberLabel, fonts);
+  for (const line of page.lines) drawLine(drawing, line, fonts);
+  return { width: PAGE_WIDTH, height: PAGE_HEIGHT, ...drawing };
 }
 
 function drawPageNumber(
-  pdfPage: PDFPage,
+  drawing: PageDrawing,
   label: string,
-  fonts: FontCache,
+  fonts: Fonts,
 ): void {
-  const font = fontFor(fonts, PLAIN);
-  pdfPage.drawText(label, {
-    x: TEXT_RIGHT_EDGE - font.widthOfTextAtSize(label, FONT_SIZE),
-    y: PAGE_NUMBER_BASELINE,
-    size: FONT_SIZE,
+  const font = fonts(PLAIN);
+  drawing.texts.push({
     font,
-    color: INK,
+    size: FONT_SIZE,
+    x: TEXT_RIGHT_EDGE - textWidth(font, label, FONT_SIZE),
+    y: PAGE_NUMBER_BASELINE,
+    text: label,
   });
 }
 
-function drawLine(pdfPage: PDFPage, line: PageLine, fonts: FontCache): void {
+function drawLine(drawing: PageDrawing, line: PageLine, fonts: Fonts): void {
   const y = PAGE_HEIGHT - TOP_MARGIN - line.row * LINE_HEIGHT - BASELINE_OFFSET;
   let x = LEFT_MARGIN + line.column * CHARACTER_WIDTH;
-  for (const run of line.runs) x += drawRun(pdfPage, run, x, y, fonts);
+  for (const run of line.runs) x += drawRun(drawing, run, x, y, fonts);
 }
 
 function drawRun(
-  pdfPage: PDFPage,
+  drawing: PageDrawing,
   run: StyledRun,
   x: number,
   y: number,
-  fonts: FontCache,
+  fonts: Fonts,
 ): number {
-  const font = fontFor(fonts, run.style);
-  const width = font.widthOfTextAtSize(run.text, FONT_SIZE);
-  pdfPage.drawText(run.text, { x, y, size: FONT_SIZE, font, color: INK });
+  const font = fonts(run.style);
+  const width = textWidth(font, run.text, FONT_SIZE);
+  drawing.texts.push({ font, size: FONT_SIZE, x, y, text: run.text });
   if (run.style.underline) {
-    pdfPage.drawLine({
-      start: { x, y: y - UNDERLINE_OFFSET },
-      end: { x: x + width, y: y - UNDERLINE_OFFSET },
+    drawing.lines.push({
+      from: { x, y: y - UNDERLINE_OFFSET },
+      to: { x: x + width, y: y - UNDERLINE_OFFSET },
       thickness: UNDERLINE_THICKNESS,
-      color: INK,
     });
   }
   return width;

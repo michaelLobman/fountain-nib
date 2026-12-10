@@ -211,19 +211,19 @@ function stemWidth(weightClass: number): number {
 
 function glyphWidths(font: TrueTypeFont): string {
   const widths = Array.from({ length: font.glyphCount }, (_, glyph) =>
-    Math.round((font.advanceWidth(glyph) * PDF_UNITS_PER_EM) / font.unitsPerEm),
+    num((font.advanceWidth(glyph) * PDF_UNITS_PER_EM) / font.unitsPerEm),
   );
   const defaultWidth = mostCommon(widths);
   const exceptions = widths.flatMap((width, glyph) =>
-    width === defaultWidth ? [] : [`${String(glyph)} [${String(width)}]`],
+    width === defaultWidth ? [] : [`${String(glyph)} [${width}]`],
   );
-  return `/DW ${String(defaultWidth)} /W [${exceptions.join(" ")}]`;
+  return `/DW ${defaultWidth} /W [${exceptions.join(" ")}]`;
 }
 
-function mostCommon(values: readonly number[]): number {
-  const counts = new Map<number, number>();
+function mostCommon(values: readonly string[]): string {
+  const counts = new Map<string, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  let best = 0;
+  let best = "";
   let bestCount = 0;
   for (const [value, count] of counts) {
     if (count > bestCount) [best, bestCount] = [value, count];
