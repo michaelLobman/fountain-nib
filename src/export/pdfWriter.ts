@@ -32,17 +32,30 @@ export interface PdfInfo {
   readonly created: Date;
 }
 
+export interface WrittenPdf {
+  readonly bytes: Uint8Array;
+  readonly missingCharacters: readonly string[];
+}
+
 interface EmbeddedFace {
   readonly font: TrueTypeFont;
   readonly resourceName: string;
   readonly textOfGlyph: Map<number, string>;
 }
 
-type Faces = Map<TrueTypeFont, EmbeddedFace>;
+interface DrawnGlyphs {
+  readonly faces: Map<TrueTypeFont, EmbeddedFace>;
+  readonly missing: Set<string>;
+}
 
 interface PdfStream {
   readonly entries: string;
   readonly data: Uint8Array<ArrayBuffer>;
+}
+
+interface FaceStreams {
+  readonly fontFile: PdfStream;
+  readonly toUnicode: PdfStream;
 }
 
 const PDF_UNITS_PER_EM = 1000;
@@ -69,37 +82,43 @@ export function textWidth(
   return (units * size) / font.unitsPerEm;
 }
 
+// Every stream is compressed before anything is written, so objects land
+// in the file in the same order on every export.
 export async function writePdf(
   pages: readonly PdfPage[],
   info: PdfInfo,
-): Promise<Uint8Array> {
-  const faces: Faces = new Map();
-  const contents = pages.map((page) => pageContent(page, faces));
+): Promise<WrittenPdf> {
+  const drawn: DrawnGlyphs = { faces: new Map(), missing: new Set() };
+  const drawnPages = pages.map((page) => ({
+    page,
+    content: pageContent(page, drawn),
+  }));
+  const [pageStreams, faceStreams] = await Promise.all([
+    Promise.all(
+      drawnPages.map(async ({ page, content }) => ({
+        page,
+        stream: await compressed(content, ""),
+      })),
+    ),
+    Promise.all(
+      [...drawn.faces.values()].map(async (face) => ({
+        face,
+        streams: await compressFace(face),
+      })),
+    ),
+  ]);
+
   const file = new PdfFile();
   const catalog = file.allocate();
   const pageTree = file.allocate();
   const resources = file.allocate();
   const infoObject = file.allocate();
-
-  const pageObjects = await Promise.all(
-    pages.map(async (page, index) => {
-      const pageObject = file.allocate();
-      const content = file.allocate();
-      file.writeStream(content, await compressed(contents[index] ?? "", ""));
-      file.writeObject(
-        pageObject,
-        `<< /Type /Page /Parent ${ref(pageTree)} ` +
-          `/MediaBox [0 0 ${num(page.width)} ${num(page.height)}] ` +
-          `/Resources ${ref(resources)} /Contents ${ref(content)} >>`,
-      );
-      return pageObject;
-    }),
+  const pageObjects = pageStreams.map(({ page, stream }) =>
+    writePage(file, page, stream, pageTree, resources),
   );
-  const fontObjects = await Promise.all(
-    [...faces.values()].map(
-      async (face) =>
-        `/${face.resourceName} ${ref(await writeFace(file, face))}`,
-    ),
+  const fontObjects = faceStreams.map(
+    ({ face, streams }) =>
+      `/${face.resourceName} ${ref(writeFace(file, face, streams))}`,
   );
 
   file.writeObject(resources, `<< /Font << ${fontObjects.join(" ")} >> >>`);
@@ -109,16 +128,38 @@ export async function writePdf(
   );
   file.writeObject(catalog, `<< /Type /Catalog /Pages ${ref(pageTree)} >>`);
   file.writeObject(infoObject, infoDictionary(info));
-  return file.finish(catalog, infoObject);
+  return {
+    bytes: file.finish(catalog, infoObject),
+    missingCharacters: [...drawn.missing],
+  };
 }
 
-function pageContent(page: PdfPage, faces: Faces): string {
+function writePage(
+  file: PdfFile,
+  page: PdfPage,
+  stream: PdfStream,
+  pageTree: number,
+  resources: number,
+): number {
+  const pageObject = file.allocate();
+  const content = file.allocate();
+  file.writeObject(
+    pageObject,
+    `<< /Type /Page /Parent ${ref(pageTree)} ` +
+      `/MediaBox [0 0 ${num(page.width)} ${num(page.height)}] ` +
+      `/Resources ${ref(resources)} /Contents ${ref(content)} >>`,
+  );
+  file.writeStream(content, stream);
+  return pageObject;
+}
+
+function pageContent(page: PdfPage, drawn: DrawnGlyphs): string {
   const operations = ["0 g 0 G"];
   for (const text of page.texts) {
-    const face = faceFor(text.font, faces);
+    const face = faceFor(text.font, drawn.faces);
     operations.push(
       `BT /${face.resourceName} ${num(text.size)} Tf ` +
-        `${num(text.x)} ${num(text.y)} Td <${encodeGlyphs(text.text, face)}> Tj ET`,
+        `${num(text.x)} ${num(text.y)} Td <${encodeGlyphs(text.text, face, drawn.missing)}> Tj ET`,
     );
   }
   for (const line of page.lines) {
@@ -130,7 +171,10 @@ function pageContent(page: PdfPage, faces: Faces): string {
   return operations.join("\n");
 }
 
-function faceFor(font: TrueTypeFont, faces: Faces): EmbeddedFace {
+function faceFor(
+  font: TrueTypeFont,
+  faces: DrawnGlyphs["faces"],
+): EmbeddedFace {
   let face = faces.get(font);
   if (!face) {
     face = {
@@ -143,11 +187,16 @@ function faceFor(font: TrueTypeFont, faces: Faces): EmbeddedFace {
   return face;
 }
 
-function encodeGlyphs(text: string, face: EmbeddedFace): string {
+function encodeGlyphs(
+  text: string,
+  face: EmbeddedFace,
+  missing: Set<string>,
+): string {
   let hex = "";
   for (const character of text) {
     const glyph = face.font.glyphId(character.codePointAt(0) ?? 0);
-    if (glyph !== MISSING_GLYPH && !face.textOfGlyph.has(glyph)) {
+    if (glyph === MISSING_GLYPH) missing.add(character);
+    else if (!face.textOfGlyph.has(glyph)) {
       face.textOfGlyph.set(glyph, character);
     }
     hex += hex4(glyph);
@@ -155,7 +204,20 @@ function encodeGlyphs(text: string, face: EmbeddedFace): string {
   return hex;
 }
 
-async function writeFace(file: PdfFile, face: EmbeddedFace): Promise<number> {
+async function compressFace(face: EmbeddedFace): Promise<FaceStreams> {
+  const { bytes } = face.font;
+  const [fontFile, toUnicode] = await Promise.all([
+    compressed(bytes, `/Length1 ${String(bytes.length)}`),
+    compressed(toUnicodeCMap(face.textOfGlyph), ""),
+  ]);
+  return { fontFile, toUnicode };
+}
+
+function writeFace(
+  file: PdfFile,
+  face: EmbeddedFace,
+  streams: FaceStreams,
+): number {
   const { font } = face;
   const type0 = file.allocate();
   const cidFont = file.allocate();
@@ -163,24 +225,20 @@ async function writeFace(file: PdfFile, face: EmbeddedFace): Promise<number> {
   const fontFile = file.allocate();
   const toUnicode = file.allocate();
   const baseFont = pdfName(font.postScriptName);
-  const [fontStream, cmapStream] = await Promise.all([
-    compressed(font.bytes, `/Length1 ${String(font.bytes.length)}`),
-    compressed(toUnicodeCMap(face.textOfGlyph), ""),
-  ]);
-  file.writeStream(fontFile, fontStream);
-  file.writeStream(toUnicode, cmapStream);
-  file.writeObject(descriptor, fontDescriptor(font, baseFont, fontFile));
+  file.writeObject(
+    type0,
+    `<< /Type /Font /Subtype /Type0 /BaseFont ${baseFont} /Encoding /Identity-H ` +
+      `/DescendantFonts [${ref(cidFont)}] /ToUnicode ${ref(toUnicode)} >>`,
+  );
   file.writeObject(
     cidFont,
     `<< /Type /Font /Subtype /CIDFontType2 /BaseFont ${baseFont} ` +
       `/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
       `/FontDescriptor ${ref(descriptor)} ${glyphWidths(font)} /CIDToGIDMap /Identity >>`,
   );
-  file.writeObject(
-    type0,
-    `<< /Type /Font /Subtype /Type0 /BaseFont ${baseFont} /Encoding /Identity-H ` +
-      `/DescendantFonts [${ref(cidFont)}] /ToUnicode ${ref(toUnicode)} >>`,
-  );
+  file.writeObject(descriptor, fontDescriptor(font, baseFont, fontFile));
+  file.writeStream(fontFile, streams.fontFile);
+  file.writeStream(toUnicode, streams.toUnicode);
   return type0;
 }
 

@@ -40,7 +40,8 @@ async function write(
   pages: readonly PdfPage[],
   info: Partial<PdfInfo> = {},
 ): ReturnType<typeof readPdf> {
-  return readPdf(await writePdf(pages, { ...INFO, ...info }));
+  const { bytes } = await writePdf(pages, { ...INFO, ...info });
+  return readPdf(bytes);
 }
 
 afterEach(() => {
@@ -49,11 +50,23 @@ afterEach(() => {
 
 describe("writePdf", () => {
   it("starts with a header and a binary comment line", async () => {
-    const bytes = await writePdf([page([text("Hello", 700)])], INFO);
+    const { bytes } = await writePdf([page([text("Hello", 700)])], INFO);
     expect(binaryString(bytes.slice(0, 9))).toBe("%PDF-1.7\n");
     expect(bytes[9]).toBe(0x25);
     expect([...bytes.slice(10, 14)].every((byte) => byte > 127)).toBe(true);
     expect(bytes[14]).toBe(0x0a);
+  });
+
+  it("writes the same file for the same pages, apart from its ID", async () => {
+    const pages = [
+      page([text("One", 700), text("Slanted", 688, italic)]),
+      page([text("Two", 700)]),
+    ];
+    const withoutId = async (): Promise<string> => {
+      const { bytes } = await writePdf(pages, INFO);
+      return binaryString(bytes).replace(/\/ID \[[^\]]*\]/, "");
+    };
+    expect(await withoutId()).toBe(await withoutId());
   });
 
   it("points every cross-reference entry at the start of its object", async () => {
@@ -167,6 +180,17 @@ describe("writePdf", () => {
     expect(placed?.glyphs[5]).toBe(0);
     expect(placed?.text).toBe("Café � Paris");
     expect(placed).toMatchObject({ x: 108, y: 700 });
+  });
+
+  it("reports each missing character once, in the order drawn", async () => {
+    const { missingCharacters } = await writePdf(
+      [
+        page([text("A → B", 700), text("🎬 → М", 688, italic)]),
+        page([text("М again", 700)]),
+      ],
+      INFO,
+    );
+    expect(missingCharacters).toEqual(["→", "🎬", "М"]);
   });
 
   it("draws lines with their thickness", async () => {

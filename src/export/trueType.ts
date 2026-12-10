@@ -26,15 +26,12 @@ export class TrueTypeError extends Error {
 }
 
 const TRUETYPE_VERSION = 0x00010000;
-const TRUETYPE_MAC_VERSION = 0x74727565;
 const HEAD_MAGIC = 0x5f0f3cf5;
+const WINDOWS_PLATFORM = 3;
+const WINDOWS_UNICODE_BMP = 1;
 const POSTSCRIPT_NAME_ID = 6;
 const MISSING_GLYPH = 0;
 const LAST_BMP_CODE_POINT = 0xffff;
-const UNICODE_CMAPS: readonly (readonly [number, number])[] = [
-  [3, 1],
-  [0, 3],
-];
 const REQUIRED_TABLES = [
   "head",
   "hhea",
@@ -54,11 +51,6 @@ class FontReader {
 
   constructor(bytes: Uint8Array) {
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  }
-
-  uint8(offset: number): number {
-    this.check(offset, 1);
-    return this.view.getUint8(offset);
   }
 
   uint16(offset: number): number {
@@ -134,7 +126,7 @@ export function parseTrueType(bytes: Uint8Array<ArrayBuffer>): TrueTypeFont {
 
 function readTableDirectory(reader: FontReader): TableOffsets {
   const version = reader.uint32(0);
-  if (version !== TRUETYPE_VERSION && version !== TRUETYPE_MAC_VERSION) {
+  if (version !== TRUETYPE_VERSION) {
     throw new TrueTypeError(
       "Only TrueType fonts are supported, not OpenType CFF or collections.",
     );
@@ -213,21 +205,16 @@ function readUnicodeCmap(
 
 function findUnicodeSubtable(reader: FontReader, cmap: number): number {
   const subtableCount = reader.uint16(cmap + 2);
-  const subtables = Array.from({ length: subtableCount }, (_, i) => {
+  for (let i = 0; i < subtableCount; i++) {
     const record = cmap + 4 + i * 8;
-    return {
-      platform: reader.uint16(record),
-      encoding: reader.uint16(record + 2),
-      offset: cmap + reader.uint32(record + 4),
-    };
-  });
-  for (const [platform, encoding] of UNICODE_CMAPS) {
-    const match = subtables.find(
-      (s) => s.platform === platform && s.encoding === encoding,
-    );
-    if (match) return match.offset;
+    if (
+      reader.uint16(record) === WINDOWS_PLATFORM &&
+      reader.uint16(record + 2) === WINDOWS_UNICODE_BMP
+    ) {
+      return cmap + reader.uint32(record + 4);
+    }
   }
-  throw new TrueTypeError("The font has no Unicode character map.");
+  throw new TrueTypeError("The font has no Windows Unicode character map.");
 }
 
 function firstSegmentEndingAtOrAfter(
@@ -249,12 +236,15 @@ function readPostScriptName(reader: FontReader, name: number): string {
   const storage = name + reader.uint16(name + 4);
   for (let i = 0; i < recordCount; i++) {
     const record = name + 6 + i * 12;
-    if (reader.uint16(record + 6) !== POSTSCRIPT_NAME_ID) continue;
-    const platform = reader.uint16(record);
+    if (
+      reader.uint16(record) !== WINDOWS_PLATFORM ||
+      reader.uint16(record + 6) !== POSTSCRIPT_NAME_ID
+    ) {
+      continue;
+    }
     const length = reader.uint16(record + 8);
     const start = storage + reader.uint16(record + 10);
-    if (platform === 3) return readUtf16(reader, start, length);
-    if (platform === 1) return readAscii(reader, start, length);
+    return readUtf16(reader, start, length);
   }
   throw new TrueTypeError("The font has no PostScript name.");
 }
@@ -264,9 +254,4 @@ function readUtf16(reader: FontReader, start: number, length: number): string {
     reader.uint16(start + i * 2),
   );
   return String.fromCharCode(...units);
-}
-
-function readAscii(reader: FontReader, start: number, length: number): string {
-  const bytes = Array.from({ length }, (_, i) => reader.uint8(start + i));
-  return String.fromCharCode(...bytes);
 }

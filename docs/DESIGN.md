@@ -591,6 +591,8 @@ contact: |
     by a fraction of a point.
   - A missing character draws glyph 0 (an empty box) and has no
     `/ToUnicode` entry, since glyph 0 stands for every missing character.
+    The writer, which is where glyph 0 gets drawn, reports the missing
+    characters for the export notice.
   - Title and author are plain literal strings when they're printable
     ASCII, otherwise UTF-16BE with a byte-order mark, so any title shows
     correctly in document properties.
@@ -601,7 +603,16 @@ contact: |
     mobile supports iOS 15, and Safari only has `CompressionStream` from
     16.4, so on older iPhones the PDF is written uncompressed: valid, but
     about 3.5 times larger (830 KB instead of 240 KB for 120 pages).
-  - The file `/ID` is random, so two exports of the same text differ.
+  - Every stream is compressed before any object is written, so objects
+    are in the same order on every export. Only the random file `/ID` and
+    the dates differ between two exports of the same text.
+  - The tests read PDFs back with `tests/support/pdfReader.ts`, which
+    knows only what our writer writes. `tests/export/pdfViewers.test.ts`
+    also opens a 120-page export in pdf.js (Obsidian's PDF viewer), which
+    catches a broken cross-reference table, and runs `qpdf --check`, which
+    also catches wrong stream lengths that pdf.js silently works around.
+    The qpdf test is skipped where qpdf isn't installed; CI installs it and
+    sets `REQUIRE_QPDF`, so it can't be skipped there.
 - **Format:** US Letter, Courier Prime 12pt (10 characters per inch, 6 lines
   per inch), 1.5" left margin, 1" top and right margins. 55 lines per page.
   The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
@@ -735,7 +746,8 @@ src/
                            into Courier Prime faces, for pdfWriter.ts. Font bytes are
                            passed in.
     trueType.ts            Reads what a PDF needs from a TrueType font: names, metrics,
-                           advance widths, and the Unicode character map.
+                           advance widths, and the Windows Unicode (3,1) character map.
+                           Only what the bundled fonts use is read.
     pdfWriter.ts           Writes a PDF file from pages of placed text and lines,
                            embedding each TrueType face used.
   fonts/
@@ -841,7 +853,7 @@ columns to points and draws.
 - Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,
   and Prettier for formatting.
 - GitHub Actions runs format check, lint, typecheck, tests, and build on every
-  push and pull request.
+  push and pull request, with qpdf installed to check exported PDFs.
 - Node version pinned in `.nvmrc`.
 - `npm run build` and `npm run dev` copy the plugin into the vaults listed in
   `.env`. `npm run check` builds without copying (`--skip-vaults`), so
@@ -945,6 +957,14 @@ replaced pdf-lib and fontkit ([plan](future/pdf-writer.md)):
 The exports render the same pixel for pixel in macOS PDFKit. pdf-lib's
 last release was in 2021, and subsetting fonts, its main feature beyond
 what this needs, isn't worth the code for one monospaced font.
+
+Maintained libraries were weighed the same day. jsPDF 4.2 would add
+about 409 KB to `main.js` (803 KB with its optional HTML and SVG parts)
+and renders 90 / 120 / 180 pages in 51 / 65 / 95 ms, about 3 times
+slower than our writer. Its files are smaller (135 / 169 / 237 KB
+against 202 / 232 / 292 KB) because it subsets the font, which saves
+about 55 KB at 180 pages. The maintained fork of pdf-lib still needs
+fontkit, the 917 KB part.
 
 ## Later
 

@@ -1,16 +1,23 @@
 # Future: Our own PDF writer
 
-**Status: done (2026-12-09).** pdf-lib and `@pdf-lib/fontkit` are replaced
-by `export/trueType.ts` and `export/pdfWriter.ts`. `main.js` went from
-1,822 KB to 451 KB, PDF rendering got about 10 times faster, and a
-120-page script's PDF went from 325 KB to 237 KB. Checked by hand on
-2026-12-09 in Obsidian's PDF viewer on desktop: the export looks right,
-and searching, highlighting, and copying text work. macOS PDFKit renders
-it the same as the pdf-lib export, pixel for pixel. Not yet checked:
-Obsidian on a phone, iOS Files / Quick Look, Adobe Acrobat Reader,
-Chrome, and `qpdf --check`. The current design is in
-[DESIGN.md](../DESIGN.md#pdf-export); this page is kept as the record of
-the plan.
+**Status: shipped 2026-12-09; Adobe Acrobat check pending.** pdf-lib and
+`@pdf-lib/fontkit` are replaced by `export/trueType.ts` and
+`export/pdfWriter.ts`. `main.js` went from 1,822 KB to 451 KB, PDF
+rendering got about 10 times faster, and a 120-page script's PDF went
+from 325 KB to 237 KB.
+
+Checked by hand on 2026-12-09: Obsidian's PDF viewer on desktop and on a
+phone, and Chrome. The export looks right, and searching, highlighting,
+and copying text work. macOS PDFKit renders it the same as the pdf-lib
+export, pixel for pixel. pdf.js and qpdf now check a long export in the
+tests (`tests/export/pdfViewers.test.ts`). Not yet checked: Adobe Acrobat
+Reader and iOS Files / Quick Look.
+
+On iOS 15 to 16.3 (Obsidian's minimum is iOS 15; Safari has
+`CompressionStream` from 16.4) the PDF is written uncompressed, about 3.8
+times larger: 1.1 MB instead of 292 KB for 180 pages. The current design
+is in [DESIGN.md](../DESIGN.md#pdf-export); this page is kept as the
+record of the plan.
 
 ## Why
 

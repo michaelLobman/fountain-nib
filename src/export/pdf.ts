@@ -1,7 +1,7 @@
 import { COLUMNS_PER_LINE } from "./page";
 import type { Page, PageLine } from "./page";
 import { textWidth, writePdf } from "./pdfWriter";
-import type { PdfLine, PdfPage, PdfText } from "./pdfWriter";
+import type { PdfLine, PdfPage, PdfText, WrittenPdf } from "./pdfWriter";
 import { parseTrueType } from "./trueType";
 import type { TrueTypeFont } from "./trueType";
 import type { FontFiles } from "../fonts/courierPrime";
@@ -13,10 +13,7 @@ export interface DocumentInfo {
   readonly author: string | null;
 }
 
-export interface RenderedPdf {
-  readonly bytes: Uint8Array;
-  readonly missingCharacters: readonly string[];
-}
+export type RenderedPdf = WrittenPdf;
 
 type FontKey = keyof FontFiles;
 type Fonts = (style: TextStyle) => TrueTypeFont;
@@ -36,7 +33,6 @@ const TEXT_RIGHT_EDGE = LEFT_MARGIN + COLUMNS_PER_LINE * CHARACTER_WIDTH;
 const UNDERLINE_OFFSET = 1.8;
 const UNDERLINE_THICKNESS = 0.6;
 const CREATOR = "Fountain Nib";
-const MISSING_GLYPH = 0;
 
 export async function renderPdf(
   pages: readonly Page[],
@@ -44,7 +40,7 @@ export async function renderPdf(
   info: DocumentInfo,
 ): Promise<RenderedPdf> {
   const fonts = fontLoader(fontFiles);
-  const bytes = await writePdf(
+  return writePdf(
     pages.map((page) => pdfPage(page, fonts)),
     {
       title: info.title,
@@ -54,7 +50,6 @@ export async function renderPdf(
       created: new Date(),
     },
   );
-  return { bytes, missingCharacters: findMissingCharacters(pages, fonts) };
 }
 
 function fontLoader(files: FontFiles): Fonts {
@@ -75,22 +70,6 @@ function fontKey(style: TextStyle): FontKey {
   if (style.bold) return "bold";
   if (style.italic) return "italic";
   return "regular";
-}
-
-function findMissingCharacters(pages: readonly Page[], fonts: Fonts): string[] {
-  const missing = new Set<string>();
-  for (const page of pages) {
-    for (const line of page.lines) {
-      for (const run of line.runs) {
-        const font = fonts(run.style);
-        for (const character of run.text) {
-          const codePoint = character.codePointAt(0) ?? 0;
-          if (font.glyphId(codePoint) === MISSING_GLYPH) missing.add(character);
-        }
-      }
-    }
-  }
-  return [...missing];
 }
 
 interface PageDrawing {

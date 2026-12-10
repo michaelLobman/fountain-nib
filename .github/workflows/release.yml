@@ -30,8 +30,12 @@ jobs:
             echo "::error::versions.json has no entry for $TAG"
             exit 1
           fi
+      - name: Install qpdf, to check exported PDFs
+        run: sudo apt-get update && sudo apt-get install -y qpdf
       - run: npm ci
       - run: npm run check
+        env:
+          REQUIRE_QPDF: "1"
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
