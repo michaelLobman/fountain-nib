@@ -36,7 +36,8 @@ interface LineContext {
 }
 
 const ELEMENT_LINE = /^ {0,3}\S/;
-const SCENE_HEADING = /^(?:int\.?\/ext|ext\/int|int|ext|est|i\/e)[. ]/i;
+const SCENE_HEADING = /^(?:int\.?\/ext|ext\/int|int|ext|i\/e)[. ]/i;
+const ESTABLISHING_HEADING = /^EST[. ]/;
 const FORCED_SCENE_HEADING = /^\.[\p{L}\p{N}]/u;
 const FADE_IN = /^>?\s*fade in\b/i;
 const BARE_FADE_IN = /^fade in\W*$/i;
@@ -44,6 +45,7 @@ const PAGE_BREAK = /^={3,}$/;
 const UPPERCASE_LETTER = /\p{Lu}/u;
 const LOWERCASE_LETTER = /\p{Ll}/u;
 const SPACES = /\s+/g;
+const SENTENCE_END = /[.!?…]$/;
 const MAX_EARLY_NAME_WORDS = 3;
 const KNOWN_TRANSITIONS: ReadonlySet<string> = new Set([
   "CUT TO:",
@@ -165,10 +167,6 @@ export function isAwaitingDialogue(
   return kind === "character" && looksLikeName(name.text.trim(), script);
 }
 
-/**
- * A new name in capitals is indented early only if it's short; a longer
- * line in capitals is more likely action, which waits for text under it.
- */
 function looksLikeName(content: string, script: ClassifiedScript): boolean {
   if (content.startsWith("@") || isKnownName(content, script.characterNames)) {
     return true;
@@ -239,7 +237,11 @@ function classifyLine(text: string | null, context: LineContext): LineKind {
 }
 
 function isSceneHeading(content: string): boolean {
-  return SCENE_HEADING.test(content) || FORCED_SCENE_HEADING.test(content);
+  return (
+    SCENE_HEADING.test(content) ||
+    ESTABLISHING_HEADING.test(content) ||
+    FORCED_SCENE_HEADING.test(content)
+  );
 }
 
 function isFadeIn(content: string, followsBoundary: boolean): boolean {
@@ -257,10 +259,13 @@ function isTransition(content: string): boolean {
 
 function isCharacter(content: string, characterNames: CharacterNames): boolean {
   if (content.startsWith("@")) return content.length > 1;
-  return (
-    isAllCaps(nameBeforeExtension(content)) ||
-    isKnownName(content, characterNames)
-  );
+  if (isSceneHeading(content) || isTransition(content)) return false;
+  return isNewName(content) || isKnownName(content, characterNames);
+}
+
+function isNewName(content: string): boolean {
+  const name = nameBeforeExtension(content).trim();
+  return isAllCaps(name) && !SENTENCE_END.test(name);
 }
 
 function isKnownName(content: string, characterNames: CharacterNames): boolean {

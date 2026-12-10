@@ -334,10 +334,40 @@ describe("fountainEditorExtension: capitals on Enter", () => {
     }).state;
   }
 
-  it("capitalizes a scene heading", () => {
+  it("capitalizes a scene heading and leaves a blank line under it", () => {
     const state = pressEnter("\nint. office - night");
-    expect(state.doc.toString()).toBe("\nINT. OFFICE - NIGHT\n");
+    expect(state.doc.toString()).toBe("\nINT. OFFICE - NIGHT\n\n");
     expect(state.selection.main.head).toBe(state.doc.length);
+  });
+
+  it("leaves a blank line under a heading or transition already in capitals", () => {
+    for (const line of [
+      "INT. OFFICE - NIGHT",
+      "CUT TO:",
+      "cut to:",
+      "FADE IN:",
+    ]) {
+      const state = pressEnter(`\n${line}`);
+      expect(state.doc.toString()).toBe(`\n${line.toUpperCase()}\n\n`);
+      expect(state.selection.main.head).toBe(state.doc.length);
+    }
+  });
+
+  it("keeps the heading a heading once text is typed under it", () => {
+    let state = pressEnter("\nint. office");
+    state = state.update({
+      changes: { from: state.doc.length, insert: "Mara waits." },
+      userEvent: "input.type",
+    }).state;
+    expect(state.doc.toString()).toBe("\nINT. OFFICE\n\nMara waits.");
+    expect(decoratedLines(state, "fn-scene-heading")).toEqual([2]);
+  });
+
+  it("adds no blank line after a name or action", () => {
+    for (const doc of ["MIKE\nHi.\n\nmike", "\nMara waits."]) {
+      const state = pressEnter(doc);
+      expect(state.doc.toString().endsWith("\n\n")).toBe(false);
+    }
   });
 
   it("capitalizes a known name, and keeps it styled as a character", () => {
@@ -353,7 +383,7 @@ describe("fountainEditorExtension: capitals on Enter", () => {
       changes: { from: 12, to: doc.length, insert: "\n" },
       userEvent: "input",
     }).state;
-    expect(state.doc.toString()).toBe("\nINT. OFFICE\n");
+    expect(state.doc.toString()).toBe("\nINT. OFFICE\n\n");
   });
 
   it("makes the newline and the capitals one change, so one undo reverts both", () => {

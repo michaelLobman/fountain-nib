@@ -145,6 +145,15 @@ describe("layoutScript: elements", () => {
     expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual(["Go."]);
   });
 
+  it("keeps a character whose speech is only an embed", () => {
+    const pages = layout("Go.\n\nMARA\n![[shrug.png]]");
+    expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual([
+      "Go.",
+      "",
+      `${" ".repeat(22)}MARA`,
+    ]);
+  });
+
   it("closes the gap an inline comment leaves", () => {
     const pages = layout(
       "Mara %%check this later%% waits.\n\nMARA\nWhere %%todo%% is it?",

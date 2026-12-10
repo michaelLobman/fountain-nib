@@ -1,11 +1,18 @@
-import { EditorState } from "@codemirror/state";
+import { ChangeSet, EditorSelection, EditorState } from "@codemirror/state";
 import type {
+  ChangeSpec,
   Extension,
   Transaction,
   TransactionSpec,
 } from "@codemirror/state";
 import { capitalizedLine } from "../fountain/capitals";
-import type { ClassifiedScript } from "../fountain/classify";
+import type { ClassifiedScript, LineKind } from "../fountain/classify";
+
+const KINDS_FOLLOWED_BY_BLANK_LINE: ReadonlySet<LineKind> = new Set([
+  "sceneHeading",
+  "transition",
+  "fadeIn",
+]);
 
 export function capitalizeOnEnter(
   scriptOf: (state: EditorState) => ClassifiedScript | null,
@@ -15,20 +22,36 @@ export function capitalizeOnEnter(
       const lineNumber = lineEndedByEnter(transaction);
       if (lineNumber === null) return transaction;
       const script = scriptOf(transaction.state);
-      const line = transaction.state.doc.line(lineNumber);
-      const capitalized = script
-        ? capitalizedLine(script, lineNumber - 1, line.text)
-        : null;
-      if (capitalized === null) return transaction;
-      return [
-        transaction,
-        {
-          changes: { from: line.from, to: line.to, insert: capitalized },
-          sequential: true,
-        },
-      ];
+      if (!script) return transaction;
+      const followUp = changesAfterEnter(transaction, script, lineNumber);
+      return followUp ? [transaction, followUp] : transaction;
     },
   );
+}
+
+function changesAfterEnter(
+  transaction: Transaction,
+  script: ClassifiedScript,
+  lineNumber: number,
+): TransactionSpec | null {
+  const { doc, selection } = transaction.state;
+  const line = doc.line(lineNumber);
+  const changes: ChangeSpec[] = [];
+  const capitalized = capitalizedLine(script, lineNumber - 1, line.text);
+  if (capitalized !== null) {
+    changes.push({ from: line.from, to: line.to, insert: capitalized });
+  }
+  const kind = script.lines[lineNumber - 1]?.kind;
+  if (kind && KINDS_FOLLOWED_BY_BLANK_LINE.has(kind)) {
+    changes.push({ from: doc.line(lineNumber + 1).from, insert: "\n" });
+  }
+  if (changes.length === 0) return null;
+  const changeSet = ChangeSet.of(changes, doc.length);
+  return {
+    changes: changeSet,
+    selection: EditorSelection.cursor(changeSet.mapPos(selection.main.head, 1)),
+    sequential: true,
+  };
 }
 
 function lineEndedByEnter(transaction: Transaction): number | null {

@@ -180,8 +180,8 @@ function dialogueItem(
 ): Block | null {
   const name = characterNameRuns(character);
   const body = speech.flatMap(toDialogueRows);
-  if (!body.length) return null;
   const header = fitToBox(name, ELEMENT_BOXES.character);
+  if (!body.length) return nonEmpty(header, fixedBlock);
   const continuedHeader = fitToBox(
     withContinued(name),
     ELEMENT_BOXES.character,

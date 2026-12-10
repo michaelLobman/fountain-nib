@@ -158,7 +158,7 @@ body.is-phone .fn-script-view {
 .markdown-source-view.mod-cm6 .cm-line.fn-page-break,
 .markdown-preview-view .fn-page-break {
   color: var(--fn-page-break-color);
-  border-bottom: 1px dashed var(--background-modifier-border);
+  border-bottom: 1px dashed var(--fn-page-break-color);
 }
 
 .markdown-source-view.mod-cm6 .fn-pending-capitals {

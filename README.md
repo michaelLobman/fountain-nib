@@ -50,6 +50,8 @@ plugin) and insert that into each new script.
 Scene headings, transitions, and character names are written in capitals
 when you press Enter at the end of the line: `int. office - night` becomes
 `INT. OFFICE - NIGHT`. While you type, the line already shows in capitals.
+After a scene heading or transition (`FADE IN` too), Enter also leaves
+a blank line under it.
 A name only has to be typed in capitals once: after
 `MIKE` has spoken, `mike` + Enter becomes `MIKE`. To keep the lowercase
 text, undo once. Start a line with `!` to keep it as action. The note stays
@@ -91,7 +93,9 @@ Title, credit, author, and source are centered; notes, copyright, and contact
 go in the bottom-left corner; revision and draft date (or `Date`) in the
 bottom-right. Or add the same fields as properties (frontmatter). Any you
 leave out are left off the page, and the note's name is used if there is no
-`title`:
+`title`. Properties with these names print even if they're there for
+something else, such as a `date` or `source` added by a template or the
+Web Clipper; rename or remove those in script notes:
 
 ```yaml
 ---

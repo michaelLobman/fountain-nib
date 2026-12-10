@@ -39,6 +39,8 @@ describe("classifyLines: scene heading text", () => {
     ["no dot or space after prefix", "INTERIOR KITCHEN"],
     ["prefix alone", "INT"],
     ["word that starts with a prefix", "Estimate the cost."],
+    ["sentence starting with Est.", "Est. 1922, the hotel stands empty."],
+    ["lowercase est", "est. city skyline"],
     ["ellipsis", "...and then"],
     ["period then space", ". KITCHEN"],
     ["period then punctuation", ".?"],
@@ -66,8 +68,12 @@ describe("classifyLines: scene heading context", () => {
     expect(classify("Action.\nINT. KITCHEN\n\nMore.")[1]).toBe("action");
   });
 
-  it("reads an all-caps heading with text directly below as a character", () => {
-    expect(classify("\nINT. KITCHEN\nAction.")[1]).toBe("character");
+  it("reads a heading with text directly below as action, never a character", () => {
+    expect(classify("\nINT. KITCHEN - DAY\nMara walks in.")).toEqual([
+      "blank",
+      "action",
+      "action",
+    ]);
   });
 
   it("treats the start and end of the note as blank lines", () => {
@@ -112,6 +118,7 @@ describe("classifyLines: character and dialogue", () => {
     ["a lower-case extension", "MARA (cont'd)"],
     ["digits", "COP #2"],
     ["accented capitals", "ÉLODIE"],
+    ["a period inside the name", "MR. T"],
     ["a forced lower-case name", "@McCLANE"],
     ["up to three spaces of indent", "   MARA"],
   ])("accepts a character with %s", (_reason, line) => {
@@ -125,6 +132,9 @@ describe("classifyLines: character and dialogue", () => {
     ["a lone @", "@"],
     ["forced action", "!MARA"],
     ["four spaces of indent", "    MARA"],
+    ["a sentence ending in a period", "BOOM. THE DOOR EXPLODES."],
+    ["a single word ending in !", "BANG!"],
+    ["a question", "WHO?"],
   ])("rejects a character with %s", (_reason, line) => {
     expect(classify(`${line}\nHello.`)[0]).toBe("action");
   });
@@ -182,6 +192,17 @@ describe("classifyLines: transitions", () => {
   it("requires blank lines around a transition", () => {
     expect(classify("Action.\nCUT TO:")[1]).toBe("action");
   });
+
+  it.each(["CUT TO:", "SMASH CUT TO:", "FLASH FORWARD TO:"])(
+    "reads %j with text directly below as action, never a character",
+    (line) => {
+      expect(classify(`\n${line}\nAnd this is not dialogue.`)).toEqual([
+        "blank",
+        "action",
+        "action",
+      ]);
+    },
+  );
 
   it.each([">FADE OUT.", "> Fade to black."])(
     "accepts forced transition %j anywhere",
