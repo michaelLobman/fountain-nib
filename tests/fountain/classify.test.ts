@@ -204,6 +204,41 @@ describe("classifyLines: transitions", () => {
     },
   );
 
+  it.each([
+    "FADE OUT.",
+    "fade out",
+    "Fade to black.",
+    "CUT TO BLACK.",
+    "THE END",
+    "The End.",
+    "the  end",
+  ])("accepts the ending %j without forcing", (line) => {
+    expect(classify(`Mara leaves.\n\n${line}\n`)[2]).toBe("transition");
+  });
+
+  it("accepts THE END as the note's last line, with nothing after it", () => {
+    expect(classify("FADE OUT.\n\nThe End.")).toEqual([
+      "transition",
+      "blank",
+      "transition",
+    ]);
+  });
+
+  it.each(["Fade out the music.", "The end of the road.", "THE END IS NIGH"])(
+    "reads %j as action: only the whole ending counts",
+    (line) => {
+      expect(classify(`\n${line}\n`)[1]).toBe("action");
+    },
+  );
+
+  it("never reads THE END with text under it as a character", () => {
+    expect(classify("\nTHE END\nRoll credits.")).toEqual([
+      "blank",
+      "action",
+      "action",
+    ]);
+  });
+
   it.each([">FADE OUT.", "> Fade to black."])(
     "accepts forced transition %j anywhere",
     (line) => {

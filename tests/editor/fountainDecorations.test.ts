@@ -363,6 +363,43 @@ describe("fountainEditorExtension: capitals on Enter", () => {
     expect(decoratedLines(state, "fn-scene-heading")).toEqual([2]);
   });
 
+  it("capitalizes an ending and leaves a blank line under it", () => {
+    const state = pressEnter("Mara leaves.\n\nfade out.");
+    expect(state.doc.toString()).toBe("Mara leaves.\n\nFADE OUT.\n\n");
+  });
+
+  it("adds no blank line after THE END", () => {
+    const state = pressEnter("FADE OUT.\n\nthe end.");
+    expect(state.doc.toString()).toBe("FADE OUT.\n\nTHE END.\n");
+  });
+
+  it("removes the quote marker Obsidian carries onto the next line", () => {
+    function pressQuotedEnter(doc: string): EditorState {
+      return createState(() => true, doc).update({
+        changes: { from: doc.length, insert: "\n> " },
+        selection: { anchor: doc.length + 3 },
+        userEvent: "input",
+      }).state;
+    }
+    const transition = pressQuotedEnter("Mara leaves.\n\n>burn to white.");
+    expect(transition.doc.toString()).toBe(
+      "Mara leaves.\n\n>BURN TO WHITE.\n\n",
+    );
+    expect(transition.selection.main.head).toBe(transition.doc.length);
+    const centered = pressQuotedEnter("\n>Intermission<");
+    expect(centered.doc.toString()).toBe("\n>Intermission<\n");
+    expect(centered.selection.main.head).toBe(centered.doc.length);
+  });
+
+  it("keeps the quote marker after a quote that isn't a script element", () => {
+    const doc = "MARA\n>Hi.";
+    const state = createState(() => true, doc).update({
+      changes: { from: doc.length, insert: "\n> " },
+      userEvent: "input",
+    }).state;
+    expect(state.doc.toString()).toBe("MARA\n>Hi.\n> ");
+  });
+
   it("adds no blank line after a name or action", () => {
     for (const doc of ["MIKE\nHi.\n\nmike", "\nMara waits."]) {
       const state = pressEnter(doc);

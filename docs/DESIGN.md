@@ -102,7 +102,7 @@ the Markdown adjustments listed below.
 | Character     | An all-caps line (containing at least one letter, and not ending in `.`, `!`, `?` or `…` before any extension) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed. A line that reads as a scene heading or transition is never a character. | Indented 2.2"                |
 | Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                                                                                                                                                        | Narrow column                |
 | Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                                                                                                                                                       | Indented, muted              |
-| Transition    | A line in capitals ending in `TO:`, or a [common transition](#transitions) in any case, with blank lines on both sides; or forced with a leading `>` (without a closing `<`). With text directly under it, it is action, never a character.                                                                                                                                                                                                    | Right-aligned, bold, colored |
+| Transition    | A line in capitals ending in `TO:`, or a [common transition or ending](#transitions) in any case, with blank lines on both sides; or forced with a leading `>` (without a closing `<`). With text directly under it, it is action, never a character.                                                                                                                                                                                          | Right-aligned, bold, colored |
 | FADE IN       | A line starting with `FADE IN` with a blank line (or the start of the script) before it, in capitals (`FADE IN ON:`) or just `fade in` in any case (`fade in:`); or forced with a leading `>`. `FADE INTO` doesn't count. A transition that opens the script, so it sits flush left as in a printed script.                                                                                                                                    | Left-aligned, bold, colored  |
 | Centered text | `>text<`                                                                                                                                                                                                                                                                                                                                                                                                                                       | Indented 2.2"                |
 | Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                                                                                                                                                                   | Subtle rule                  |
@@ -120,6 +120,20 @@ case) was a transition. Once transitions were written in capitals on Enter,
 a one-line paragraph such as `Her list comes down to:` was rewritten as
 `HER LIST COMES DOWN TO:`, prose turned into a transition that other
 Fountain apps read as action.
+
+**Endings** (`FADE OUT`, `FADE TO BLACK`, `CUT TO BLACK`, `THE END`) are
+also transitions, in any case, with or without a final period, and need no
+leading `>`. Like every transition they need a blank line above and a blank
+line or the end of the note below, so `THE END` as the last line is
+recognized as soon as it's typed, without Enter. Only the whole line
+counts (`Fade out the music.` is action). Enter writes them in capitals and
+leaves a blank line after them, except after `THE END`, which ends the
+script. _Why:_ Fountain makes them forced transitions (`>FADE OUT.`), and
+`THE END` was usually written as centered text (`>THE END<`). Typing `>`
+for the last lines of every script was a chore, and in Obsidian Enter after
+a `>` line starts the next line with `> `. The cost: other Fountain apps
+read an unforced `FADE OUT.` as action, flush left; the words are still
+right. Decided on 2026-12-09.
 
 ### Headings and transitions are never names
 
@@ -318,7 +332,12 @@ Script notes are still Markdown, so a few things clash. In script notes:
   first action line typed under a heading made the heading a character
   name in other Fountain apps. FADE IN is still recognized with text right
   under it, but a printed script leaves a blank line after it, so Enter
-  does the same.
+  does the same. `THE END` gets no blank line: nothing follows it.
+  **Quote markers after `>` lines:** Obsidian treats a `>` line as a
+  blockquote, so Enter after a forced transition or centered text starts
+  the next line with `> `, which would make it a forced transition too.
+  In script notes that carried `> ` is removed in the same edit, and the
+  `>` line itself is written in capitals like any transition.
   _Why not shown in capitals:_ until 2026-12-09 these lines were only
   shown in capitals (CSS `text-transform`). With capitals written on
   Enter, that would hide the lines that are still lowercase in the note,

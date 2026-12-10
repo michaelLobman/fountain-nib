@@ -60,6 +60,14 @@ const KNOWN_TRANSITIONS: ReadonlySet<string> = new Set([
   "WIPE TO:",
   "BACK TO:",
 ]);
+const THE_END = "THE END";
+const ENDINGS: ReadonlySet<string> = new Set([
+  "FADE OUT",
+  "FADE TO BLACK",
+  "CUT TO BLACK",
+  THE_END,
+]);
+const FINAL_PERIOD = /\.$/;
 
 const DIALOGUE_KINDS: ReadonlySet<LineKind> = new Set([
   "character",
@@ -251,10 +259,22 @@ function isFadeIn(content: string, followsBoundary: boolean): boolean {
 }
 
 function isTransition(content: string): boolean {
+  const normalized = normalizedTransition(content);
   return (
     (isAllCaps(content) && content.endsWith("TO:")) ||
-    KNOWN_TRANSITIONS.has(content.replace(SPACES, " ").toUpperCase())
+    KNOWN_TRANSITIONS.has(normalized) ||
+    ENDINGS.has(normalized.replace(FINAL_PERIOD, ""))
   );
+}
+
+export function isTheEnd(text: string): boolean {
+  return (
+    normalizedTransition(text.trim()).replace(FINAL_PERIOD, "") === THE_END
+  );
+}
+
+function normalizedTransition(content: string): string {
+  return content.replace(SPACES, " ").toUpperCase();
 }
 
 function isCharacter(content: string, characterNames: CharacterNames): boolean {

@@ -52,6 +52,9 @@ when you press Enter at the end of the line: `int. office - night` becomes
 `INT. OFFICE - NIGHT`. While you type, the line already shows in capitals.
 After a scene heading or transition (`FADE IN` too), Enter also leaves
 a blank line under it.
+The endings `FADE OUT.`, `FADE TO BLACK.`, `CUT TO BLACK.`, and `THE END`
+are transitions as you type them, in any case and with or without the
+period, without a leading `>`. `THE END` can be the note's last line.
 A name only has to be typed in capitals once: after
 `MIKE` has spoken, `mike` + Enter becomes `MIKE`. To keep the lowercase
 text, undo once. Start a line with `!` to keep it as action. The note stays

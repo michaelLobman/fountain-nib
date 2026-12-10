@@ -109,6 +109,15 @@ describe("capitalizeScript", () => {
     ]);
   });
 
+  it("capitalizes the endings, THE END included", () => {
+    expect(
+      capitalizeScript(["Mara leaves.", "", "fade out.", "", "The end."]),
+    ).toEqual([
+      { index: 2, element: "transition", text: "FADE OUT." },
+      { index: 4, element: "transition", text: "THE END." },
+    ]);
+  });
+
   it("leaves a lowercase name with nothing under it as action", () => {
     expect(capitalizeScript(["MIKE", "Hi.", "", "mike"])).toEqual([]);
   });

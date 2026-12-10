@@ -2,17 +2,32 @@ import { ChangeSet, EditorSelection, EditorState } from "@codemirror/state";
 import type {
   ChangeSpec,
   Extension,
+  Line,
   Transaction,
   TransactionSpec,
 } from "@codemirror/state";
 import { capitalizedLine } from "../fountain/capitals";
-import type { ClassifiedScript, LineKind } from "../fountain/classify";
+import { isTheEnd } from "../fountain/classify";
+import type {
+  ClassifiedLine,
+  ClassifiedScript,
+  LineKind,
+} from "../fountain/classify";
 
 const KINDS_FOLLOWED_BY_BLANK_LINE: ReadonlySet<LineKind> = new Set([
   "sceneHeading",
   "transition",
   "fadeIn",
 ]);
+
+const KINDS_FORCED_WITH_QUOTE: ReadonlySet<LineKind> = new Set([
+  "transition",
+  "fadeIn",
+  "centered",
+]);
+
+const CARRIED_QUOTE = /^\s*>\s*$/;
+const QUOTE_MARKER = /^\s*>/;
 
 export function capitalizeOnEnter(
   scriptOf: (state: EditorState) => ClassifiedScript | null,
@@ -41,16 +56,38 @@ function changesAfterEnter(
   if (capitalized !== null) {
     changes.push({ from: line.from, to: line.to, insert: capitalized });
   }
-  const kind = script.lines[lineNumber - 1]?.kind;
-  if (kind && KINDS_FOLLOWED_BY_BLANK_LINE.has(kind)) {
-    changes.push({ from: doc.line(lineNumber + 1).from, insert: "\n" });
-  }
+  const newLineChange = changeToNewLine(
+    script.lines[lineNumber - 1],
+    doc.line(lineNumber + 1),
+  );
+  if (newLineChange) changes.push(newLineChange);
   if (changes.length === 0) return null;
   const changeSet = ChangeSet.of(changes, doc.length);
   return {
     changes: changeSet,
     selection: EditorSelection.cursor(changeSet.mapPos(selection.main.head, 1)),
     sequential: true,
+  };
+}
+
+function changeToNewLine(
+  ended: ClassifiedLine | undefined,
+  newLine: Line,
+): ChangeSpec | null {
+  if (!ended) return null;
+  const carriedQuote =
+    KINDS_FORCED_WITH_QUOTE.has(ended.kind) &&
+    QUOTE_MARKER.test(ended.text) &&
+    CARRIED_QUOTE.test(newLine.text)
+      ? newLine.text.length
+      : 0;
+  const addsBlankLine =
+    KINDS_FOLLOWED_BY_BLANK_LINE.has(ended.kind) && !isTheEnd(ended.text);
+  if (carriedQuote === 0 && !addsBlankLine) return null;
+  return {
+    from: newLine.from,
+    to: newLine.from + carriedQuote,
+    insert: addsBlankLine ? "\n" : "",
   };
 }
 
@@ -75,8 +112,12 @@ function lineEndedByEnter(transaction: Transaction): number | null {
       fromA > line.from &&
       inserted.lines === 2 &&
       inserted.line(1).length === 0 &&
-      !inserted.line(2).text.trim();
+      isNewLineStart(inserted.line(2).text);
     lineNumber = isNewline ? line.number : null;
   });
   return changeCount === 1 ? lineNumber : null;
+}
+
+function isNewLineStart(text: string): boolean {
+  return !text.trim() || CARRIED_QUOTE.test(text);
 }
