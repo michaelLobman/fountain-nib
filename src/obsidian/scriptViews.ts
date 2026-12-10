@@ -1,4 +1,4 @@
-import type { MarkdownView, Plugin, TFile } from "obsidian";
+import type { MarkdownView, Plugin, TAbstractFile, TFile } from "obsidian";
 import { openMarkdownViews } from "./markdownViews";
 import { isScriptFile } from "./scriptFiles";
 import type { ColorScheme } from "../settings/pluginSettings";
@@ -19,8 +19,9 @@ export function registerScriptViewClass(
   const { app } = plugin;
   const lastStatus = new WeakMap<MarkdownView, ViewStatus>();
 
-  const markScriptViews = (): void => {
+  const markScriptViews = (changed: TAbstractFile | null = null): void => {
     for (const view of openMarkdownViews(app)) {
+      if (changed && view.file !== changed) continue;
       const status = {
         file: view.file,
         isScript: isScriptFile(app, view.file),
@@ -38,17 +39,19 @@ export function registerScriptViewClass(
     }
   };
 
-  app.workspace.onLayoutReady(markScriptViews);
-  plugin.registerEvent(app.workspace.on("layout-change", markScriptViews));
-  onScriptStatusMayChange(plugin, () => {
+  const markAllScriptViews = (): void => {
     markScriptViews();
-  });
+  };
+
+  app.workspace.onLayoutReady(markAllScriptViews);
+  plugin.registerEvent(app.workspace.on("layout-change", markAllScriptViews));
+  onScriptStatusMayChange(plugin, markScriptViews);
   plugin.register(() => {
     for (const view of openMarkdownViews(app)) {
       view.containerEl.classList.remove(SCRIPT_VIEW_CLASS, MONOCHROME_CLASS);
     }
   });
-  return markScriptViews;
+  return markAllScriptViews;
 }
 
 function changedScriptStatus(

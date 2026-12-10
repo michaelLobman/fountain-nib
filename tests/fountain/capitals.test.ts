@@ -26,6 +26,12 @@ describe("capitalizedLine", () => {
     expect(capitalizedAt("\n.flashback\n", 2)).toBe(".FLASHBACK");
   });
 
+  it("leaves a sentence starting with Fade in as typed", () => {
+    expect(
+      capitalizeScript(["Mara sits.", "Fade in the music slowly.", ""]),
+    ).toEqual([]);
+  });
+
   it("capitalizes transitions and FADE IN", () => {
     expect(capitalizedAt("Action.\n\ncut to:\n", 3)).toBe("CUT TO:");
     expect(capitalizedAt("fade in:\n", 1)).toBe("FADE IN:");

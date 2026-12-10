@@ -28,8 +28,8 @@ export default class FountainNibPlugin extends Plugin {
         current: () => this.settings,
         update: async (changes) => {
           this.settings = { ...this.settings, ...changes };
-          await this.saveData(this.settings);
           refreshScriptViews();
+          await this.saveData(this.settings);
         },
       }),
     );

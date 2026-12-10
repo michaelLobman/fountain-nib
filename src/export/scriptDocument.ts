@@ -15,7 +15,7 @@ export function layoutScriptDocument(
   frontmatter: Frontmatter | undefined,
   fileName: string,
 ): ScriptDocument {
-  const lines = text.split(/\r?\n/);
+  const lines = text.normalize("NFC").split(/\r?\n/);
   const fields = mergeTitleFields(frontmatter, readTitlePage(lines));
   return {
     pages: [layoutTitlePage(fields, fileName), ...layoutScript(lines)],

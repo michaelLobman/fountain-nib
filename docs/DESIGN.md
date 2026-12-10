@@ -79,18 +79,18 @@ the Markdown adjustments listed below.
 
 ### Supported elements (v1)
 
-| Element       | Recognized when                                                                                                                                                                                                                                                                                            | Editor styling               |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Scene heading | Starts with `INT`, `EXT`, `EST`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E`, followed by `.` or a space (any case); or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it. | Bold, accent color           |
-| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed.   | Indented 2.2"                |
-| Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                    | Narrow column                |
-| Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                   | Indented, muted              |
-| Transition    | A line in capitals ending in `TO:`, or a [common transition](#transitions) in any case, with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                              | Right-aligned, bold, colored |
-| FADE IN       | Any line starting with `FADE IN` (any case, anywhere, with or without `>`; `FADE INTO` doesn't count). A transition that opens the script, so it sits flush left as in a printed script.                                                                                                                   | Left-aligned, bold, colored  |
-| Centered text | `>text<`                                                                                                                                                                                                                                                                                                   | Indented 2.2"                |
-| Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                               | Subtle rule                  |
-| Emphasis      | `*italic*`, `**bold**`, `***bold italic***` (rendered by Obsidian), and `_underline_` (by the plugin).                                                                                                                                                                                                     | As named                     |
-| Action        | Any other line; forced with a leading `!` (use `!FADE IN` to keep a sentence starting with "Fade in" as action).                                                                                                                                                                                           | Plain                        |
+| Element       | Recognized when                                                                                                                                                                                                                                                                                             | Editor styling               |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Scene heading | Starts with `INT`, `EXT`, `EST`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E`, followed by `.` or a space (any case); or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it.  | Bold, accent color           |
+| Character     | An all-caps line (containing at least one letter) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed.    | Indented 2.2"                |
+| Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                     | Narrow column                |
+| Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                    | Indented, muted              |
+| Transition    | A line in capitals ending in `TO:`, or a [common transition](#transitions) in any case, with blank lines on both sides; or forced with a leading `>` (without a closing `<`).                                                                                                                               | Right-aligned, bold, colored |
+| FADE IN       | A line starting with `FADE IN` with a blank line (or the start of the script) before it, in capitals (`FADE IN ON:`) or just `fade in` in any case (`fade in:`); or forced with a leading `>`. `FADE INTO` doesn't count. A transition that opens the script, so it sits flush left as in a printed script. | Left-aligned, bold, colored  |
+| Centered text | `>text<`                                                                                                                                                                                                                                                                                                    | Indented 2.2"                |
+| Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                                | Subtle rule                  |
+| Emphasis      | `*italic*`, `**bold**`, `***bold italic***` (rendered by Obsidian), and `_underline_` (by the plugin).                                                                                                                                                                                                      | As named                     |
+| Action        | Any other line; forced with a leading `!` (`!FADE IN:` keeps a FADE IN line as action).                                                                                                                                                                                                                     | Plain                        |
 
 ### Transitions
 
@@ -103,6 +103,16 @@ case) was a transition. Once transitions were written in capitals on Enter,
 a one-line paragraph such as `Her list comes down to:` was rewritten as
 `HER LIST COMES DOWN TO:`, prose turned into a transition that other
 Fountain apps read as action.
+
+### FADE IN
+
+_Why the narrower rule:_ until 2026-12-09 any line starting with `fade in`
+(any case, anywhere) was FADE IN. Once it was written in capitals on Enter
+and by the Capitalize command, a sentence such as `Fade in the music
+slowly.` inside an action paragraph was rewritten as `FADE IN THE MUSIC
+SLOWLY.` and shown and printed as a transition. A line now only shows as
+FADE IN when it would also be written and printed as one. Text may still
+follow it directly (`FADE IN:` with the first action line under it).
 
 ### Character names
 
@@ -162,7 +172,8 @@ Boneyard text is shown faint in the editor (`fn-boneyard`), from `/*` through
 `*/`. _Why:_ Obsidian draws its own `%% %%` comments faint but knows nothing of
 `/* */`, so without this a boneyard looked like script text that silently
 didn't print. A stray `/*` (`See example.com/*`) hides everything after it, and
-the faint text shows where. No warning is given at export: the editor already
+the faint text shows where. `/*` and `%%` inside `` `inline code` `` don't open a
+comment, as in Obsidian. No warning is given at export: the editor already
 shows it. Synopses aren't styled; they're one line and start with `=`, so
 they're easy to spot. Reading view doesn't mark boneyard text: Obsidian renders
 it as plain text, and an inline boneyard can't be matched to the rendered
@@ -580,6 +591,9 @@ contact: |
   The PDF is still saved: the writer decides whether to change the text.
   _Why not a fallback font:_ bundling one for every script would multiply
   the plugin's size, and a screenplay is expected in Courier.
+- **Accented letters:** the text is normalized (Unicode NFC) before layout, so
+  a letter typed as a base letter plus an accent counts as one column, as it
+  prints.
 - **Output:** saved next to the note as `<title> <YYYY-MM-DD>.pdf`, in
   local time. The title is the one on the title page, as plain text, with
   characters a file name can't hold (`/ \ : * ? " < > |`, and Obsidian's
@@ -702,7 +716,7 @@ columns to points and draws.
   change the answer, so the editor and the tab class can't drift apart. A
   recheck that finds the status unchanged keeps the editor's decorations
   as they are. A rename or frontmatter change rechecks only the editors
-  showing that note; Obsidian reports one for every saved file, so
+  and tabs showing that note; Obsidian reports one for every saved file, so
   rechecking every editor each time would wake all of them for nothing.
   Opening a file rechecks every editor, since an editor may have just
   switched notes. Frontmatter comes from Obsidian's metadata cache, so adding

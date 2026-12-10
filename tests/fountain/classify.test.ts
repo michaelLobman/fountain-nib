@@ -235,9 +235,19 @@ describe("classifyLines: FADE IN", () => {
     expect(classify("FADE IN:\nA dark room.")).toEqual(["fadeIn", "action"]);
   });
 
-  it.each(["FADE INTO BLACK", "!FADE IN:"])("reads %j as action", (line) => {
-    expect(classify(line)).toEqual(["action"]);
-  });
+  it.each(["FADE INTO BLACK", "!FADE IN:", "Fade in on a beach."])(
+    "reads %j as action",
+    (line) => {
+      expect(classify(line)).toEqual(["action"]);
+    },
+  );
+
+  it.each(["Fade in the music.", "FADE IN SLOWLY."])(
+    "reads %j inside an action paragraph as action",
+    (line) => {
+      expect(classify(`Mara sits.\n${line}`)).toEqual(["action", "action"]);
+    },
+  );
 
   it("keeps FADE IN as dialogue inside a speech", () => {
     expect(classify("MARA\nFade in.")[1]).toBe("dialogue");
@@ -425,6 +435,17 @@ describe("classifyLines: Fountain boneyard and synopses", () => {
       "action",
     ]);
   });
+
+  it.each(["Type `ls /*` now.", "Type `50%%` now."])(
+    "ignores a comment opener inside inline code in %j",
+    (line) => {
+      expect(classify(`${line}\n\nBob leaves.`)).toEqual([
+        "action",
+        "blank",
+        "action",
+      ]);
+    },
+  );
 
   it("keeps the text around an inline boneyard", () => {
     const [line] = classifyLines(["Mara /* slowly */ waits."]);

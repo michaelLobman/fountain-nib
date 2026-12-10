@@ -1,4 +1,4 @@
-import { PluginSettingTab, Setting } from "obsidian";
+import { Notice, PluginSettingTab, Setting } from "obsidian";
 import type { App, Plugin } from "obsidian";
 import { isColorScheme } from "../settings/pluginSettings";
 import type { ColorScheme, PluginSettings } from "../settings/pluginSettings";
@@ -34,8 +34,12 @@ export class FountainNibSettingTab extends PluginSettingTab {
           .addOptions(COLOR_SCHEME_NAMES)
           .setValue(this.store.current().colorScheme)
           .onChange(async (value) => {
-            if (isColorScheme(value)) {
+            if (!isColorScheme(value)) return;
+            try {
               await this.store.update({ colorScheme: value });
+            } catch (error) {
+              console.error("Fountain Nib: couldn't save settings", error);
+              new Notice("Couldn't save Fountain Nib settings.");
             }
           }),
       );

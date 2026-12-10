@@ -1,3 +1,4 @@
+import { INLINE_CODE } from "./emphasis";
 import type { TextRange } from "./emphasis";
 
 const FRONTMATTER_FENCE = /^---\s*$/;
@@ -217,14 +218,37 @@ function nextCommentDelimiter(
     const index = line.indexOf(closer, position);
     return index === -1 ? null : { index, length: closer.length, closer: null };
   }
+  const code = inlineCodeRanges(line);
   let next: CommentDelimiter | null = null;
   for (const [opener, openerCloser] of COMMENT_CLOSERS) {
-    const index = line.indexOf(opener, position);
+    const index = indexOutsideCode(line, opener, position, code);
     if (index !== -1 && (!next || index < next.index)) {
       next = { index, length: opener.length, closer: openerCloser };
     }
   }
   return next;
+}
+
+function inlineCodeRanges(line: string): TextRange[] {
+  return [...line.matchAll(INLINE_CODE)].map((match) => ({
+    from: match.index,
+    to: match.index + match[0].length,
+  }));
+}
+
+function indexOutsideCode(
+  line: string,
+  search: string,
+  position: number,
+  code: readonly TextRange[],
+): number {
+  let index = line.indexOf(search, position);
+  for (;;) {
+    if (index === -1) return -1;
+    const span = code.find(({ from, to }) => index >= from && index < to);
+    if (!span) return index;
+    index = line.indexOf(search, span.to);
+  }
 }
 
 function joinAfterComment(before: string, segment: string): string {

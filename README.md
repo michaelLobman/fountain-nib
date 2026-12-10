@@ -120,7 +120,7 @@ Script notes use Sky, a palette made for long writing sessions, in light and
 dark mode. It has blue scene headings and transitions, and an orange caret
 and selection on a soft white or dark gray page. Character names and dialogue
 are in the text color.
-Every color meets WCAG AA contrast, and body text meets AAA.
+Every color meets WCAG AA contrast against the page, and body text meets AAA.
 
 For a plainer page, open **Settings → Fountain Nib** and set **Script colors**
 to **Monochrome**: scene headings and transitions then stay in the text color,
