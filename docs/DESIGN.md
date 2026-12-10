@@ -33,6 +33,10 @@ same commit as the code.
   `--` or `...`). It was built and removed: it overrode punctuation typed on
   purpose, and the keyboard's own setting does the job. See
   [future/typed-punctuation.md](future/typed-punctuation.md).
+- Capitalizing the first letter of each new line (action, dialogue).
+  Considered on 2026-12-09 and left to the keyboard, for the same reason:
+  it would override lowercase typed on purpose (dialogue continuing a
+  sentence, `...and then`, `iPhone`), and phone keyboards already do it.
 
 ## Script notes
 
@@ -277,6 +281,18 @@ Script notes are still Markdown, so a few things clash. In script notes:
   Enter, that would hide the lines that are still lowercase in the note,
   which are the ones that break in other apps, so what the editor shows is
   what the note holds.
+  **The line being typed** is the exception: while the cursor is on a
+  scene heading, transition, FADE IN, or character name, the editor shows
+  it in capitals (`fn-pending-capitals`, `text-transform`), covering
+  exactly the text Enter will capitalize (`pendingCapitals` in
+  `fountain/capitals.ts`, shared with the rewrite), so links, code, and
+  tags keep their case. _Why:_ the line turns blue and moves into place
+  as soon as it is recognized, but its capitals waited for Enter, which
+  was jarring. Showing them only on the cursor's line keeps that from
+  hiding anything: leave the line without Enter and it shows its real
+  lowercase again. Courier Prime is monospaced, so capitals take the same
+  width and the cursor doesn't drift, and the keyboard still sees what
+  was typed.
 - **A name waiting for dialogue:** a character needs a line of text under
   it, so `MATT` + Enter would stay action until the first letter of
   dialogue. Instead, while the cursor is alone on the blank line right

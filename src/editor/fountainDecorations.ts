@@ -2,6 +2,7 @@ import { StateEffect, StateField } from "@codemirror/state";
 import type {
   EditorState,
   Extension,
+  Line,
   Range,
   Text,
   Transaction,
@@ -12,6 +13,7 @@ import { classifyScript, isAwaitingDialogue } from "../fountain/classify";
 import type { ClassifiedLine, ClassifiedScript } from "../fountain/classify";
 import { reclassify } from "../fountain/reclassify";
 import type { LineChange, LineSource } from "../fountain/reclassify";
+import { pendingCapitals } from "../fountain/capitals";
 import { findUnderlineRanges } from "../fountain/emphasis";
 import { lineClasses } from "../fountain/lineClasses";
 import { capitalizeOnEnter } from "./capitalizeOnEnter";
@@ -41,6 +43,9 @@ const AWAITED_DIALOGUE: ClassifiedLine = {
 
 const UNDERLINE_DECORATION = Decoration.mark({ class: "fn-underline" });
 const BONEYARD_DECORATION = Decoration.mark({ class: "fn-boneyard" });
+const PENDING_CAPITALS_DECORATION = Decoration.mark({
+  class: "fn-pending-capitals",
+});
 
 const SCRIPT_EDITOR_ATTRIBUTES = { class: "fn-script" };
 
@@ -51,7 +56,7 @@ interface ScriptStyling {
 }
 
 interface ScriptEditorState extends ScriptStyling {
-  readonly awaitedDialogue: DecorationSet;
+  readonly cursorLine: DecorationSet;
 }
 
 const NOT_A_SCRIPT: ScriptStyling = {
@@ -65,18 +70,18 @@ export function fountainEditorExtension(
 ): Extension {
   const scriptField = StateField.define<ScriptEditorState>({
     create: (state) =>
-      withAwaitedDialogue(
+      withCursorLine(
         state,
         isScriptNote(state) ? classifiedState(state.doc) : NOT_A_SCRIPT,
       ),
     update: (value, transaction) => {
       const styling = updatedStyling(value, transaction, isScriptNote);
       if (styling === value && !transaction.selection) return value;
-      return withAwaitedDialogue(transaction.state, styling);
+      return withCursorLine(transaction.state, styling);
     },
     provide: (field) => [
       EditorView.decorations.from(field, (value) => value.decorations),
-      EditorView.decorations.from(field, (value) => value.awaitedDialogue),
+      EditorView.decorations.from(field, (value) => value.cursorLine),
       EditorView.editorAttributes.from(field, (value) =>
         value.isScript ? SCRIPT_EDITOR_ATTRIBUTES : {},
       ),
@@ -109,30 +114,53 @@ function updatedStyling(
   return isScript ? classifiedState(transaction.state.doc) : NOT_A_SCRIPT;
 }
 
-function withAwaitedDialogue(
+function withCursorLine(
   state: EditorState,
   styling: ScriptStyling,
 ): ScriptEditorState {
-  return { ...styling, awaitedDialogue: awaitedDialogue(state, styling) };
+  const cursor = state.selection.main;
+  if (!styling.script || !cursor.empty) {
+    return { ...styling, cursorLine: Decoration.none };
+  }
+  const line = state.doc.lineAt(cursor.head);
+  return {
+    ...styling,
+    cursorLine: Decoration.set(
+      [
+        ...awaitedDialogue(state, styling.script, line),
+        ...capitalsWhileTyping(styling.script, line),
+      ],
+      true,
+    ),
+  };
 }
 
 function awaitedDialogue(
   state: EditorState,
-  { script }: ScriptStyling,
-): DecorationSet {
-  const cursor = state.selection.main;
-  if (!script || !cursor.empty) return Decoration.none;
-  const line = state.doc.lineAt(cursor.head);
+  script: ClassifiedScript,
+  line: Line,
+): Range<Decoration>[] {
   const index = line.number - 1;
   const name = script.lines[index - 1];
-  if (!name || !isAwaitingDialogue(script, index)) return Decoration.none;
+  if (!name || !isAwaitingDialogue(script, index)) return [];
   const nameDecoration = lineDecoration({ ...name, kind: "character" });
   const dialogueDecoration = lineDecoration(AWAITED_DIALOGUE);
-  if (!nameDecoration || !dialogueDecoration) return Decoration.none;
-  return Decoration.set([
+  if (!nameDecoration || !dialogueDecoration) return [];
+  return [
     nameDecoration.range(state.doc.line(index).from),
     dialogueDecoration.range(line.from),
-  ]);
+  ];
+}
+
+function capitalsWhileTyping(
+  script: ClassifiedScript,
+  line: Line,
+): Range<Decoration>[] {
+  const classified = script.lines[line.number - 1];
+  if (!classified) return [];
+  return pendingCapitals(classified, line.text).map(({ from, to }) =>
+    PENDING_CAPITALS_DECORATION.range(line.from + from, line.from + to),
+  );
 }
 
 function classifiedState(doc: Text): ScriptStyling {

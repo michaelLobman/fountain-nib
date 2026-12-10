@@ -198,6 +198,51 @@ describe("fountainEditorExtension: name awaiting dialogue", () => {
   });
 });
 
+describe("fountainEditorExtension: capitals while typing", () => {
+  function cursorAt(doc: string, cursor: number): EditorState {
+    return createState(() => true, doc).update({
+      selection: { anchor: cursor },
+    }).state;
+  }
+
+  function pendingText(state: EditorState): string[] {
+    return decoratedRanges(state, "fn-pending-capitals").map(({ from, to }) =>
+      state.doc.sliceString(from, to),
+    );
+  }
+
+  it.each([
+    ["\nint. kitchen", "int. kitchen"],
+    ["Action.\n\ncut to:", "cut to:"],
+    ["fade in:", "fade in:"],
+  ])("shows %j in capitals while the cursor is on it", (doc, text) => {
+    expect(pendingText(cursorAt(doc, doc.length))).toEqual([text]);
+  });
+
+  it("shows a known name retyped above its dialogue in capitals", () => {
+    const doc = "MATT\nHi.\n\nmatt\nYo.";
+    expect(pendingText(cursorAt(doc, 14))).toEqual(["matt"]);
+  });
+
+  it("shows the line as typed once the cursor leaves", () => {
+    expect(pendingText(cursorAt("int. kitchen\n\nAction.", 20))).toEqual([]);
+  });
+
+  it("skips the parts Enter keeps as typed", () => {
+    const doc = "int. [[kitchen]] - night";
+    expect(pendingText(cursorAt(doc, doc.length))).toEqual([
+      "int. ",
+      " - night",
+    ]);
+  });
+
+  it("leaves lines already in capitals, forced names, and action alone", () => {
+    for (const doc of ["INT. KITCHEN", "\n@McClane\nHi.", "Mara waits."]) {
+      expect(pendingText(cursorAt(doc, 3))).toEqual([]);
+    }
+  });
+});
+
 describe("fountainEditorExtension in an open editor", () => {
   it("styles an editor that was open before the plugin loaded", () => {
     const plugin = new Compartment();

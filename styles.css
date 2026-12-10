@@ -161,6 +161,10 @@ body.is-phone .fn-script-view {
   border-bottom: 1px dashed var(--background-modifier-border);
 }
 
+.markdown-source-view.mod-cm6 .fn-pending-capitals {
+  text-transform: uppercase;
+}
+
 .markdown-source-view.mod-cm6 .fn-boneyard {
   color: var(--fn-boneyard-color);
 }

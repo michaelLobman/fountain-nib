@@ -30,6 +30,7 @@ const ELEMENT_NAMES: Readonly<
 };
 
 const KEPT_AS_TYPED = [WIKI_LINK, LINK_DESTINATION, INLINE_CODE, FOOTNOTE, TAG];
+const LOWERCASE_LETTER = /\p{Ll}/u;
 
 export function capitalizedLine(
   script: ClassifiedScript,
@@ -96,17 +97,40 @@ function isForcedName(line: ClassifiedLine): boolean {
   return line.text.trim().startsWith("@");
 }
 
+export function pendingCapitals(
+  line: ClassifiedLine,
+  written: string,
+): TextRange[] {
+  if (!capitalizedElement(line)) return [];
+  return uppercasedRanges(written, line).filter(({ from, to }) =>
+    LOWERCASE_LETTER.test(written.slice(from, to)),
+  );
+}
+
 function capitalize(written: string, line: ClassifiedLine): string {
-  const kept = keptAsTyped(written, line);
   let result = "";
-  let runStart = 0;
-  for (let i = 1; i <= written.length; i++) {
-    if (i < written.length && kept[i] === kept[runStart]) continue;
-    const run = written.slice(runStart, i);
-    result += kept[runStart] ? run : run.toUpperCase();
-    runStart = i;
+  let position = 0;
+  for (const { from, to } of uppercasedRanges(written, line)) {
+    result += written.slice(position, from);
+    result += written.slice(from, to).toUpperCase();
+    position = to;
   }
-  return result;
+  return result + written.slice(position);
+}
+
+function uppercasedRanges(written: string, line: ClassifiedLine): TextRange[] {
+  const kept = keptAsTyped(written, line);
+  const ranges: TextRange[] = [];
+  let start: number | null = null;
+  for (let i = 0; i <= written.length; i++) {
+    const isUppercased = i < written.length && !kept[i];
+    if (isUppercased && start === null) start = i;
+    if (!isUppercased && start !== null) {
+      ranges.push({ from: start, to: i });
+      start = null;
+    }
+  }
+  return ranges;
 }
 
 function keptAsTyped(
