@@ -800,6 +800,11 @@ columns to points and draws.
 - **Bundle size:** `main.js` is about 1.8 MB, not the few hundred KB first
   estimated. Most of it is `@pdf-lib/fontkit` (about 900 KB), which pdf-lib
   needs to embed any custom font, and the inlined fonts (about 400 KB).
+- **The PDF code loads on first export:** `obsidian/pdfExport.ts` imports
+  `export/pdf.ts` with `import()`, which esbuild keeps in the one `main.js`
+  but runs only when called. pdf-lib and fontkit took about 45 ms to load on
+  a fast Mac, more on a phone, at every Obsidian launch, for a feature used
+  now and then.
 - No Node type definitions are loaded (`"types": []`), so code in `src/`
   can't use Node APIs by accident: the plugin must run on mobile.
 - Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,

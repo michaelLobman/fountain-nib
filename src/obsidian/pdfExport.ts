@@ -2,7 +2,6 @@ import { Notice, TFile, getFrontMatterInfo, parseYaml } from "obsidian";
 import type { App, Plugin } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
 import { missingCharactersWarning } from "../export/missingCharacters";
-import { renderPdf } from "../export/pdf";
 import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { COURIER_PRIME } from "../fonts/courierPrime";
@@ -117,6 +116,7 @@ interface BuiltPdf extends RenderedPdf {
 
 async function buildPdf(app: App, file: TFile): Promise<BuiltPdf> {
   const text = await currentText(app, file);
+  const { renderPdf } = await import("../export/pdf");
   const { pages, info } = layoutScriptDocument(
     text,
     frontmatterOf(text) ?? app.metadataCache.getFileCache(file)?.frontmatter,
