@@ -708,6 +708,8 @@ src/
     exportFileName.ts      `<title> <date>.pdf`, numbered so nothing is overwritten.
     missingCharacters.ts   The notice naming characters Courier Prime can't print.
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
+    trueType.ts            Reads what a PDF needs from a TrueType font: names, metrics,
+                           advance widths, and the Unicode character map.
   fonts/
     courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
   settings/
