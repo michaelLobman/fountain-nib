@@ -710,6 +710,8 @@ src/
     pdf.ts                 Draws pages with pdf-lib. Font bytes are passed in.
     trueType.ts            Reads what a PDF needs from a TrueType font: names, metrics,
                            advance widths, and the Unicode character map.
+    pdfWriter.ts           Writes a PDF file from pages of placed text and lines,
+                           embedding each TrueType face used.
   fonts/
     courierPrime.ts        The bundled Courier Prime font files, for the editor and the PDF.
   settings/

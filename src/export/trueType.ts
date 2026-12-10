@@ -6,7 +6,7 @@ export interface BoundingBox {
 }
 
 export interface TrueTypeFont {
-  readonly bytes: Uint8Array;
+  readonly bytes: Uint8Array<ArrayBuffer>;
   readonly postScriptName: string;
   readonly unitsPerEm: number;
   readonly boundingBox: BoundingBox;
@@ -95,7 +95,7 @@ class FontReader {
   }
 }
 
-export function parseTrueType(bytes: Uint8Array): TrueTypeFont {
+export function parseTrueType(bytes: Uint8Array<ArrayBuffer>): TrueTypeFont {
   const reader = new FontReader(bytes);
   const tables = readTableDirectory(reader);
   const head = tables.head;

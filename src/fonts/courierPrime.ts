@@ -4,10 +4,10 @@ import italic from "../../assets/fonts/CourierPrime-Italic.ttf";
 import regular from "../../assets/fonts/CourierPrime-Regular.ttf";
 
 export interface FontFiles {
-  readonly regular: Uint8Array;
-  readonly bold: Uint8Array;
-  readonly italic: Uint8Array;
-  readonly boldItalic: Uint8Array;
+  readonly regular: Uint8Array<ArrayBuffer>;
+  readonly bold: Uint8Array<ArrayBuffer>;
+  readonly italic: Uint8Array<ArrayBuffer>;
+  readonly boldItalic: Uint8Array<ArrayBuffer>;
 }
 
 export const COURIER_PRIME: FontFiles = { regular, bold, italic, boldItalic };
