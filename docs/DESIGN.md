@@ -622,7 +622,12 @@ contact: |
 - **Page breaks:** a block never leaves a single line alone: action and
   dialogue split only with at least two lines on each page, and a shorter
   block moves to the next page whole. A scene heading always has the start
-  of the following block under it. Dialogue never splits right after a
+  of the following block under it. A transition never starts a page: if it
+  doesn't fit, it takes the end of the block before it along (at least two
+  lines, following the usual splitting rules), or that whole block if it
+  can't be split. Transitions in a row (`FADE OUT.`, then `THE END`) move
+  together. _Why:_ a transition ends the scene above it, and alone at the
+  top of a page it reads as the start of the next one. Dialogue never splits right after a
   parenthetical, prefers to split after a sentence ends, prints `(MORE)`
   under the first part, and repeats the character name with `(CONT'D)` on
   the next page (unless the name already ends with it, typed with a straight

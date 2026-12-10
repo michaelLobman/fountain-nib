@@ -45,6 +45,7 @@ interface Block {
   readonly blankRowsBefore: number;
   readonly minRowsOnPage: number;
   readonly keepWithNext: boolean;
+  readonly keepWithPrevious: boolean;
   readonly split: (freeRows: number) => SplitBlock | null;
 }
 
@@ -114,6 +115,10 @@ function toLayoutItem(group: readonly ClassifiedLine[]): LayoutItem | null {
     case "sceneHeading":
       return nonEmpty(sceneHeadingRows(first.printText), sceneHeadingBlock);
     case "transition":
+      return nonEmpty(
+        transitionRows(first.kind, first.printText),
+        transitionBlock,
+      );
     case "fadeIn":
       return nonEmpty(transitionRows(first.kind, first.printText), fixedBlock);
     case "character":
@@ -223,6 +228,7 @@ function dialogueBlock(
     rows,
     blankRowsBefore: BLANK_ROWS_BETWEEN_BLOCKS,
     keepWithNext: false,
+    keepWithPrevious: false,
     minRowsOnPage:
       firstSplit === undefined
         ? rows.length
@@ -273,9 +279,14 @@ function fixedBlock(rows: readonly Row[]): Block {
     rows,
     blankRowsBefore: BLANK_ROWS_BETWEEN_BLOCKS,
     keepWithNext: false,
+    keepWithPrevious: false,
     minRowsOnPage: rows.length,
     split: () => null,
   };
+}
+
+function transitionBlock(rows: readonly Row[]): Block {
+  return { ...fixedBlock(rows), keepWithPrevious: true };
 }
 
 function sceneHeadingBlock(rows: readonly Row[]): Block {
@@ -292,6 +303,7 @@ function splittableBlock(rows: readonly Row[]): Block {
     rows,
     blankRowsBefore: BLANK_ROWS_BETWEEN_BLOCKS,
     keepWithNext: false,
+    keepWithPrevious: false,
     minRowsOnPage: canSplit ? MIN_LINES_PER_PART : rows.length,
     split: (freeRows) => {
       const splitAt = Math.min(freeRows, rows.length - MIN_LINES_PER_PART);
@@ -327,7 +339,7 @@ function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
     let block = item;
     for (;;) {
       const freeRows = LINES_PER_PAGE - current.length - blankRowsAbove(block);
-      if (rowsNeeded(block, items[index + 1]) <= freeRows) {
+      if (rowsNeeded(block, items, index + 1) <= freeRows) {
         place(block, block.rows);
         return;
       }
@@ -351,11 +363,33 @@ function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
   return pages;
 }
 
-function rowsNeeded(block: Block, next: LayoutItem | undefined): number {
+function rowsNeeded(
+  block: Block,
+  items: readonly LayoutItem[],
+  nextIndex: number,
+): number {
+  const keptRows = rowsKeptWithPrevious(items, nextIndex);
+  if (keptRows > 0) return block.rows.length + keptRows;
+  const next = items[nextIndex];
   if (!block.keepWithNext || next === undefined || next === PAGE_BREAK) {
     return block.rows.length;
   }
   return block.rows.length + next.blankRowsBefore + next.minRowsOnPage;
+}
+
+function rowsKeptWithPrevious(
+  items: readonly LayoutItem[],
+  start: number,
+): number {
+  let rows = 0;
+  for (let index = start; index < items.length; index++) {
+    const item = items[index];
+    if (item === undefined || item === PAGE_BREAK || !item.keepWithPrevious) {
+      break;
+    }
+    rows += item.blankRowsBefore + item.rows.length;
+  }
+  return rows;
 }
 
 function toPage(rows: readonly (Row | null)[], pageNumber: number): Page {

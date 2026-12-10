@@ -237,6 +237,44 @@ describe("layoutScript: pages", () => {
     expect(pageText(pages[1])).toEqual(["INT. HALL - DAY", "", "She runs."]);
   });
 
+  it("carries the end of the action over with a transition that doesn't fit", () => {
+    const pages = layout(`${actionLines(LINES_PER_PAGE - 1)}\n\nCUT TO:`);
+    expect(pageText(pages[0]).at(-1)).toBe("Line 52.");
+    expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
+      "Line 53.",
+      "Line 54.",
+      "",
+      "CUT TO:",
+    ]);
+  });
+
+  it("moves short action whole rather than leave a transition alone", () => {
+    const filler = actionLines(50, "Fill");
+    const pages = layout(`${filler}\n\n${actionLines(3)}\n\nCUT TO:`);
+    expect(pageText(pages[0]).at(-1)).toBe("Fill 50.");
+    expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
+      "Line 1.",
+      "Line 2.",
+      "Line 3.",
+      "",
+      "CUT TO:",
+    ]);
+  });
+
+  it("keeps FADE OUT and THE END together with the action before them", () => {
+    const pages = layout(
+      `${actionLines(LINES_PER_PAGE - 3)}\n\nFADE OUT.\n\nTHE END`,
+    );
+    expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
+      "Line 51.",
+      "Line 52.",
+      "",
+      "FADE OUT.",
+      "",
+      "THE END",
+    ]);
+  });
+
   it("does not leave a character name alone at the bottom of a page", () => {
     const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
     const pages = layout(`${filler}\n\nMARA\nOne.\nTwo.`);
