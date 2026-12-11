@@ -3,38 +3,78 @@
 Write screenplays in [Fountain](https://fountain.io/syntax) syntax with minimal
 styling and PDF export.
 
-**Lines break in the editor exactly where they break in the PDF.** The
-editor's column holds 60 characters, the width of a printed page's text, and
-wraps by the same rules as the export, so what you see while writing is
-what prints, line for line ([details](#title-page-and-pdf)).
-
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 
 <sub>Shown in dark mode.</sub>
 
-Works on desktop and mobile. The plugin makes no network requests.
+## Why Fountain Nib
 
-What it does and why: [docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md).
+I love writing.
 
-## Install
+Fountain syntax is brilliant: a script that still looks like a script as plain
+text. But capitalizing everything slows you down, the plain text is harder to
+read, and no one wants to upload their script somewhere just to format it. I
+looked for software that fixed that, but everything was a little off. So I
+built it.
 
-Fountain Nib is awaiting review for Obsidian's community plugin list. Until
-it's listed, install it manually (below).
+What was I looking for?
 
-From Obsidian, once listed: open **Settings → Community plugins → Browse**,
-search for **Fountain Nib**, then install and enable it.
+**Colors.** I always use dark mode, so I put great care into the theme. It's
+called Sky, and it's built on best practice and the strictest accessibility
+standards: a dark gray page, off-white text, sky blue headings. I tried every
+shade of every color and kept coming back to sky. But to each their own: the
+plugin follows your light or dark setting, every color can be overridden, and
+Monochrome is there too, tested just as rigorously.
 
-Manually: download `main.js`, `manifest.json`, and `styles.css` from the
+**Font.** Final scripts will always be in Courier. I wanted something more
+legible, modern, and pleasant to look at while writing. But spacing on the
+page is paramount. A line that wraps at the wrong moment can kill the emotion.
+What a script looks like on the final page matters while you're writing it.
+So I designed the editor and the export together, so every line breaks at the
+same word in both, even in different fonts. You're welcome.
+
+**Formatting.** When it's clear what you're typing, the formatting is there.
+Type a character's name in capitals once (or force it with `@`), and from
+then on `mike` plus Enter is enough. Scene headings show in capitals as soon
+as you type `int.` or `ext.`, the text is capitalized when you press Enter,
+and you get the blank line after it for free.
+
+**Mobile.** I write all day long, so I want a good script experience on my
+phone too. Obsidian handles the hard part, syncing between computer and
+phone. I just had to make a script readable and writable on a small screen.
+It took a lot of writing and trial and error, but it's the best I've found.
+
+**Easy export.** When it's done, it's done. Right-click and save it. Then
+you're going to change it, so re-exporting should be just as easy. It is.
+
+**Obsidian.** I like writing in it, so it had to work there.
+
+And that's about it. No features for the studio execs who don't read our
+scripts anyway. No dual dialogue, because no one really needs it. No `.fdx`
+export, because that's not really the point. I hear there are great apps that
+do it.
+
+## Getting started
+
+### Install
+
+Fountain Nib is awaiting review for Obsidian's community plugin list. Once
+it's listed, open **Settings → Community plugins → Browse**, search for
+**Fountain Nib**, then install and enable it.
+
+Until then, download `main.js`, `manifest.json`, and `styles.css` from the
 [latest release](https://github.com/michaelLobman/fountain-nib/releases/latest)
-into your vault's `.obsidian/plugins/fountain-nib/` folder. Then open
+into your vault's `.obsidian/plugins/fountain-nib/` folder. Open
 **Settings → Community plugins**, reload the list, and turn on
 **Fountain Nib**.
 
-## Writing a script
+### Make a note a script
 
-Add `fountain: true` to a note's properties (frontmatter) and write in
-[Fountain](https://fountain.io/syntax). The note can be in any folder. Only
-notes with this property get script styling and **Export to PDF**.
+Run **Make this note a script** from the command palette, or add
+`fountain: true` to a note's properties. The note can be in any folder. Only
+notes with this property get script styling and **Export to PDF**. To skip
+even that step, keep the property in a template (the core **Templates**
+plugin) and start each new script from it.
 
 ```
 ---
@@ -49,45 +89,44 @@ MIKE
 I guess I'll just do it.
 ```
 
-Or run **Make this note a script** from the command palette, which adds
-the property for you. To skip even that, keep it in a template (the core **Templates**
-plugin) and insert that into each new script.
+### Bring in a script
 
-To bring in a script from other Fountain apps, paste its text into a new
-note and run **Make this note a script**. A title page at the top still
-works as the title page.
+Paste a Fountain script from another app into a script note, then run
+**Capitalize scene headings, transitions, and character names** to clean up
+its capitals.
 
-Scene headings, transitions, and character names are written in capitals
-when you press Enter at the end of the line: `int. office - night` becomes
+## Writing
+
+### Capitals
+
+Scene headings, transitions, and character names are capitalized when you
+press Enter at the end of the line: `int. office - night` becomes
 `INT. OFFICE - NIGHT`. While you type, the line already shows in capitals.
-After a scene heading or transition (`FADE IN` too), Enter also leaves
-a blank line under it.
-The endings `FADE OUT.`, `FADE TO BLACK.`, `CUT TO BLACK.`, and `THE END`
-are transitions as you type them, in any case and with or without the
-period, without a leading `>`. `THE END` can be the note's last line.
-A name only has to be typed in capitals once: after
-`MIKE` has spoken, `mike` + Enter becomes `MIKE`. To keep the lowercase
-text, undo once. Start a line with `!` to keep it as action. The note stays
-plain Fountain, so it reads correctly in other Fountain apps.
+After a scene heading or transition (`FADE IN` too), Enter also leaves a blank
+line.
+
+- **Characters:** write a name in capitals once, or start the line with `@`.
+  After that, the name in any case on its own line is a character cue.
+- **Transitions:** `FADE OUT.`, `FADE TO BLACK.`, `CUT TO BLACK.`, and
+  `THE END` are recognized in any case, with or without the period, and
+  without a leading `>`.
+- **Keep it lowercase:** undo once. Start a line with `!` to keep it as
+  action.
 
 Lines changed without pressing Enter (edited in the middle, pasted, or
-written before this feature) can stay in lowercase. Run **Capitalize scene
-headings, transitions, and character names** from the command palette to
-fix the whole script at once; one undo reverts it.
+written before this feature) can stay lowercase. **Capitalize scene headings,
+transitions, and character names** fixes the whole script at once; one undo
+reverts it. The note stays plain Fountain, so it reads correctly in other
+Fountain apps.
 
-Fountain's `[[notes]]` are for notes to yourself: they are shown faint in
-the editor and never print, as in other Fountain apps. So are Obsidian's
-`%% comments %%`, Fountain's boneyard (`/* … */`, also faint), and synopsis
-lines (`= …`). In script notes, `[[ ]]` is a note, not a link to print: a
-`[[link]]` still opens its note in Obsidian, but its text is left out of
-the PDF. Embeds (`![[…]]`) are dropped as before.
+### Notes to yourself
 
-Not supported: dual dialogue (`^`), lyrics (`~`), and sections (`#`, which
-stay Markdown headings and are left out of the PDF). The full list of
-supported elements is in
-[docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md#fountain-support).
+Fountain's `[[notes]]`, boneyard (`/* … */`), and synopses (`= …`), and
+Obsidian's `%% comments %%`, show faint in the editor and never print, as in
+other Fountain apps. A `[[link]]` still opens its note in Obsidian, but its
+text is left out of the PDF. Embeds (`![[…]]`) are dropped.
 
-## Title page and PDF
+### Title page
 
 Write a Fountain title page at the top of the script, ending with a blank
 line:
@@ -103,14 +142,7 @@ Contact:
 INT.  OFFICE - NIGHT
 ```
 
-Title, credit, author, and source are centered, with the title in bold
-capitals; notes, copyright, and contact
-go in the bottom-left corner; revision and draft date (or `Date`) in the
-bottom-right. Or add the same fields as properties (frontmatter). Any you
-leave out are left off the page, and the note's name is used if there is no
-`title`. Properties with these names print even if they're there for
-something else, such as a `date` or `source` added by a template or the
-Web Clipper; rename or remove those in script notes:
+Or set the same fields as properties:
 
 ```yaml
 ---
@@ -124,41 +156,54 @@ contact: |
 ---
 ```
 
-Run **Export to PDF** from the command palette (bind a hotkey if
-you like) or from the note's right-click / "…" menu. The PDF is saved next to
-the note as `<title> <date>.pdf`, named after the title page (or the note, if
-there is no title), and opens right away. Exporting again
-the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
+Title, credit, author, and source are centered, the title in bold capitals.
+Notes, copyright, and contact go bottom left; revision and draft date (or
+`Date`) bottom right. Fields you leave out are left off the page, and the
+note's name stands in for a missing title. Properties with these names print
+even if they're there for something else, such as a `date` or `source` added
+by a template or the Web Clipper; rename or remove those in script notes.
 
-PDFs are US Letter. For A4, open **Settings → Fountain Nib** and set
-**Paper size** to **A4**. The text keeps the same width, so lines break at
-the same words; an A4 page holds 58 lines of script instead of 54.
+### Editor
 
-Script notes are written in Atkinson Hyperlegible Mono, a font the Braille
-Institute designed to be easy to read; the PDF is set in Courier Prime, the
-standard screenplay face. The editor's column is exactly 60 of its
-characters wide, like the page, and both break lines at the same places: at
-spaces, and after hyphens and dashes. So in a pane at least a page wide,
-every line ends at the same word in the editor as in the PDF, at any font
-size. Formatting marks the PDF doesn't print, like `*` or a leading `@`, take
-room on the line while they show. Courier Prime covers Latin scripts only. Other
-characters (Greek, Cyrillic, CJK, arrows, emoji) print as empty boxes, and
-the export names any it finds.
+- **Font:** Atkinson Hyperlegible Mono, designed by the Braille Institute for
+  legibility.
+- **Line breaks match the PDF:** the column is exactly 60 characters wide, the
+  width of a printed page's text, and breaks lines where the PDF does: at
+  spaces, and after hyphens and dashes. In a pane at least a page wide, every
+  line ends at the same word in the editor and the PDF, at any font size.
+  Formatting marks the PDF doesn't print, like `*` or a leading `@`, take room
+  on the line while they show.
+- **Cursor:** orange for contrast, and it doesn't blink.
+
+## Export
+
+Run **Export to PDF** from the command palette or the note's right-click or
+**…** menu. The PDF is saved next to the note as `<title> <date>.pdf` and
+opens right away. Exporting again the same day adds ` (2)`, ` (3)`, so nothing
+is overwritten.
+
+- **Font:** Courier Prime, the standard screenplay face. It covers Latin
+  scripts only; other characters (Greek, Cyrillic, CJK, arrows, emoji) print
+  as empty boxes, and the export names any it finds.
+- **Paper:** US Letter by default, or A4 under **Settings → Fountain Nib →
+  Paper size**. An A4 page holds 58 lines of script instead of 54. Lines break
+  at the same words on both.
+- **Private:** the plugin makes no network requests. Your script never leaves
+  your device. Works on desktop and mobile.
 
 ## Colors
 
-Script notes use Sky, a palette made for long writing sessions, in light and
-dark mode. It has blue scene headings and transitions, and an orange caret
-and selection on a soft white or dark gray page. Character names and dialogue
-are in the text color.
-Every color meets WCAG AA contrast against the page, and body text meets AAA.
+Sky's colors are tones from Google's Material 3 color system: a dark gray page
+rather than black, and off-white text rather than white, so text doesn't glow
+and smear. Every color meets WCAG AA contrast against the page, and body text
+meets AAA. Scene headings are blue because blue stays distinct with red-green
+color blindness. The plugin follows Obsidian's light or dark setting.
 
-For a plainer page, open **Settings → Fountain Nib** and set **Script colors**
-to **Monochrome**: scene headings and transitions then stay in the text color,
-marked by bold and capitals alone. The caret and selection stay orange.
+For a plainer page, **Settings → Fountain Nib → Script colors → Monochrome**
+keeps scene headings and transitions in the text color, marked by bold and
+capitals alone. The cursor and selection stay orange in both.
 
-Each colored part of a script has a CSS variable. To change any of them, add
-a [CSS snippet](https://help.obsidian.md/snippets):
+To change any color, add a [CSS snippet](https://help.obsidian.md/snippets):
 
 ```css
 /* Both modes */
@@ -176,48 +221,26 @@ a [CSS snippet](https://help.obsidian.md/snippets):
 The variables: `--fn-background`, `--fn-text-color`,
 `--fn-scene-heading-color`, `--fn-transition-color`, `--fn-character-color`,
 `--fn-parenthetical-color`, `--fn-title-page-color`, `--fn-page-break-color`,
-`--fn-unprinted-color` (notes and boneyard), `--fn-caret-color`, and `--fn-selection-color`.
+`--fn-unprinted-color` (notes and boneyard), `--fn-caret-color`, and
+`--fn-selection-color`.
 
-## Development
+## Not supported
 
-Requires Node 24 (pinned in `.nvmrc`; run `nvm use`).
+Dual dialogue (`^`), lyrics (`~`), and `.fdx` export. Sections (`#`) stay
+Markdown headings and are left out of the PDF. The full list of supported
+elements is in
+[docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md#fountain-support),
+along with every decision and the reasons behind it.
 
-```sh
-npm install
-npm run dev     # rebuild dist/fountain-nib/ on every change
-npm run check   # format check, lint, typecheck, tests, production build
-                # (does not copy into your vaults)
-```
+## Feedback
 
-Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
-`test:watch`, and `bench` (keystroke and export timings on long scripts).
-CI runs `npm run check` on every push and pull request. One test opens an
-exported PDF with qpdf, and is skipped when qpdf isn't installed; install it
-(`brew install qpdf`) to run it locally.
-
-### Installing a build
-
-A build goes to `dist/fountain-nib/`, which holds `main.js`, `manifest.json`,
-and `styles.css`. Copy that folder into your vault at
-`.obsidian/plugins/fountain-nib/`, then toggle the plugin off and on.
-
-To have every build copy the plugin into your vaults, copy `.env.example` to
-`.env` and list each vault's `.obsidian/plugins/fountain-nib` folder in
-`OBSIDIAN_PLUGIN_DIRS`, one per line. Each must be a real folder, not a
-symbolic link: iCloud does not sync links, so a linked plugin never reaches
-your phone. With a synced vault, the phone picks up the new build after it
-syncs and Obsidian is restarted.
-
-### Conventions
-
-- Pure logic lives in `src/fountain/` and `src/export/` and has unit tests.
-  Obsidian and CodeMirror code only connects the pieces. The code layout is in
-  [docs/DESIGN.md](https://github.com/michaelLobman/fountain-nib/blob/main/docs/DESIGN.md#architecture).
-- No comments in code; the reasons behind decisions go in `docs/DESIGN.md`.
-- When behavior changes, update `docs/DESIGN.md` in the same commit.
+Ideas that help you write, and bugs, are welcome in
+[issues](https://github.com/michaelLobman/fountain-nib/issues).
 
 ## License
 
-[MIT](https://github.com/michaelLobman/fountain-nib/blob/main/LICENSE). The bundled Courier Prime and Atkinson Hyperlegible Mono fonts are under the SIL Open Font
-License ([assets/fonts/OFL.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL.txt),
+[MIT](https://github.com/michaelLobman/fountain-nib/blob/main/LICENSE). The
+bundled Courier Prime and Atkinson Hyperlegible Mono fonts are under the SIL
+Open Font License
+([assets/fonts/OFL.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL.txt),
 [assets/fonts/OFL-AtkinsonHyperlegibleMono.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL-AtkinsonHyperlegibleMono.txt)).
