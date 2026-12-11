@@ -118,7 +118,7 @@ Each element, when it is recognized, and how the editor styles it:
   capitals (`FADE IN ON:`) or just `fade in` in any case (`fade in:`); or
   forced with a leading `>`. `FADE INTO` doesn't count. A transition that
   opens the script, so it sits flush left as in a printed script.
-- **Centered text** (indented 2.2"): `>text<`.
+- **Centered text** (centered): `>text<`.
 - **Page break** (subtle rule): a line of three or more `=`.
 - **Note** (faint): `[[text]]`, inline, on its own line, or across lines;
   never printed (see [Notes](#notes)).
