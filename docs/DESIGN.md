@@ -657,7 +657,11 @@ contact: |
   except at the top of a page.
 - **Page breaks:** a block never leaves a single line alone: action and
   dialogue split only with at least two lines on each page, and a shorter
-  block moves to the next page whole. A scene heading always has the start
+  block moves to the next page whole. A page never ends inside a word: a
+  block splits only after a line that ends at a space, not after one
+  broken at a hyphen or dash (`father-` / `in-law`), and a block with no
+  such line in reach moves to the next page whole. _Why:_ a word split
+  across pages reads as a typo, and scripts don't do it. A scene heading always has the start
   of the following block under it. A transition never starts a page: if it
   doesn't fit, it takes the end of the block before it along (at least two
   lines, following the usual splitting rules), or that whole block if it

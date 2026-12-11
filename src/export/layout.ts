@@ -3,7 +3,7 @@ import type { ClassifiedLine, LineKind } from "../fountain/classify";
 import { toStyledRuns } from "../fountain/inlineText";
 import type { StyledRun } from "../fountain/inlineText";
 import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
-import type { Page, PageLine, PlacedText, TextBox } from "./page";
+import type { FittedText, Page, PageLine, TextBox } from "./page";
 import { boldRuns, plainRun, plainText, uppercaseRuns } from "./styledText";
 
 type ElementKind = Exclude<
@@ -33,12 +33,12 @@ const MORE = "(MORE)";
 const CONTINUED = "(CONT'D)";
 const ENDS_WITH_CONTINUED = /\(CONT['’]D\)\s*$/i;
 const PAGE_BREAK = Symbol("page break");
-const SENTENCE_END = /[.?!…—-][)"'”’]*$/;
+const ROW_ENDS_SENTENCE = /[.?!…—-][)"'”’]*$/;
 const ACTION_FORCING_MARK = /^!(?!\[)/;
 const BLANK_ROWS_BETWEEN_BLOCKS = 1;
 const BLANK_ROWS_BEFORE_SCENE_HEADING = 2;
 
-type Row = PlacedText;
+type Row = FittedText;
 
 interface Block {
   readonly rows: readonly Row[];
@@ -205,7 +205,7 @@ function toDialogueRows(line: ClassifiedLine): DialogueRow[] {
   const kind = line.kind === "parenthetical" ? "parenthetical" : "dialogue";
   return elementRows(kind, line.printText).map((row) => ({
     row,
-    canBreakAfter: kind === "dialogue",
+    canBreakAfter: kind === "dialogue" && !row.endsMidWord,
   }));
 }
 
@@ -257,19 +257,36 @@ function bestDialogueSplit(
   candidates: readonly number[],
 ): number | undefined {
   const atSentenceEnd = candidates.filter((point) =>
-    SENTENCE_END.test(plainText(body[point - 1]?.row.runs ?? [])),
+    ROW_ENDS_SENTENCE.test(plainText(body[point - 1]?.row.runs ?? [])),
   );
   return atSentenceEnd.at(-1) ?? candidates.at(-1);
 }
 
 function dialogueSplitPoints(body: readonly DialogueRow[]): number[] {
+  return splitPoints(
+    body.length,
+    (count) => body[count - 1]?.canBreakAfter ?? false,
+  );
+}
+
+function rowSplitPoints(rows: readonly Row[]): number[] {
+  return splitPoints(
+    rows.length,
+    (count) => rows[count - 1]?.endsMidWord === false,
+  );
+}
+
+function splitPoints(
+  rowCount: number,
+  canBreakAfterRow: (count: number) => boolean,
+): number[] {
   const points: number[] = [];
   for (
     let count = MIN_LINES_PER_PART;
-    count <= body.length - MIN_LINES_PER_PART;
+    count <= rowCount - MIN_LINES_PER_PART;
     count++
   ) {
-    if (body[count - 1]?.canBreakAfter) points.push(count);
+    if (canBreakAfterRow(count)) points.push(count);
   }
   return points;
 }
@@ -298,16 +315,16 @@ function sceneHeadingBlock(rows: readonly Row[]): Block {
 }
 
 function splittableBlock(rows: readonly Row[]): Block {
-  const canSplit = rows.length >= 2 * MIN_LINES_PER_PART;
+  const splitPoints = rowSplitPoints(rows);
   return {
     rows,
     blankRowsBefore: BLANK_ROWS_BETWEEN_BLOCKS,
     keepWithNext: false,
     keepWithPrevious: false,
-    minRowsOnPage: canSplit ? MIN_LINES_PER_PART : rows.length,
+    minRowsOnPage: splitPoints[0] ?? rows.length,
     split: (freeRows) => {
-      const splitAt = Math.min(freeRows, rows.length - MIN_LINES_PER_PART);
-      if (splitAt < MIN_LINES_PER_PART) return null;
+      const splitAt = splitPoints.filter((point) => point <= freeRows).at(-1);
+      if (splitAt === undefined) return null;
       return {
         head: rows.slice(0, splitAt),
         tail: splittableBlock(rows.slice(splitAt)),
@@ -395,7 +412,7 @@ function rowsKeptWithPrevious(
 function toPage(rows: readonly (Row | null)[], pageNumber: number): Page {
   const lines: PageLine[] = [];
   rows.forEach((row, index) => {
-    if (row) lines.push({ row: index, ...row });
+    if (row) lines.push({ row: index, column: row.column, runs: row.runs });
   });
   return {
     numberLabel: pageNumber > 1 ? `${String(pageNumber)}.` : null,

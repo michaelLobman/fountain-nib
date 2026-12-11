@@ -19,22 +19,36 @@ export function uppercaseRuns(runs: readonly StyledRun[]): StyledRun[] {
   return runs.map((run) => ({ ...run, text: run.text.toUpperCase() }));
 }
 
+export interface WrappedRange extends TextRange {
+  readonly endsMidWord: boolean;
+}
+
+export interface WrappedLine {
+  readonly runs: StyledRun[];
+  readonly endsMidWord: boolean;
+}
+
 export function wrapRuns(
   runs: readonly StyledRun[],
   width: number,
-): StyledRun[][] {
-  return wrapRanges(plainText(runs), width).map((range) =>
-    sliceRuns(runs, range),
-  );
+): WrappedLine[] {
+  return wrapRanges(plainText(runs), width).map((range) => ({
+    runs: sliceRuns(runs, range),
+    endsMidWord: range.endsMidWord,
+  }));
 }
 
-export function wrapRanges(text: string, width: number): TextRange[] {
-  const ranges: TextRange[] = [];
+export function wrapRanges(text: string, width: number): WrappedRange[] {
+  const ranges: WrappedRange[] = [];
   let start = skipSpaces(text, 0);
   while (start < text.length) {
     const fitsOnLine = text.length - start <= width;
     const breakAt = fitsOnLine ? text.length : findBreak(text, start, width);
-    ranges.push({ from: start, to: trimSpacesBefore(text, start, breakAt) });
+    ranges.push({
+      from: start,
+      to: trimSpacesBefore(text, start, breakAt),
+      endsMidWord: !fitsOnLine && text[breakAt] !== " ",
+    });
     start = skipSpaces(text, breakAt);
   }
   return ranges;

@@ -47,6 +47,17 @@ describe("wrapRanges", () => {
     expect(wrap("  one   two  ", 4)).toEqual(["one", "two"]);
   });
 
+  it("marks lines that end inside a word", () => {
+    const text = "one x-ray two";
+    expect(wrapRanges(text, 8).map(({ endsMidWord }) => endsMidWord)).toEqual([
+      true,
+      false,
+    ]);
+    expect(
+      wrapRanges("one two", 4).map(({ endsMidWord }) => endsMidWord),
+    ).toEqual([false, false]);
+  });
+
   it("returns nothing for empty text", () => {
     expect(wrap("   ", 10)).toEqual([]);
   });
@@ -57,8 +68,8 @@ describe("wrapRuns and sliceRuns", () => {
 
   it("keeps each run's style across a wrap", () => {
     expect(wrapRuns(runs, 3)).toEqual([
-      [plainRun("go")],
-      [{ text: "now", style: BOLD }],
+      { runs: [plainRun("go")], endsMidWord: false },
+      { runs: [{ text: "now", style: BOLD }], endsMidWord: false },
     ]);
   });
 

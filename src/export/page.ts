@@ -18,6 +18,10 @@ export interface Page {
   readonly lines: readonly PageLine[];
 }
 
+export interface FittedText extends PlacedText {
+  readonly endsMidWord: boolean;
+}
+
 export interface TextBox {
   readonly column: number;
   readonly width: number;
@@ -27,10 +31,11 @@ export interface TextBox {
 export function fitToBox(
   runs: readonly StyledRun[],
   box: TextBox,
-): PlacedText[] {
-  return wrapRuns(runs, box.width).map((line) => ({
+): FittedText[] {
+  return wrapRuns(runs, box.width).map(({ runs: line, endsMidWord }) => ({
     column: columnInBox(box, plainText(line).length),
     runs: line,
+    endsMidWord,
   }));
 }
 

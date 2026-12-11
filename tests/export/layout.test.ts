@@ -21,6 +21,10 @@ function lastRow(page: Page): number {
   return Math.max(-1, ...page.lines.map((line) => line.row));
 }
 
+function words(count: number): string {
+  return Array.from({ length: count }, () => "w".repeat(9)).join(" ");
+}
+
 function actionLines(count: number, label = "Line"): string {
   return Array.from(
     { length: count },
@@ -218,6 +222,17 @@ describe("layoutScript: pages", () => {
     expect(pageText(pages[1])).toEqual(["Line 1.", "Line 2.", "Line 3."]);
   });
 
+  it("does not split action after a line that ends inside a word", () => {
+    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const action = `${words(11)} abcd-efghijkl ${words(11)}`;
+    const pages = layout(`${filler}\n\n${action}`);
+    expect(pageText(pages[0]).at(-1)).toBe(
+      `Fill ${String(LINES_PER_PAGE - 3)}.`,
+    );
+    expect(pageText(pages[1])).toHaveLength(4);
+    expect(pageText(pages[1])[1]?.endsWith("abcd-")).toBe(true);
+  });
+
   it("does not leave a scene heading alone at the bottom of a page", () => {
     const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
     const pages = layout(
@@ -350,6 +365,17 @@ describe("layoutScript: pages", () => {
         .map((row) => row.trim()),
     ).toEqual(["One.", "Two.", "(MORE)"]);
     expect(pageText(pages[1])[1]?.trim()).toBe("three");
+  });
+
+  it("does not split dialogue after a line that ends inside a word", () => {
+    const filler = actionLines(LINES_PER_PAGE - 5, "Fill");
+    const speech = `${words(5)} abcdefghijklm-nopqrstuvw ${words(6)}`;
+    const pages = layout(`${filler}\n\nMARA\n${speech}`);
+    expect(pageText(pages[0]).at(-1)).toBe(
+      `Fill ${String(LINES_PER_PAGE - 5)}.`,
+    );
+    expect(pageText(pages[1])[0]?.trim()).toBe("MARA");
+    expect(pageText(pages[1])[2]?.trim().endsWith("abcdefghijklm-")).toBe(true);
   });
 
   it("splits a speech longer than a page more than once", () => {

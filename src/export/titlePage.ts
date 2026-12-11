@@ -121,5 +121,10 @@ function placeGroups(
 }
 
 function boxLines(field: Field, box: TextBox): PlacedText[] {
-  return field.flatMap((runs) => fitToBox(runs, box));
+  return field.flatMap((runs) =>
+    fitToBox(runs, box).map(({ column, runs: line }) => ({
+      column,
+      runs: line,
+    })),
+  );
 }
