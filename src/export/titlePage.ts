@@ -3,22 +3,23 @@ import type { StyledRun } from "../fountain/inlineText";
 import type { Frontmatter } from "../fountain/scriptNote";
 import { COLUMNS_PER_LINE, fitToBox } from "./page";
 import type { Page, PageLine, PlacedText, TextBox } from "./page";
+import { pageCenteredWidth, textLinesPerPage } from "./paper";
 import type { Paper } from "./paper";
 import { boldRuns, plainText, uppercaseRuns } from "./styledText";
 
 const TITLE_ROW = 18;
 const CORNER_WIDTH = 30;
+const BOTTOM_LEFT_COLUMN = -5;
 const BLANK_ROWS_BETWEEN_CENTERED_FIELDS = 2;
 const BLANK_ROWS_BETWEEN_CORNER_FIELDS = 1;
 
 type Field = readonly (readonly StyledRun[])[];
 
-const CENTERED: TextBox = {
-  column: 0,
-  width: COLUMNS_PER_LINE,
-  align: "center",
+const BOTTOM_LEFT: TextBox = {
+  column: BOTTOM_LEFT_COLUMN,
+  width: CORNER_WIDTH,
+  align: "left",
 };
-const BOTTOM_LEFT: TextBox = { column: 0, width: CORNER_WIDTH, align: "left" };
 const BOTTOM_RIGHT: TextBox = {
   column: COLUMNS_PER_LINE - CORNER_WIDTH,
   width: CORNER_WIDTH,
@@ -39,7 +40,7 @@ export function scriptTitle(
 export function layoutTitlePage(
   frontmatter: Frontmatter | undefined,
   fileName: string,
-  { linesPerPage }: Paper,
+  paper: Paper,
 ): Page {
   const field = (key: string): Field =>
     fieldLines(frontmatter?.[key]).map(toStyledRuns);
@@ -56,7 +57,8 @@ export function layoutTitlePage(
     field("contact"),
   ];
   const rightCornerGroups = [field("revision"), field("draft_date")];
-  const centered = placeFromTop(centeredGroups, CENTERED, linesPerPage);
+  const lastRow = textLinesPerPage(paper) - 1;
+  const centered = placeFromTop(centeredGroups, centeredBox(paper), lastRow);
   const firstCornerRow =
     (centered.at(-1)?.row ?? TITLE_ROW) + 1 + BLANK_ROWS_BETWEEN_CORNER_FIELDS;
   return {
@@ -65,11 +67,11 @@ export function layoutTitlePage(
       ...centered,
       ...placeAtBottom(leftCornerGroups, BOTTOM_LEFT, {
         firstRow: firstCornerRow,
-        lastRow: linesPerPage - 1,
+        lastRow,
       }),
       ...placeAtBottom(rightCornerGroups, BOTTOM_RIGHT, {
         firstRow: firstCornerRow,
-        lastRow: linesPerPage - 1,
+        lastRow,
       }),
     ],
   };
@@ -86,6 +88,10 @@ export function fieldLines(value: unknown): string[] {
     .filter((line) => line !== "");
 }
 
+function centeredBox(paper: Paper): TextBox {
+  return { column: 0, width: pageCenteredWidth(paper), align: "center" };
+}
+
 function titleRuns(runs: readonly StyledRun[]): StyledRun[] {
   return boldRuns(uppercaseRuns(runs));
 }
@@ -93,14 +99,14 @@ function titleRuns(runs: readonly StyledRun[]): StyledRun[] {
 function placeFromTop(
   groups: readonly Field[],
   box: TextBox,
-  linesPerPage: number,
+  lastRow: number,
 ): PageLine[] {
   return placeGroups(
     groups,
     box,
     TITLE_ROW,
     BLANK_ROWS_BETWEEN_CENTERED_FIELDS,
-  ).filter((line) => line.row < linesPerPage);
+  ).filter((line) => line.row <= lastRow);
 }
 
 interface RowRange {

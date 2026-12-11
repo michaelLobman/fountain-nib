@@ -1,4 +1,4 @@
-import { PAPERS } from "../../src/export/paper";
+import { PAPERS, textLinesPerPage } from "../../src/export/paper";
 import { describe, expect, it } from "vitest";
 import {
   fieldLines,
@@ -8,7 +8,8 @@ import {
 import type { Page } from "../../src/export/page";
 import { plainText } from "../../src/export/styledText";
 
-const LINES_PER_PAGE = PAPERS.letter.linesPerPage;
+const LAST_ROW = textLinesPerPage(PAPERS.letter) - 1;
+const BOTTOM_LEFT_COLUMN = -5;
 
 function texts(page: Page): string[] {
   return page.lines.map((line) => plainText(line.runs));
@@ -38,8 +39,13 @@ describe("layoutTitlePage", () => {
     expect(rows).toEqual([18, 21, 24]);
   });
 
-  it("centers the title", () => {
-    expect(lineWithText(page, "THE DRAWER")?.column).toBe(25);
+  it("centers the title on the page, not on the text block", () => {
+    expect(lineWithText(page, "THE DRAWER")?.column).toBe(22);
+  });
+
+  it("centers on an A4 page too", () => {
+    const a4 = layoutTitlePage({ title: "The Drawer" }, "x", PAPERS.a4);
+    expect(lineWithText(a4, "THE DRAWER")?.column).toBe(21);
   });
 
   it("prints the title in bold capitals", () => {
@@ -54,15 +60,15 @@ describe("layoutTitlePage", () => {
 
   it("puts the contact in the bottom-left corner", () => {
     expect(lineWithText(page, "you@example.com")).toMatchObject({
-      row: LINES_PER_PAGE - 2,
-      column: 0,
+      row: LAST_ROW - 1,
+      column: BOTTOM_LEFT_COLUMN,
     });
-    expect(lineWithText(page, "555-0100")?.row).toBe(LINES_PER_PAGE - 1);
+    expect(lineWithText(page, "555-0100")?.row).toBe(LAST_ROW);
   });
 
   it("puts the draft date in the bottom-right corner", () => {
     expect(lineWithText(page, "2026-12-07")).toMatchObject({
-      row: LINES_PER_PAGE - 1,
+      row: LAST_ROW,
       column: 50,
     });
   });
@@ -147,16 +153,18 @@ describe("layoutTitlePage with every field", () => {
       (text) => lineWithText(page, text),
     );
     expect(rows.map((line) => line?.row)).toEqual([
-      LINES_PER_PAGE - 5,
-      LINES_PER_PAGE - 3,
-      LINES_PER_PAGE - 1,
+      LAST_ROW - 4,
+      LAST_ROW - 2,
+      LAST_ROW,
     ]);
-    expect(rows.every((line) => line?.column === 0)).toBe(true);
+    expect(rows.every((line) => line?.column === BOTTOM_LEFT_COLUMN)).toBe(
+      true,
+    );
   });
 
   it("puts the draft date under the revision", () => {
-    expect(lineWithText(page, "Blue draft")?.row).toBe(LINES_PER_PAGE - 3);
-    expect(lineWithText(page, "2026-01-01")?.row).toBe(LINES_PER_PAGE - 1);
+    expect(lineWithText(page, "Blue draft")?.row).toBe(LAST_ROW - 2);
+    expect(lineWithText(page, "2026-01-01")?.row).toBe(LAST_ROW);
   });
 });
 
@@ -177,17 +185,17 @@ describe("layoutTitlePage with more text than fits", () => {
     expect(Math.min(...corner.map((line) => line.row))).toBe(
       (title?.row ?? 0) + 2,
     );
-    expect(lineWithText(page, "you@x.io")?.row).toBe(LINES_PER_PAGE - 1);
+    expect(lineWithText(page, "you@x.io")?.row).toBe(LAST_ROW);
     expect(texts(page)).not.toContain("note 1");
   });
 
-  it("ends the corner blocks on the last row of an A4 page", () => {
+  it("ends the corner blocks on the last line of text of an A4 page", () => {
     const page = layoutTitlePage(
       { title: "THE DRAWER", contact: "you@x.io" },
       "draft",
       PAPERS.a4,
     );
-    expect(lineWithText(page, "you@x.io")?.row).toBe(58);
+    expect(lineWithText(page, "you@x.io")?.row).toBe(57);
   });
 
   it("drops centered lines that would run past the last row", () => {
@@ -197,8 +205,6 @@ describe("layoutTitlePage with more text than fits", () => {
       PAPERS.letter,
     );
     expect(texts(page)[0]).toBe("LINE 1");
-    expect(Math.max(...page.lines.map((line) => line.row))).toBe(
-      LINES_PER_PAGE - 1,
-    );
+    expect(Math.max(...page.lines.map((line) => line.row))).toBe(LAST_ROW);
   });
 });

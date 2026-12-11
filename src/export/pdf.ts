@@ -1,4 +1,3 @@
-import { COLUMNS_PER_LINE } from "./page";
 import type { Page, PageLine } from "./page";
 import type { Paper } from "./paper";
 import { textWidth, writePdf } from "./pdfWriter";
@@ -27,7 +26,7 @@ const LINE_HEIGHT = 12;
 const BASELINE_OFFSET = 9;
 const PAGE_NUMBER_TOP = 0.5 * POINTS_PER_INCH;
 const CHARACTER_WIDTH = FONT_SIZE * 0.6;
-const TEXT_RIGHT_EDGE = LEFT_MARGIN + COLUMNS_PER_LINE * CHARACTER_WIDTH;
+const PAGE_NUMBER_RIGHT_EDGE = 7.25 * POINTS_PER_INCH;
 const UNDERLINE_OFFSET = 1.8;
 const UNDERLINE_THICKNESS = 0.6;
 const CREATOR = "Fountain Nib";
@@ -93,7 +92,7 @@ function drawPageNumber(
   drawing.texts.push({
     font,
     size: FONT_SIZE,
-    x: TEXT_RIGHT_EDGE - textWidth(font, label, FONT_SIZE),
+    x: PAGE_NUMBER_RIGHT_EDGE - textWidth(font, label, FONT_SIZE),
     y: drawing.height - PAGE_NUMBER_TOP - BASELINE_OFFSET,
     text: label,
   });

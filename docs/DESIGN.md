@@ -655,11 +655,17 @@ contact: |
   settings.
 - Empty or missing fields are simply left off the title page.
 - **Layout:** title, credit, author (`authors` also works), and source are
-  centered, starting about a third of the way down, with two blank lines
-  between them. The title prints in bold capitals, however it's typed
-  (the PDF's metadata and file name keep it as typed). Notes, copyright, and contact are stacked in the bottom-left corner,
-  and revision and draft date in the bottom-right, ending on the page's last
-  line, as in the Fountain recommendation. `Date` is used when there is no
+  centered on the page (not on the text block, which sits right of the
+  page's center), starting about a third of the way down, with two blank
+  lines between them. The title prints in bold capitals, however it's typed
+  (the PDF's metadata and file name keep it as typed). Notes, copyright, and
+  contact are stacked in the bottom-left corner, starting 1" from the
+  page's edge, and revision and draft date in the bottom-right, ending at
+  the text's right margin. Both end on the last line script text uses (line
+  54, or 58 on A4), as in the Fountain recommendation. The positions follow
+  professionally produced scripts (see
+  [Element positions](#element-positions)); the bold title and the two
+  blank lines are this plugin's choice, and both appear in those scripts. `Date` is used when there is no
   `Draft date`. Every other standard key prints. Two pairs share a place, so
   only one of each prints: `Draft date` over `Date`, and `Author` over
   `Authors`. The corner blocks keep one blank line between fields. Other
@@ -723,7 +729,7 @@ contact: |
   professionally produced scripts (see [Element positions](#element-positions)). _Why A4:_ writers outside North America print and
   submit on A4. _Why a setting and not the system language:_ the same script
   would then export with a different page count on different machines.
-  The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
+  The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top, ending at 7.25" from the page's left edge. `===` forces a page break.
   Scene headings and transitions print in bold capitals, and character
   names in capitals, whatever their case in the note.
 - **Element positions** (from the 1.5" left margin): action and scene
@@ -983,6 +989,18 @@ Two things didn't:
   page has room for 55 lines, but script text never goes past line 54
   (58 on A4). The 55th line held only `(MORE)`. Ours let any text use it,
   so pages held a line more and page counts came out about 2% short.
+
+Title pages and page numbers were measured next:
+
+- **Page numbers** are `2.`, 0.5" from the top, with none on the first
+  script page, as ours were, but they end at 7.25" from the page's edge
+  in most of the scripts. Ours ended at the 7.5" margin.
+- **Title pages** center on the page (4.25" in most, 4.37" in a few). Ours
+  centered on the text block, 4.5", so the title sat right of center. The
+  bottom-left block starts at 1" from the edge in most, not at the 1.5"
+  margin, and the corner blocks end around 9.6" to 10", above the line
+  script text stops at. The title is bold or underlined capitals (both are
+  common), with none to three blank lines between fields.
 
 Most of those scripts hang a parenthetical's `(` one column left of its
 text, so a wrapped second line starts at 3.0". That was left out: it shows

@@ -4,6 +4,7 @@ import { toStyledRuns } from "../fountain/inlineText";
 import type { StyledRun } from "../fountain/inlineText";
 import { COLUMNS_PER_LINE, fitToBox } from "./page";
 import type { FittedText, Page, PageLine, TextBox } from "./page";
+import { LINES_KEPT_FOR_MORE, textLinesPerPage } from "./paper";
 import type { Paper } from "./paper";
 import { boldRuns, plainRun, plainText, uppercaseRuns } from "./styledText";
 
@@ -40,7 +41,6 @@ const ROW_ENDS_SENTENCE = /[.?!…—-][)"'”’]*$/;
 const ACTION_FORCING_MARK = /^!(?!\[)/;
 const BLANK_ROWS_BETWEEN_BLOCKS = 1;
 const BLANK_ROWS_BEFORE_SCENE_HEADING = 2;
-const ROWS_KEPT_FOR_MORE = 1;
 
 type Row = FittedText;
 
@@ -65,12 +65,9 @@ interface DialogueRow {
 
 type LayoutItem = Block | typeof PAGE_BREAK;
 
-export function layoutScript(
-  lines: readonly string[],
-  { linesPerPage }: Paper,
-): Page[] {
+export function layoutScript(lines: readonly string[], paper: Paper): Page[] {
   const items = toLayoutItems(classifyLines(lines));
-  return paginate(items, linesPerPage - ROWS_KEPT_FOR_MORE).map((rows, index) =>
+  return paginate(items, textLinesPerPage(paper)).map((rows, index) =>
     toPage(rows, index + 1),
   );
 }
@@ -241,10 +238,10 @@ function dialogueBlock(
     minRowsOnPage:
       firstSplit === undefined
         ? rows.length
-        : header.length + firstSplit + more.length - ROWS_KEPT_FOR_MORE,
+        : header.length + firstSplit + more.length - LINES_KEPT_FOR_MORE,
     split: (freeRows) => {
       const bodyRowsThatFit =
-        freeRows + ROWS_KEPT_FOR_MORE - header.length - more.length;
+        freeRows + LINES_KEPT_FOR_MORE - header.length - more.length;
       const splitAt = bestDialogueSplit(
         body,
         splitPoints.filter((point) => point <= bodyRowsThatFit),

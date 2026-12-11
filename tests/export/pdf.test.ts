@@ -113,6 +113,22 @@ describe("renderPdf", () => {
     ]);
   });
 
+  it("ends the page number at 7.25 inches, half an inch from the top", async () => {
+    const pages = layoutScript(["One.", "", "===", "", "Two."], PAPERS.letter);
+    const { bytes } = await renderPdf(
+      pages,
+      COURIER_PRIME,
+      { title: "Numbers", author: null },
+      PAPERS.letter,
+    );
+    const pdf = await readPdf(bytes);
+    const numberStart = /([\d.]+) 747 Td/.exec(
+      pageContent(pdf, pageAt(pdf, 1)),
+    );
+    const twoCharacters = 2 * 12 * 0.599609;
+    expect(Number(numberStart?.[1]) + twoCharacters).toBeCloseTo(7.25 * 72, 2);
+  });
+
   it("underlines underlined text", async () => {
     const pages = layoutScript(["She _never_ lies."], PAPERS.letter);
     const { bytes } = await renderPdf(
