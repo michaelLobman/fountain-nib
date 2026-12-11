@@ -775,6 +775,8 @@ src/
     titlePage.ts           Title page fields → title page.
     scriptDocument.ts      Note text and frontmatter → all pages and the PDF's metadata.
     exportFileName.ts      `<title> <date>.pdf`, numbered so nothing is overwritten.
+    saveWithFreeName.ts    Saves under the next free name if another save took the
+                           chosen one first (the vault's calls are passed in).
     missingCharacters.ts   The notice naming characters Courier Prime can't print.
     pdf.ts                 Turns pages' rows and columns into points and styled runs
                            into Courier Prime faces, for pdfWriter.ts. Font bytes are

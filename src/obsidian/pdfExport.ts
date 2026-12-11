@@ -3,6 +3,7 @@ import type { App, Plugin, WorkspaceLeaf } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
 import { missingCharactersWarning } from "../export/missingCharacters";
 import type { RenderedPdf } from "../export/pdf";
+import { saveWithFreeName } from "../export/saveWithFreeName";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { parseFrontmatter } from "../fountain/frontmatter";
 import type { Frontmatter } from "../fountain/scriptNote";
@@ -13,7 +14,6 @@ const COMMAND_NAME = "Export to PDF";
 const MENU_ICON = "file-down";
 const WARNING_DURATION_MS = 15_000;
 const ERROR_DURATION_MS = 15_000;
-const SAVE_ATTEMPTS = 3;
 const PDF_VIEW_TYPE = "pdf";
 
 export function registerPdfExport(plugin: Plugin): void {
@@ -106,19 +106,14 @@ async function savePdf(app: App, file: TFile): Promise<SavedPdf> {
   const { bytes, missingCharacters, title } = await buildPdf(app, file);
   const name = exportName(title, file.basename);
   const data = bytes.slice().buffer;
-  for (let attempt = 1; ; attempt++) {
-    const path = exportPath(file.parent?.path ?? "", name, new Date(), (p) =>
-      fileExists(app, p),
-    );
-    try {
-      return {
-        pdf: await app.vault.createBinary(path, data),
-        missingCharacters,
-      };
-    } catch (error) {
-      if (attempt >= SAVE_ATTEMPTS || !fileExists(app, path)) throw error;
-    }
-  }
+  const exists = (path: string): boolean => fileExists(app, path);
+  const pdf = await saveWithFreeName({
+    choosePath: () =>
+      exportPath(file.parent?.path ?? "", name, new Date(), exists),
+    exists,
+    create: (path) => app.vault.createBinary(path, data),
+  });
+  return { pdf, missingCharacters };
 }
 
 function fileExists(app: App, path: string): boolean {
