@@ -1,5 +1,4 @@
 import type { Plugin } from "obsidian";
-import { ATKINSON_HYPERLEGIBLE_MONO } from "../fonts/atkinsonHyperlegibleMono";
 
 const FONT_FAMILY = "Fountain Nib Atkinson Hyperlegible Mono";
 
@@ -24,21 +23,33 @@ export function registerEditorFont(plugin: Plugin): FontLoader {
 }
 
 function addFontFaces(doc: Document): () => void {
-  const FontFaceInWindow = doc.defaultView?.FontFace ?? FontFace;
-  const faces = ATKINSON_HYPERLEGIBLE_MONO.map(
-    ({ file, descriptors }) =>
-      new FontFaceInWindow(FONT_FAMILY, file.slice(), descriptors),
-  );
-  for (const face of faces) {
-    doc.fonts.add(face);
-    face.load().catch((error: unknown) => {
-      console.error(
-        "Fountain Nib: couldn't load Atkinson Hyperlegible Mono",
-        error,
-      );
-    });
-  }
+  const faces: FontFace[] = [];
+  let isRemoved = false;
+  import("../fonts/atkinsonHyperlegibleMono")
+    .then(({ ATKINSON_HYPERLEGIBLE_MONO }) => {
+      if (isRemoved) return;
+      const FontFaceInWindow = doc.defaultView?.FontFace ?? FontFace;
+      for (const { file, descriptors } of ATKINSON_HYPERLEGIBLE_MONO) {
+        const face = new FontFaceInWindow(
+          FONT_FAMILY,
+          file.slice(),
+          descriptors,
+        );
+        faces.push(face);
+        doc.fonts.add(face);
+        void face.load().catch(reportFontError);
+      }
+    })
+    .catch(reportFontError);
   return () => {
+    isRemoved = true;
     for (const face of faces) doc.fonts.delete(face);
   };
+}
+
+function reportFontError(error: unknown): void {
+  console.error(
+    "Fountain Nib: couldn't load Atkinson Hyperlegible Mono",
+    error,
+  );
 }

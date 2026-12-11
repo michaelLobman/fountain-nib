@@ -4,7 +4,6 @@ import { exportName, exportPath } from "../export/exportFileName";
 import { missingCharactersWarning } from "../export/missingCharacters";
 import type { RenderedPdf } from "../export/pdf";
 import { layoutScriptDocument } from "../export/scriptDocument";
-import { COURIER_PRIME } from "../fonts/courierPrime";
 import { parseFrontmatter } from "../fountain/frontmatter";
 import type { Frontmatter } from "../fountain/scriptNote";
 import { openMarkdownViews } from "./markdownViews";
@@ -137,7 +136,10 @@ interface BuiltPdf extends RenderedPdf {
 
 async function buildPdf(app: App, file: TFile): Promise<BuiltPdf> {
   const text = await currentText(app, file);
-  const { renderPdf } = await import("../export/pdf");
+  const [{ renderPdf }, { COURIER_PRIME }] = await Promise.all([
+    import("../export/pdf"),
+    import("../fonts/courierPrime"),
+  ]);
   const { pages, info } = layoutScriptDocument(
     text,
     frontmatterOf(text) ?? app.metadataCache.getFileCache(file)?.frontmatter,

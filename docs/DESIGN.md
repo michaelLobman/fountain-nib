@@ -375,7 +375,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   and rare Latin letters such as ō) come from the fallback monospace font
   and may not keep the column. The font is added to a window the first
   time a script note shows there (a script tab, or a script editor
-  anywhere, such as a canvas card), not when the plugin loads. _Why:_ most
+  anywhere, such as a canvas card), not when the plugin loads; its files
+  are only decoded then too. _Why:_ most
   vaults open more often than they show a script.
 - **Line breaks:** the editor and the PDF break lines by the same rules,
   so each line ends at the same word in both: at spaces, which hang past
@@ -883,11 +884,15 @@ columns to points and draws.
   Hyperlegible Mono's two variable files, 107 KB together). Fonts are
   shipped unmodified, as their licenses ask of files that keep the name. The plugin has no runtime dependencies: it writes PDFs
   with its own `export/pdfWriter.ts` (see [Bundle](#bundle)).
-- **The PDF code loads on first export:** `obsidian/pdfExport.ts` imports
-  `export/pdf.ts` with `import()`, which esbuild keeps in the one `main.js`
-  but runs only when called. This mattered most with pdf-lib and fontkit,
-  which took about 45 ms to load at every Obsidian launch; it still keeps
-  export code from running at startup.
+- **Fonts and the PDF code load when first needed:** `obsidian/pdfExport.ts`
+  imports `export/pdf.ts` and Courier Prime with `import()`, and
+  `obsidian/editorFont.ts` imports Atkinson Hyperlegible Mono the same way
+  when a script note first shows. esbuild keeps these in the one `main.js`
+  but runs them only when called, so the fonts' base64 (about 450 KB) is
+  decoded on first use, not at every Obsidian launch. Lazy loading mattered
+  most with pdf-lib and fontkit, which took about 45 ms to load at launch.
+  _Cost:_ the editor font arrives a moment later the first time a script
+  shows, which a font loaded with `FontFace` did already.
 - No Node type definitions are loaded (`"types": []`), so code in `src/`
   can't use Node APIs by accident: the plugin must run on mobile.
 - Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,
