@@ -1001,6 +1001,10 @@ Title pages and page numbers were measured next:
   margin, and the corner blocks end around 9.6" to 10", above the line
   script text stops at. The title is bold or underlined capitals (both are
   common), with none to three blank lines between fields.
+- **Centered text** in the script (title cards, dates, `PART ONE`)
+  centers on the text block, at 4.5", in three of the four scripts that
+  have it, as ours already did; the fourth sits about 0.35" further left.
+  So the title page centers on the page and script text on the text block.
 
 Most of those scripts hang a parenthetical's `(` one column left of its
 text, so a wrapped second line starts at 3.0". That was left out: it shows
