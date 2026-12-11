@@ -27,9 +27,10 @@ export default class FountainNibPlugin extends Plugin {
       new FountainNibSettingTab(this.app, this, {
         current: () => this.settings,
         update: async (changes) => {
-          this.settings = { ...this.settings, ...changes };
+          const settings = { ...this.settings, ...changes };
+          await this.saveData(settings);
+          this.settings = settings;
           refreshScriptViews();
-          await this.saveData(this.settings);
         },
       }),
     );

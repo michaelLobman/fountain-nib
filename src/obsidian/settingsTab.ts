@@ -40,6 +40,7 @@ export class FountainNibSettingTab extends PluginSettingTab {
             } catch (error) {
               console.error("Fountain Nib: couldn't save settings", error);
               new Notice("Couldn't save Fountain Nib settings.");
+              dropdown.setValue(this.store.current().colorScheme);
             }
           }),
       );
