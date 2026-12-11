@@ -78,8 +78,11 @@ scripts are under [Decisions](#marking-script-notes)). The frontmatter is in Obs
 _Why `.md` and not `.fountain`:_ everything leaves Obsidian as a PDF, so
 nothing needs to stay in pure Fountain format, and `.md` keeps Obsidian's
 links, tags, search, and properties working. To bring in a script from other Fountain apps,
-export it as `.fountain`, rename it to `.md`, and add `fountain: true`. Its
-Fountain notes (`[[ ]]`) stay notes (see [Notes](#notes)).
+paste its text into a new note and run **Make this note a script** (or
+rename a `.fountain` file to `.md` and add `fountain: true`). Its
+Fountain notes (`[[ ]]`) stay notes (see [Notes](#notes)). Import and
+export commands for `.fountain` files were weighed on 2026-12-11 and left
+out: pasting does the same job.
 
 ## Fountain support
 

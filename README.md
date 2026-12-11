@@ -53,6 +53,10 @@ Or run **Make this note a script** from the command palette, which adds
 the property for you. To skip even that, keep it in a template (the core **Templates**
 plugin) and insert that into each new script.
 
+To bring in a script from other Fountain apps, paste its text into a new
+note and run **Make this note a script**. A title page at the top still
+works as the title page.
+
 Scene headings, transitions, and character names are written in capitals
 when you press Enter at the end of the line: `int. office - night` becomes
 `INT. OFFICE - NIGHT`. While you type, the line already shows in capitals.
