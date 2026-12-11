@@ -5,6 +5,7 @@ import type { Page } from "../../src/export/page";
 import { plainText } from "../../src/export/styledText";
 
 const LINES_PER_PAGE = PAPERS.letter.linesPerPage;
+const TEXT_LINES_PER_PAGE = LINES_PER_PAGE - 1;
 
 function layout(script: string): Page[] {
   return layoutScript(script.split("\n"), PAPERS.letter);
@@ -60,7 +61,7 @@ describe("layoutScript: elements", () => {
       " ".repeat(14) + "(quietly)",
       " ".repeat(10) + "Where is it?",
       "",
-      " ".repeat(53) + "CUT TO:",
+      " ".repeat(49) + "CUT TO:",
       "",
       " ".repeat(26) + "THE END",
     ]);
@@ -226,42 +227,56 @@ describe("layoutScript: pages", () => {
     expect(layout("===\n\nOne.\n\n===\n\n===\n\nTwo.")).toHaveLength(2);
   });
 
-  it("fills an A4 page with at most 59 lines", () => {
-    const pages = layoutScript(actionLines(62).split("\n"), PAPERS.a4);
-    expect(pages.map((page) => page.lines.length)).toEqual([59, 3]);
+  it("fills an A4 page with at most 58 lines of text", () => {
+    const pages = layoutScript(actionLines(61).split("\n"), PAPERS.a4);
+    expect(pages.map((page) => page.lines.length)).toEqual([58, 3]);
   });
 
-  it("fills a page with at most 55 lines", () => {
-    const pages = layout(actionLines(LINES_PER_PAGE + 3));
-    expect(pages.map((page) => page.lines.length)).toEqual([LINES_PER_PAGE, 3]);
+  it("fills a page with at most 54 lines of text", () => {
+    const pages = layout(actionLines(TEXT_LINES_PER_PAGE + 3));
+    expect(pages.map((page) => page.lines.length)).toEqual([
+      TEXT_LINES_PER_PAGE,
+      3,
+    ]);
+  });
+
+  it("lets (MORE) take the line below the last line of text", () => {
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 4, "Fill");
+    const pages = layout(`${filler}\n\nMARA\n${actionLines(6)}`);
+    expect(pageText(pages[0])).toHaveLength(LINES_PER_PAGE);
+    expect(
+      pageText(pages[0])
+        .slice(-3)
+        .map((row) => row.trim()),
+    ).toEqual(["Line 1.", "Line 2.", "(MORE)"]);
   });
 
   it("splits long action, leaving at least two lines on each page", () => {
-    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 3, "Fill");
     const pages = layout(`${filler}\n\n${actionLines(4)}`);
     expect(pageText(pages[0]).slice(-2)).toEqual(["Line 1.", "Line 2."]);
     expect(pageText(pages[1])).toEqual(["Line 3.", "Line 4."]);
   });
 
   it("moves short action to the next page rather than split off one line", () => {
-    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 3, "Fill");
     const pages = layout(`${filler}\n\n${actionLines(3)}`);
     expect(pageText(pages[1])).toEqual(["Line 1.", "Line 2.", "Line 3."]);
   });
 
   it("does not split action after a line that ends inside a word", () => {
-    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 3, "Fill");
     const action = `${words(11)} abcd-efghijkl ${words(11)}`;
     const pages = layout(`${filler}\n\n${action}`);
     expect(pageText(pages[0]).at(-1)).toBe(
-      `Fill ${String(LINES_PER_PAGE - 3)}.`,
+      `Fill ${String(TEXT_LINES_PER_PAGE - 3)}.`,
     );
     expect(pageText(pages[1])).toHaveLength(4);
     expect(pageText(pages[1])[1]?.endsWith("abcd-")).toBe(true);
   });
 
   it("does not leave a scene heading alone at the bottom of a page", () => {
-    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 3, "Fill");
     const pages = layout(
       `${filler}\n\nINT. HALL - DAY\n\nShe runs.\nShe stops.`,
     );
@@ -274,17 +289,17 @@ describe("layoutScript: pages", () => {
   });
 
   it("starts a scene heading at the top of a page without blank lines", () => {
-    const filler = actionLines(LINES_PER_PAGE, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE, "Fill");
     const pages = layout(`${filler}\n\nINT. HALL - DAY\n\nShe runs.`);
     expect(pageText(pages[1])).toEqual(["INT. HALL - DAY", "", "She runs."]);
   });
 
   it("carries the end of the action over with a transition that doesn't fit", () => {
-    const pages = layout(`${actionLines(LINES_PER_PAGE - 1)}\n\nCUT TO:`);
-    expect(pageText(pages[0]).at(-1)).toBe("Line 52.");
+    const pages = layout(`${actionLines(TEXT_LINES_PER_PAGE - 1)}\n\nCUT TO:`);
+    expect(pageText(pages[0]).at(-1)).toBe("Line 51.");
     expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
+      "Line 52.",
       "Line 53.",
-      "Line 54.",
       "",
       "CUT TO:",
     ]);
@@ -305,11 +320,11 @@ describe("layoutScript: pages", () => {
 
   it("keeps FADE OUT and THE END together with the action before them", () => {
     const pages = layout(
-      `${actionLines(LINES_PER_PAGE - 3)}\n\nFADE OUT.\n\nTHE END`,
+      `${actionLines(TEXT_LINES_PER_PAGE - 3)}\n\nFADE OUT.\n\nTHE END`,
     );
     expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
+      "Line 50.",
       "Line 51.",
-      "Line 52.",
       "",
       "FADE OUT.",
       "",
@@ -318,7 +333,7 @@ describe("layoutScript: pages", () => {
   });
 
   it("does not leave a character name alone at the bottom of a page", () => {
-    const filler = actionLines(LINES_PER_PAGE - 3, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 3, "Fill");
     const pages = layout(`${filler}\n\nMARA\nOne.\nTwo.`);
     expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
       "MARA",
@@ -328,16 +343,15 @@ describe("layoutScript: pages", () => {
   });
 
   it("splits long dialogue with (MORE) and (CONT'D)", () => {
-    const filler = actionLines(LINES_PER_PAGE - 5, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 5, "Fill");
     const pages = layout(`${filler}\n\nMARA (V.O.)\n${actionLines(6)}`);
     expect(
       pageText(pages[0])
         .slice(-5)
         .map((row) => row.trim()),
-    ).toEqual(["", "MARA (V.O.)", "Line 1.", "Line 2.", "(MORE)"]);
+    ).toEqual(["MARA (V.O.)", "Line 1.", "Line 2.", "Line 3.", "(MORE)"]);
     expect(pageText(pages[1]).map((row) => row.trim())).toEqual([
       "MARA (V.O.) (CONT'D)",
-      "Line 3.",
       "Line 4.",
       "Line 5.",
       "Line 6.",
@@ -347,7 +361,7 @@ describe("layoutScript: pages", () => {
   it.each(["MARA (CONT'D)", "MARA (CONT’D)", "MARA (cont'd)"])(
     "does not repeat (CONT'D) after %s",
     (name) => {
-      const filler = actionLines(LINES_PER_PAGE - 5, "Fill");
+      const filler = actionLines(TEXT_LINES_PER_PAGE - 5, "Fill");
       const pages = layout(`${filler}\n\n${name}\n${actionLines(6)}`);
       expect(pageText(pages[1])[0]?.trim()).toBe(name.toUpperCase());
     },
@@ -370,7 +384,7 @@ describe("layoutScript: pages", () => {
   });
 
   it("does not end a page on a parenthetical", () => {
-    const filler = actionLines(LINES_PER_PAGE - 6, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 6, "Fill");
     const pages = layout(
       `${filler}\n\nMARA\nOne.\nTwo.\n(beat)\nThree.\nFour.`,
     );
@@ -383,7 +397,7 @@ describe("layoutScript: pages", () => {
   });
 
   it("prefers to split dialogue after a sentence ends", () => {
-    const filler = actionLines(LINES_PER_PAGE - 7, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 7, "Fill");
     const speech = ["One.", "Two.", "three", "four", "five", "six"].join("\n");
     const pages = layout(`${filler}\n\nMARA\n${speech}`);
     expect(
@@ -395,11 +409,11 @@ describe("layoutScript: pages", () => {
   });
 
   it("does not split dialogue after a line that ends inside a word", () => {
-    const filler = actionLines(LINES_PER_PAGE - 5, "Fill");
+    const filler = actionLines(TEXT_LINES_PER_PAGE - 4, "Fill");
     const speech = `${words(5)} abcdefghijklm-nopqrstuvw ${words(6)}`;
     const pages = layout(`${filler}\n\nMARA\n${speech}`);
     expect(pageText(pages[0]).at(-1)).toBe(
-      `Fill ${String(LINES_PER_PAGE - 5)}.`,
+      `Fill ${String(TEXT_LINES_PER_PAGE - 4)}.`,
     );
     expect(pageText(pages[1])[0]?.trim()).toBe("MARA");
     expect(pageText(pages[1])[2]?.trim().endsWith("abcdefghijklm-")).toBe(true);

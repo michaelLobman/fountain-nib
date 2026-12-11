@@ -139,6 +139,7 @@ body.is-phone .fn-script-view {
 .markdown-source-view.mod-cm6 .cm-line.fn-transition,
 .markdown-preview-view .fn-transition {
   text-align: end;
+  padding-inline-end: calc(100% * 4 / 60);
   font-weight: var(--bold-weight, 700);
   color: var(--fn-transition-color);
 }
@@ -146,6 +147,7 @@ body.is-phone .fn-script-view {
 .markdown-source-view.mod-cm6 .cm-line.fn-transition.fn-fade-in,
 .markdown-preview-view .fn-transition.fn-fade-in {
   text-align: start;
+  padding-inline-end: 0;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-centered,

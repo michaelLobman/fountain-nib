@@ -128,7 +128,7 @@ the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
 PDFs are US Letter. For A4, open **Settings → Fountain Nib** and set
 **Paper size** to **A4**. The text keeps the same width, so lines break at
-the same words; an A4 page holds 59 lines instead of 55.
+the same words; an A4 page holds 58 lines of script instead of 54.
 
 Script notes are written in Atkinson Hyperlegible Mono, a font the Braille
 Institute designed to be easy to read; the PDF is set in Courier Prime, the

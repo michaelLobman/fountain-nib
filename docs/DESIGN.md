@@ -716,9 +716,11 @@ contact: |
   1.5" left margin and 1" top margin on both. The text block is the same
   6" (60 columns) on both papers, so every line breaks at the same word and
   the editor still matches the PDF line for line; A4's narrower page leaves
-  a 0.77" right margin instead of 1". Letter holds 55 lines per page and A4,
-  which is 0.69" taller, holds 59, keeping a bottom margin of at least 0.83"
-  (`export/paper.ts`). _Why A4:_ writers outside North America print and
+  a 0.77" right margin instead of 1". Letter has 55 lines per page and A4,
+  which is 0.69" taller, has 59, keeping a bottom margin of at least 0.83"
+  (`export/paper.ts`). Script text fills all but the last of them (54 on
+  Letter, 58 on A4); the last line only ever holds a `(MORE)`, as in
+  professionally produced scripts (see [Element positions](#element-positions)). _Why A4:_ writers outside North America print and
   submit on A4. _Why a setting and not the system language:_ the same script
   would then export with a different page count on different machines.
   The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
@@ -727,10 +729,11 @@ contact: |
 - **Element positions** (from the 1.5" left margin): action and scene
   headings use the full 6"; character names start 2" in; dialogue starts
   1" in and is 3.5" wide; parentheticals start 1.4" in and are 2.5" wide;
-  transitions are right-aligned; centered text is centered. These match the
-  editor's proportions. From the page's edge that is 3.5" for names, 2.5"
-  for dialogue and 2.9" for parentheticals, as in professionally produced
-  scripts (see [Element positions](#element-positions)).
+  transitions are right-aligned and end 0.4" short of the right margin;
+  centered text is centered. These match the editor's proportions. From the
+  page's edge that is 3.5" for names, 2.5" for dialogue, 2.9" for
+  parentheticals and 7.1" for the end of a transition, as in professionally
+  produced scripts (see [Element positions](#element-positions)).
 - **Spacing:** consecutive lines of one element stay together, and elements
   are separated by exactly one blank line, however many blank lines the note
   has. Scene headings get two blank lines before them (the usual industry default),
@@ -841,7 +844,7 @@ tests/          Vitest: the pure modules, the editor field, reading view (happy-
 ```
 
 **The page model.** Layout works on a monospaced grid: a page is 55 rows (59 on
-A4) of 60 columns, and every line is placed at a row and column. Courier Prime is
+A4, the last kept for `(MORE)`) of 60 columns, and every line is placed at a row and column. Courier Prime is
 monospaced, so this is exact, and it keeps all layout decisions (wrapping,
 alignment, pagination) in pure, testable code. `pdf.ts` only converts rows and
 columns to points and draws.
@@ -968,6 +971,18 @@ and 35 characters wide, parentheticals at 2.9" and 25 wide, and names at
 3.5". Older ones use other margins but keep a name 1" right of its
 dialogue. Dialogue already matched; names and parentheticals moved two
 columns left.
+
+The same scripts were then checked for the rest of the page. Top margin,
+line height, and two blank lines before a scene heading already matched.
+Two things didn't:
+
+- **Transitions** are right-aligned in all of them but end at 7.1" from
+  the page's edge (column 56), not at the 7.5" margin. Ours ended at the
+  margin, four columns further right.
+- **Page length:** their first line sits where ours does, 1" down, and the
+  page has room for 55 lines, but script text never goes past line 54
+  (58 on A4). The 55th line held only `(MORE)`. Ours let any text use it,
+  so pages held a line more and page counts came out about 2% short.
 
 Most of those scripts hang a parenthetical's `(` one column left of its
 text, so a wrapped second line starts at 3.0". That was left out: it shows
