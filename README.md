@@ -35,7 +35,7 @@ No features for the studio execs who don't read our scripts anyway.
 
 No dual dialogue, because no one really needs it.
 
-No "production" features, because if it gets to that point, it's someone else's job anyway.
+No "production" features, because if it gets to that point, it's someone else's job.
 
 No `.fdx` export, because that's not really the point.
 
