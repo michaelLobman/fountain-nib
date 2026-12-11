@@ -45,13 +45,8 @@ body.theme-dark {
   caret-animation: manual;
 }
 
-.fn-script-view,
-.markdown-source-view.mod-cm6,
-.markdown-preview-view {
-  --fn-char-width: 0.632em;
-}
-
 .fn-script-view {
+  --fn-char-width: 0.632em;
   --fn-page-width: calc(60 * var(--fn-char-width));
   --file-line-width: var(--fn-page-width);
 }
@@ -67,8 +62,7 @@ body.theme-dark {
   max-width: var(--fn-page-width);
 }
 
-.markdown-source-view.mod-cm6,
-.markdown-preview-view {
+:is(.fn-character, .fn-dialogue, .fn-parenthetical) {
   --fn-character-start: calc(100% * 22 / 60);
   --fn-dialogue-start: calc(100% * 10 / 60);
   --fn-dialogue-end: calc(100% * 15 / 60);

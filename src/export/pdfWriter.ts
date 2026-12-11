@@ -82,8 +82,6 @@ export function textWidth(
   return (units * size) / font.unitsPerEm;
 }
 
-// Every stream is compressed before anything is written, so objects land
-// in the file in the same order on every export.
 export async function writePdf(
   pages: readonly PdfPage[],
   info: PdfInfo,

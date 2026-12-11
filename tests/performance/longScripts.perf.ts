@@ -6,9 +6,6 @@ import { layoutScriptDocument } from "../../src/export/scriptDocument";
 import { COURIER_PRIME } from "../../src/fonts/courierPrime";
 import { longScript, scriptPageCount } from "../support/longScript";
 
-// Timings only: nothing here fails on speed, because timings vary by machine.
-// Run with `npm run bench` and compare the table before and after a change.
-
 const PAGE_COUNTS = [90, 120, 150, 180];
 const WARMUP_RUNS = 3;
 const KEYSTROKES = 50;

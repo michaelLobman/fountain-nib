@@ -10,12 +10,6 @@ import { layoutScriptDocument } from "../../src/export/scriptDocument";
 import { COURIER_PRIME } from "../../src/fonts/courierPrime";
 import { longScript } from "../support/longScript";
 
-// tests/support/pdfReader.ts reads back exactly what our writer writes, so it
-// can't tell whether other software accepts the file. These tests open an
-// export with readers we didn't write: pdf.js (Obsidian's PDF viewer) always,
-// and qpdf's structural check where qpdf is installed. CI sets REQUIRE_QPDF so
-// the qpdf check can't be skipped there.
-
 const PAGES = 120;
 const hasQpdf = spawnSync("qpdf", ["--version"]).status === 0;
 
