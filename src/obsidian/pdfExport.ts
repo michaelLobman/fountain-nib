@@ -1,4 +1,10 @@
-import { Notice, TFile, getFrontMatterInfo, parseYaml } from "obsidian";
+import {
+  FileView,
+  Notice,
+  TFile,
+  getFrontMatterInfo,
+  parseYaml,
+} from "obsidian";
 import type { App, Plugin, WorkspaceLeaf } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
 import { missingCharactersWarning } from "../export/missingCharacters";
@@ -59,15 +65,24 @@ export function registerPdfExport(plugin: Plugin): void {
 
 type PdfOpener = (script: TFile, pdf: TFile) => Promise<void>;
 
+interface OpenedPdf {
+  readonly leaf: WorkspaceLeaf;
+  readonly path: string;
+}
+
 function pdfOpener(app: App): PdfOpener {
-  const leaves = new Map<string, WorkspaceLeaf>();
+  const lastOpened = new Map<string, OpenedPdf>();
+  const isStillShowing = ({ leaf, path }: OpenedPdf): boolean =>
+    app.workspace.getLeavesOfType(PDF_VIEW_TYPE).includes(leaf) &&
+    leaf.view instanceof FileView &&
+    leaf.view.file?.path === path;
   return async (script, pdf) => {
-    const previous = leaves.get(script.path);
-    const isReusable =
-      previous !== undefined &&
-      app.workspace.getLeavesOfType(PDF_VIEW_TYPE).includes(previous);
-    const leaf = isReusable ? previous : app.workspace.getLeaf("tab");
-    leaves.set(script.path, leaf);
+    const previous = lastOpened.get(script.path);
+    const leaf =
+      previous && isStillShowing(previous)
+        ? previous.leaf
+        : app.workspace.getLeaf("tab");
+    lastOpened.set(script.path, { leaf, path: pdf.path });
     await leaf.openFile(pdf, { active: true });
   };
 }
