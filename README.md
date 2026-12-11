@@ -9,50 +9,35 @@ styling and PDF export.
 
 ## Why Fountain Nib
 
-I love writing.
+I love writing. And discovering Fountain syntax reminded me of why -- a script that still looks like a script as plain text.
 
-Fountain syntax is brilliant: a script that still looks like a script as plain
-text. But capitalizing everything slows you down, the plain text is harder to
-read, and no one wants to upload their script somewhere just to format it. I
-looked for software that fixed that, but everything was a little off. So I
-built it.
+Simple and brilliant.
+
+But... Capitalizing everything slows you down, plain text is harder to read, and no one wants to upload their script somewhere just to format it. I looked for software that had everything I wanted but couldn't find it. So I built it.
 
 What was I looking for?
 
-**Colors.** I always use dark mode, so I put great care into the theme. It's
-called Sky, and it's built on best practice and the strictest accessibility
-standards: a dark gray page, off-white text, sky blue headings. I tried every
-shade of every color and kept coming back to sky. But to each their own: the
-plugin follows your light or dark setting, every color can be overridden, and
-Monochrome is there too, tested just as rigorously.
+**Colors.** I always use dark mode, so I put great care into the theme. It's called Sky, and it's built on best practice and the strictest accessibility standards: a dark grey page, off-white text, sky blue headings. I tried every shade of every color and kept coming back to sky. But to each their own -- the plugin follows your light or dark setting, every color can be overridden, and Monochrome is there too, tested just as rigorously.
 
-**Font.** Final scripts will always be in Courier. I wanted something more
-legible, modern, and pleasant to look at while writing. But spacing on the
-page is paramount. A line that wraps at the wrong moment can kill the emotion.
-What a script looks like on the final page matters while you're writing it.
-So I designed the editor and the export together, so every line breaks at the
-same word in both, even in different fonts. You're welcome.
+**Font.** Final scripts will always be in Courier. I wanted something more legible, modern, and pleasant to look at while writing. But what a script looks like on the final page matters while you're writing it. A line that wraps the wrong word at the wrong time kills the moment. I designed the editor and the export together, so every line breaks at the same word in both, even with their different fonts.
 
-**Formatting.** When it's clear what you're typing, the formatting is there.
-Type a character's name in capitals once (or force it with `@`), and from
-then on `mike` plus Enter is enough. Scene headings show in capitals as soon
-as you type `int.` or `ext.`, the text is capitalized when you press Enter,
-and you get the blank line after it for free.
+**Formatting.** When it's clear what you're typing, the formatting is there. Type a character's name in capitals once (or force it with `@`), and from then on `mike` plus Enter is enough. Scene headings show in capitals as soon as you type `int.` or `ext.`, the text is capitalized when you press Enter, and you get the blank line after it for free. Just like the plugin! Popular transitions are likewise capitalized, bolded, and colored when recognized.
 
-**Mobile.** I write all day long, so I want a good script experience on my
-phone too. Obsidian handles the hard part, syncing between computer and
-phone. I just had to make a script readable and writable on a small screen.
-It took a lot of writing and trial and error, but it's the best I've found.
+**Mobile.** I am always writing, so the experience on the phone matters too. Obsidian handles the hard part, syncing between computer and phone. I just had to make a script readable and writable on a small screen. It took a lot of writing and trial and error, but it's the best I've found.
 
-**Easy export.** When it's done, it's done. Right-click and save it. Then
-you're going to change it, so re-exporting should be just as easy. It is.
+**Easy export.** When it's done, it's done. Right-click and save it. Then you're going to change it, so re-exporting should be just as easy. It is.
 
 **Obsidian.** I like writing in it, so it had to work there.
 
-And that's about it. No features for the studio execs who don't read our
-scripts anyway. No dual dialogue, because no one really needs it. No `.fdx`
-export, because that's not really the point. I hear there are great apps that
-do it.
+And that's about it.
+
+No features for the studio execs who don't read our scripts anyway.
+
+No dual dialogue, because no one really needs it.
+
+No "production" features, because if it gets to that point, it's someone else's job anyway.
+
+No `.fdx` export, because that's not really the point.
 
 ## Getting started
 
