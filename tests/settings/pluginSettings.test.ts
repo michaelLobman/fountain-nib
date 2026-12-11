@@ -17,8 +17,22 @@ describe("parseSettings", () => {
 
   it("keeps a saved color scheme", () => {
     expect(parseSettings({ colorScheme: "monochrome" })).toEqual({
+      ...DEFAULT_SETTINGS,
       colorScheme: "monochrome",
     });
+  });
+
+  it("defaults to US Letter and keeps a saved paper size", () => {
+    expect(DEFAULT_SETTINGS.paperSize).toBe("letter");
+    expect(parseSettings({ paperSize: "a4" })).toEqual({
+      ...DEFAULT_SETTINGS,
+      paperSize: "a4",
+    });
+  });
+
+  it("falls back to the default for an unknown paper size", () => {
+    expect(parseSettings({ paperSize: "legal" })).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings({ paperSize: "A4" })).toEqual(DEFAULT_SETTINGS);
   });
 
   it("falls back to the default for an unknown or malformed scheme", () => {
@@ -28,9 +42,9 @@ describe("parseSettings", () => {
   });
 
   it("drops keys it doesn't know", () => {
-    expect(parseSettings({ colorScheme: "sky", extra: true })).toEqual({
-      colorScheme: "sky",
-    });
+    expect(parseSettings({ colorScheme: "sky", extra: true })).toEqual(
+      DEFAULT_SETTINGS,
+    );
   });
 });
 

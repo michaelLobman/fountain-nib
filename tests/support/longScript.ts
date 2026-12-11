@@ -1,3 +1,4 @@
+import { PAPERS } from "../../src/export/paper";
 import { layoutScript } from "../../src/export/layout";
 
 const FRONTMATTER = "---\nfountain: true\ntitle: Long Script\n---";
@@ -37,7 +38,7 @@ function scriptWithScenes(sceneCount: number): string {
 }
 
 export function scriptPageCount(text: string): number {
-  return layoutScript(text.split("\n")).length;
+  return layoutScript(text.split("\n"), PAPERS.letter).length;
 }
 
 export function longScript(pages: number): string {

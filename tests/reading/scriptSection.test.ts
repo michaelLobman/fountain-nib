@@ -12,7 +12,7 @@ function linesOf(...kinds: LineKind[]): ClassifiedLine[] {
 }
 
 function scriptLine(kind: LineKind, text: string): ClassifiedLine {
-  return { kind, text, printText: text, boneyard: [] };
+  return { kind, text, printText: text, unprinted: [] };
 }
 
 function classesOf(element: Element | null | undefined): string[] {

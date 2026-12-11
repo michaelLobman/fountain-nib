@@ -2,8 +2,9 @@ import { classifyLines, isForcedCharacter } from "../fountain/classify";
 import type { ClassifiedLine, LineKind } from "../fountain/classify";
 import { toStyledRuns } from "../fountain/inlineText";
 import type { StyledRun } from "../fountain/inlineText";
-import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
+import { COLUMNS_PER_LINE, fitToBox } from "./page";
 import type { FittedText, Page, PageLine, TextBox } from "./page";
+import type { Paper } from "./paper";
 import { boldRuns, plainRun, plainText, uppercaseRuns } from "./styledText";
 
 type ElementKind = Exclude<
@@ -61,9 +62,14 @@ interface DialogueRow {
 
 type LayoutItem = Block | typeof PAGE_BREAK;
 
-export function layoutScript(lines: readonly string[]): Page[] {
+export function layoutScript(
+  lines: readonly string[],
+  { linesPerPage }: Paper,
+): Page[] {
   const items = toLayoutItems(classifyLines(lines));
-  return paginate(items).map((rows, index) => toPage(rows, index + 1));
+  return paginate(items, linesPerPage).map((rows, index) =>
+    toPage(rows, index + 1),
+  );
 }
 
 function toLayoutItems(lines: readonly ClassifiedLine[]): LayoutItem[] {
@@ -333,7 +339,10 @@ function splittableBlock(rows: readonly Row[]): Block {
   };
 }
 
-function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
+function paginate(
+  items: readonly LayoutItem[],
+  linesPerPage: number,
+): (Row | null)[][] {
   const pages: (Row | null)[][] = [];
   let current: (Row | null)[] = [];
 
@@ -355,7 +364,7 @@ function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
     }
     let block = item;
     for (;;) {
-      const freeRows = LINES_PER_PAGE - current.length - blankRowsAbove(block);
+      const freeRows = linesPerPage - current.length - blankRowsAbove(block);
       if (rowsNeeded(block, items, index + 1) <= freeRows) {
         place(block, block.rows);
         return;
@@ -368,8 +377,8 @@ function paginate(items: readonly LayoutItem[]): (Row | null)[][] {
       } else if (current.length) {
         startNewPage();
       } else {
-        place(block, block.rows.slice(0, LINES_PER_PAGE));
-        const overflow = block.rows.slice(LINES_PER_PAGE);
+        place(block, block.rows.slice(0, linesPerPage));
+        const overflow = block.rows.slice(linesPerPage);
         if (!overflow.length) return;
         startNewPage();
         block = fixedBlock(overflow);

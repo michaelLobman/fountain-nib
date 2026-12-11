@@ -1,12 +1,14 @@
+import { PAPERS } from "../../src/export/paper";
 import { describe, expect, it } from "vitest";
 import {
   fieldLines,
   layoutTitlePage,
   scriptTitle,
 } from "../../src/export/titlePage";
-import { LINES_PER_PAGE } from "../../src/export/page";
 import type { Page } from "../../src/export/page";
 import { plainText } from "../../src/export/styledText";
+
+const LINES_PER_PAGE = PAPERS.letter.linesPerPage;
 
 function texts(page: Page): string[] {
   return page.lines.map((line) => plainText(line.runs));
@@ -26,6 +28,7 @@ describe("layoutTitlePage", () => {
       contact: "you@example.com\n555-0100\n",
     },
     "draft",
+    PAPERS.letter,
   );
 
   it("stacks title, credit, and author with two blank lines between", () => {
@@ -69,12 +72,16 @@ describe("layoutTitlePage", () => {
   });
 
   it("uses the file name when there is no title and leaves off empty fields", () => {
-    const fallback = layoutTitlePage({ credit: "", author: null }, "Heist");
+    const fallback = layoutTitlePage(
+      { credit: "", author: null },
+      "Heist",
+      PAPERS.letter,
+    );
     expect(texts(fallback)).toEqual(["HEIST"]);
   });
 
   it("prints emphasis in the title", () => {
-    const styled = layoutTitlePage({ title: "_HEIST_" }, "x");
+    const styled = layoutTitlePage({ title: "_HEIST_" }, "x", PAPERS.letter);
     expect(styled.lines[0]?.runs[0]?.style.underline).toBe(true);
   });
 });
@@ -126,6 +133,7 @@ describe("layoutTitlePage with every field", () => {
       contact: "you@example.com",
     },
     "x",
+    PAPERS.letter,
   );
 
   it("centers the source under the author", () => {
@@ -162,6 +170,7 @@ describe("layoutTitlePage with more text than fits", () => {
     const page = layoutTitlePage(
       { title: "THE DRAWER", notes: lines(60, "note"), contact: "you@x.io" },
       "draft",
+      PAPERS.letter,
     );
     const title = lineWithText(page, "THE DRAWER");
     const corner = page.lines.filter((line) => line !== title);
@@ -172,8 +181,21 @@ describe("layoutTitlePage with more text than fits", () => {
     expect(texts(page)).not.toContain("note 1");
   });
 
+  it("ends the corner blocks on the last row of an A4 page", () => {
+    const page = layoutTitlePage(
+      { title: "THE DRAWER", contact: "you@x.io" },
+      "draft",
+      PAPERS.a4,
+    );
+    expect(lineWithText(page, "you@x.io")?.row).toBe(58);
+  });
+
   it("drops centered lines that would run past the last row", () => {
-    const page = layoutTitlePage({ title: lines(60, "line") }, "draft");
+    const page = layoutTitlePage(
+      { title: lines(60, "line") },
+      "draft",
+      PAPERS.letter,
+    );
     expect(texts(page)[0]).toBe("LINE 1");
     expect(Math.max(...page.lines.map((line) => line.row))).toBe(
       LINES_PER_PAGE - 1,

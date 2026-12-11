@@ -477,6 +477,55 @@ describe("classifyLines: %% comments", () => {
   });
 });
 
+describe("classifyLines: Fountain notes", () => {
+  it("treats a line holding only a [[note]] as Markdown", () => {
+    expect(classify("Mara waits.\n\n[[check this]]\n\nBob leaves.")).toEqual([
+      "action",
+      "blank",
+      "markdown",
+      "blank",
+      "action",
+    ]);
+  });
+
+  it("leaves an inline [[note]] out of the printed text", () => {
+    const [line] = classifyLines(["Mara [[too slow?]] waits."]);
+    expect(line?.printText).toBe("Mara waits.");
+  });
+
+  it("reads a name followed by a [[note]] as a character", () => {
+    expect(classify("\nMARA [[louder]]\nHi.")).toEqual([
+      "blank",
+      "character",
+      "dialogue",
+    ]);
+  });
+
+  it("records where note text sits, across lines", () => {
+    const lines = classifyLines(["Mara [[a]] waits.", "[[cut", "this]] Go."]);
+    expect(lines.map((line) => line.unprinted)).toEqual([
+      [{ from: 5, to: 10 }],
+      [{ from: 0, to: 5 }],
+      [{ from: 0, to: 6 }],
+    ]);
+    expect(lines.map((line) => line.printText)).toEqual([
+      "Mara waits.",
+      "",
+      "Go.",
+    ]);
+  });
+
+  it("keeps an ![[embed]] as it was", () => {
+    const [line] = classifyLines(["Look. ![[photo.png]] Gone."]);
+    expect(line?.printText).toBe("Look. ![[photo.png]] Gone.");
+  });
+
+  it("ignores a note opener inside inline code", () => {
+    const [line] = classifyLines(["Type `[[x]]` now."]);
+    expect(line?.printText).toBe("Type `[[x]]` now.");
+  });
+});
+
 describe("classifyLines: Fountain boneyard and synopses", () => {
   it("treats a /* */ boneyard as Markdown, across lines", () => {
     expect(
@@ -515,7 +564,7 @@ describe("classifyLines: Fountain boneyard and synopses", () => {
       "",
       "Hi. */ Bob leaves.",
     ]);
-    expect(lines.map((line) => line.boneyard)).toEqual([
+    expect(lines.map((line) => line.unprinted)).toEqual([
       [{ from: 5, to: 17 }],
       [{ from: 0, to: 6 }],
       [],
@@ -527,9 +576,10 @@ describe("classifyLines: Fountain boneyard and synopses", () => {
     "Mara %% note %% waits.",
     "```\n/* code */\n```",
     "---\n/* x */\n---",
-  ])("records no boneyard for %j", (text) => {
+    "Look. ![[photo.png]]",
+  ])("records no unprinted text for %j", (text) => {
     expect(
-      classifyLines(text.split("\n")).flatMap((line) => line.boneyard),
+      classifyLines(text.split("\n")).flatMap((line) => line.unprinted),
     ).toEqual([]);
   });
 

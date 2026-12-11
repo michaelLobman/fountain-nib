@@ -17,7 +17,7 @@ update this file in the same commit as the code.
   in ordinary Obsidian notes.
 - A correct, professional PDF with a title page.
 - Stay out of the way: the plugin adds no UI except commands, one menu item,
-  and one setting (script colors).
+  and two settings (script colors and paper size).
 - The note's text is a script on its own: copied into any plain-text app or
   another Fountain app, it reads the way the editor shows it (see
   [Capitals](#editor-styling)).
@@ -55,8 +55,17 @@ update this file in the same commit as the code.
 ## Script notes
 
 A **script note** is a Markdown (`.md`) note with `fountain: true` in its
-frontmatter (properties). It can be in any folder. Nothing else is styled or
+frontmatter (properties). The property's name may be in any case
+(`Fountain: true`), as title-page properties may; its value must be the
+checkbox `true`. It can be in any folder. Nothing else is styled or
 exported, so there is no opt-out.
+
+The command **Make this note a script** adds the property to the open note
+(it is offered only for Markdown notes that aren't scripts yet). _Why:_ a
+new user who turns the plugin on sees nothing change until a note has the
+property, and the command is how they find out what to do without the
+README. It's a command, not a button, in keeping with the goal of adding
+no UI.
 
 Every feature applies only to script notes: styling (editor and reading
 view), capitals, and export.
@@ -69,9 +78,8 @@ scripts are under [Decisions](#marking-script-notes)). The frontmatter is in Obs
 _Why `.md` and not `.fountain`:_ everything leaves Obsidian as a PDF, so
 nothing needs to stay in pure Fountain format, and `.md` keeps Obsidian's
 links, tags, search, and properties working. To bring in a script from other Fountain apps,
-export it as `.fountain`, rename it to `.md`, and add `fountain: true`.
-Change its Fountain notes (`[[ ]]`) to `%% %%` comments first: in Obsidian
-`[[ ]]` is a link, and the PDF prints its text.
+export it as `.fountain`, rename it to `.md`, and add `fountain: true`. Its
+Fountain notes (`[[ ]]`) stay notes (see [Notes](#notes)).
 
 ## Fountain support
 
@@ -80,18 +88,44 @@ the Markdown adjustments listed below.
 
 ### Supported elements (v1)
 
-| Element       | Recognized when                                                                                                                                                                                                                                                                                                                                                                                                                                | Editor styling               |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Scene heading | Starts with `INT`, `EXT`, `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E` (any case), or `EST` (capitals only), followed by `.` or a space; or forced with a single leading `.` followed by a letter or digit. Must have a blank line (or the start of the script) before it and a blank line (or the end of the script) after it. With text directly under it, it is action, [never a character](#headings-and-transitions-are-never-names).       | Bold, accent color           |
-| Character     | An all-caps line (containing at least one letter, and not ending in `.`, `!`, `?` or `…` before any extension) with a blank line before it and a screenplay line (indented at most three spaces) right after it; or forced with a leading `@`; or, in the same places, a [known name](#character-names) in any case. An optional `(V.O.)`-style extension is allowed. A line that reads as a scene heading or transition is never a character. | Indented 2.2"                |
-| Dialogue      | The lines after a character, up to the next blank line.                                                                                                                                                                                                                                                                                                                                                                                        | Narrow column                |
-| Parenthetical | A line inside dialogue wrapped in `( )`.                                                                                                                                                                                                                                                                                                                                                                                                       | Indented, muted              |
-| Transition    | A line in capitals ending in `TO:`, or a [common transition or ending](#transitions) in any case, with blank lines on both sides; or forced with a leading `>` (without a closing `<`). With text directly under it, it is action, never a character.                                                                                                                                                                                          | Right-aligned, bold, colored |
-| FADE IN       | A line starting with `FADE IN` with a blank line (or the start of the script) before it, in capitals (`FADE IN ON:`) or just `fade in` in any case (`fade in:`); or forced with a leading `>`. `FADE INTO` doesn't count. A transition that opens the script, so it sits flush left as in a printed script.                                                                                                                                    | Left-aligned, bold, colored  |
-| Centered text | `>text<`                                                                                                                                                                                                                                                                                                                                                                                                                                       | Indented 2.2"                |
-| Page break    | A line of three or more `=`.                                                                                                                                                                                                                                                                                                                                                                                                                   | Subtle rule                  |
-| Emphasis      | `*italic*`, `**bold**`, `***bold italic***` (rendered by Obsidian), and `_underline_` (by the plugin).                                                                                                                                                                                                                                                                                                                                         | As named                     |
-| Action        | Any other line; forced with a leading `!` (`!FADE IN:` keeps a FADE IN line as action).                                                                                                                                                                                                                                                                                                                                                        | Plain                        |
+Each element, when it is recognized, and how the editor styles it:
+
+- **Scene heading** (bold, accent color): starts with `INT`, `EXT`,
+  `INT./EXT`, `INT/EXT`, `EXT/INT`, or `I/E` (any case), or `EST` (capitals
+  only), followed by `.` or a space; or forced with a single leading `.`
+  followed by a letter or digit. Must have a blank line (or the start of
+  the script) before it and a blank line (or the end of the script) after
+  it. With text directly under it, it is action,
+  [never a character](#headings-and-transitions-are-never-names).
+- **Character** (indented 2.2"): an all-caps line (containing at least one
+  letter, and not ending in `.`, `!`, `?` or `…` before any extension) with
+  a blank line before it and a screenplay line (indented at most three
+  spaces) right after it; or forced with a leading `@`; or, in the same
+  places, a [known name](#character-names) in any case. An optional
+  `(V.O.)`-style extension is allowed. A line that reads as a scene heading
+  or transition is never a character.
+- **Dialogue** (narrow column): the lines after a character, up to the
+  next blank line.
+- **Parenthetical** (indented, muted): a line inside dialogue wrapped in
+  `( )`.
+- **Transition** (right-aligned, bold, colored): a line in capitals ending
+  in `TO:`, or a [common transition or ending](#transitions) in any case,
+  with blank lines on both sides; or forced with a leading `>` (without a
+  closing `<`). With text directly under it, it is action, never a
+  character.
+- **FADE IN** (left-aligned, bold, colored): a line starting with
+  `FADE IN` with a blank line (or the start of the script) before it, in
+  capitals (`FADE IN ON:`) or just `fade in` in any case (`fade in:`); or
+  forced with a leading `>`. `FADE INTO` doesn't count. A transition that
+  opens the script, so it sits flush left as in a printed script.
+- **Centered text** (indented 2.2"): `>text<`.
+- **Page break** (subtle rule): a line of three or more `=`.
+- **Note** (faint): `[[text]]`, inline, on its own line, or across lines;
+  never printed (see [Notes](#notes)).
+- **Emphasis** (as named): `*italic*`, `**bold**`, `***bold italic***`
+  (rendered by Obsidian), and `_underline_` (by the plugin).
+- **Action** (plain): any other line; forced with a leading `!`
+  (`!FADE IN:` keeps a FADE IN line as action).
 
 ### Transitions
 
@@ -172,8 +206,9 @@ capitals once:
   [Editor styling](#editor-styling). Forced names (`@McCLANE`) keep their
   case.
 - _Why:_ typing capitals on a phone means toggling caps lock for every
-  name, and a lowercase `Matt` is action in other Fountain apps (see
-  [Decisions](#character-names-1) for the options weighed).
+  name, and a lowercase `Matt` is action in other Fountain apps. A
+  `characters:` list in the frontmatter was weighed and dropped: it has
+  to be kept up to date by hand.
 - **Name suggestions** (a popup offering `MATT` after typing `Ma`, or Tab
   completion) were left out; see
   [future/character-suggestions.md](future/character-suggestions.md).
@@ -188,15 +223,15 @@ three spaces**. Anything indented further is ordinary text.
 
 ### Not supported
 
-Dual dialogue (`^`), lyrics (`~`), sections (`#`), and Fountain notes
-(`[[ ]]`, which are links in Obsidian and print as text). Use Obsidian comments
-(`%% %%`) for notes to yourself.
+Dual dialogue (`^`), lyrics (`~`), and sections (`#`). Dual dialogue, scene
+numbers, and revision marks are left out on purpose; see
+[future/production-features.md](future/production-features.md).
 
 Synopses (`= text`) and boneyard (`/* */`) are ignored like comments, so they
 never print. A Fountain script brought in from another app may hold both, and
 printing them would leak private notes into the finished PDF.
 
-Boneyard text is shown faint in the editor (`fn-boneyard`), from `/*` through
+Boneyard text is shown faint in the editor (`fn-unprinted`), from `/*` through
 `*/`. _Why:_ Obsidian draws its own `%% %%` comments faint but knows nothing of
 `/* */`, so without this a boneyard looked like script text that silently
 didn't print. A stray `/*` (`See example.com/*`) hides everything after it, and
@@ -206,6 +241,36 @@ shows it. Synopses aren't styled; they're one line and start with `=`, so
 they're easy to spot. Reading view doesn't mark boneyard text: Obsidian renders
 it as plain text, and an inline boneyard can't be matched to the rendered
 paragraph reliably.
+
+### Notes
+
+Fountain notes (`[[text]]`) are notes to yourself, as in Fountain: they
+never print and are shown faint in the editor (`fn-unprinted`, like
+boneyard). They are read like comments: inline (`Mara [[too slow?]]
+waits.` prints as `Mara waits.`), on their own line (the line is
+Markdown, so it separates elements like a comment line), or across lines
+from `[[` to `]]`. Text in a note keeps its case when a line is written in
+capitals, and doesn't count when a line is classified (`MARA [[louder]]`
+is a character). `![[embeds]]` aren't notes; they are dropped as before.
+`[[` inside `` `inline code` `` opens nothing.
+
+- _Why notes, not links:_ the note's text should be a script in any
+  Fountain app, and every other app hides `[[ ]]`. Printing them meant a
+  script brought in from another app printed its private notes into the
+  PDF unless each was rewritten as `%% %%` first. Dropping a link someone
+  meant to print loses a word they'll see when proofreading; printing a
+  note can send it to a reader. Links rarely belong in screenplay text.
+- _Cost:_ Obsidian still treats each `[[ ]]` as a link: it opens a note
+  (creating one named after the text if none exists), shows in the graph
+  and the unresolved links, and typing `[[` opens link suggestions. Text
+  meant to print goes outside the link (`Mara [[Mara]]`).
+- Like boneyard, a stray `[[` makes everything up to the next `]]` a note,
+  and the faint text shows where. Reading view doesn't mark notes:
+  Obsidian renders them as links, and a link can't be told from a
+  Markdown link `[text](note)` in the rendered paragraph.
+- Only `[[ ]]` in the script's text are notes. Title-page properties
+  (`title: "[[Heist]]"`) still print a link's text, since they are
+  Obsidian properties, not Fountain.
 
 ### Markdown adjustments
 
@@ -224,8 +289,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   heading, and the plugin agrees: the paragraph and the underline are
   Markdown and are left out of the PDF.
 - **Horizontal rules** (`---`, `***`, `___` on their own line) are Markdown.
-- **Ignored entirely:** frontmatter, fenced code blocks, `%% %%` comments and
-  `/* */` boneyard (whole-line, multi-line, or inline: the text around an
+- **Ignored entirely:** frontmatter, fenced code blocks, `%% %%` comments,
+  `[[ ]]` notes, and `/* */` boneyard (whole-line, multi-line, or inline: the text around an
   inline comment is still screenplay text), and `= synopsis` lines.
   Nothing inside them is treated as screenplay text.
 - **Headings (`# …`)** stay Markdown headings. You can use them as private
@@ -287,7 +352,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
   says how many of each it changed. Names it capitalizes must have
   dialogue under them; a lowercase name with nothing under it stays
   action.
-  Comments, boneyard, links, inline code, tags, and footnotes in the line
+  Comments, notes, boneyard, embeds, links, inline code, tags, and footnotes in the line
   keep their case (a room number such as `#4b` or `#b` is text, not a tag,
   so it is capitalized).
   Forced names (`@McCLANE`) keep their mixed case, as Fountain intends.
@@ -412,13 +477,13 @@ Script notes are still Markdown, so a few things clash. In script notes:
 | `--fn-parenthetical-color` | Parentheticals          | `#5e5e5e` | `#bbbbbb` |
 | `--fn-title-page-color`    | The title page block    | `#5e5e5e` | `#bbbbbb` |
 | `--fn-page-break-color`    | `===` page breaks       | `#6a6a6a` | `#848484` |
-| `--fn-boneyard-color`      | `/* */` boneyard text   | `#6a6a6a` | `#848484` |
+| `--fn-unprinted-color`     | `[[ ]]` notes, boneyard | `#6a6a6a` | `#848484` |
 | `--fn-caret-color`         | The caret               | `#a85300` | `#ff8e33` |
 | `--fn-selection-color`     | Selected text           | `#ffc9a8` | `#693b19` |
 
 - **Two schemes, Sky and Monochrome:** script tabs use the
   [Sky palette](#the-sky-palette) whatever the theme, and its light or dark
-  version follows Obsidian's mode. The one setting, **Script colors**, picks
+  version follows Obsidian's mode. The setting **Script colors** picks
   Sky (the default) or Monochrome. Monochrome puts scene headings and
   transitions in the text color; bold, capitals and position still mark
   them, and nothing depends on seeing color. Every other value, including
@@ -440,10 +505,13 @@ Script notes are still Markdown, so a few things clash. In script notes:
   has its own variable, so a snippet can change just scene headings. The
   script tab maps only the background, text, selection, and caret colors
   onto Obsidian's own variables, since Obsidian draws those itself.
-- **One setting, no Style Settings block:** Monochrome is a setting
+- **A setting, no Style Settings block:** Monochrome is a setting
   because it's a choice of look, not a tweak; finer changes stay in a few
-  lines of CSS. Sky stays the default (other palettes are under
-  [Decisions](#colors-1)).
+  lines of CSS. Sky stays the default (other palettes under
+  [The Sky palette](#the-sky-palette)).
+- **Why `--fn-*` variables:** the plugin first followed the theme, then
+  redefined `--text-accent` and other theme colors in script tabs, so
+  nothing could change just scene headings.
 
 ### The Sky palette
 
@@ -455,15 +523,15 @@ checked in `tests/styles/colors.test.ts`: WCAG 2 ratios, plus APCA (the
 contrast method proposed for WCAG 3) for reading text, because WCAG 2
 overstates the contrast of light text on dark.
 
-| Role                               | Hue, chroma | Light tone | Light contrast | Dark tone | Dark contrast |
-| ---------------------------------- | ----------- | ---------- | -------------- | --------- | ------------- |
-| Page                               | neutral     | 98         | n/a            | 6         | n/a           |
-| Text                               | neutral     | 10         | 16.4:1, Lc 100 | 90        | 14.3:1, Lc 88 |
-| Scene headings, transitions        | 237.9, 42   | 40         | 6.1:1, Lc 78   | 80        | 10.9:1, Lc 72 |
-| Parentheticals, title page         | neutral     | 40         | 6.2:1, Lc 79   | 76        | 9.7:1, Lc 65  |
-| Faint text (page breaks, boneyard) | neutral     | 45         | 5.1:1          | 55        | 5.0:1         |
-| Caret                              | 53.2, 58.9  | 45         | 5.1:1          | 70        | 8.1:1         |
-| Selection                          | 52.5, 30.3  | 85         | 1.4:1          | 30        | 2.0:1         |
+| Role                                      | Hue, chroma | Light tone | Light contrast | Dark tone | Dark contrast |
+| ----------------------------------------- | ----------- | ---------- | -------------- | --------- | ------------- |
+| Page                                      | neutral     | 98         | n/a            | 6         | n/a           |
+| Text                                      | neutral     | 10         | 16.4:1, Lc 100 | 90        | 14.3:1, Lc 88 |
+| Scene headings, transitions               | 237.9, 42   | 40         | 6.1:1, Lc 78   | 80        | 10.9:1, Lc 72 |
+| Parentheticals, title page                | neutral     | 40         | 6.2:1, Lc 79   | 76        | 9.7:1, Lc 65  |
+| Faint text (page breaks, notes, boneyard) | neutral     | 45         | 5.1:1          | 55        | 5.0:1         |
+| Caret                                     | 53.2, 58.9  | 45         | 5.1:1          | 70        | 8.1:1         |
+| Selection                                 | 52.5, 30.3  | 85         | 1.4:1          | 30        | 2.0:1         |
 
 - **Dark mode, after Material 3's dark theme:** dark gray rather than black,
   and off-white rather than white text. Pure black next to bright text causes
@@ -485,7 +553,8 @@ overstates the contrast of light text on dark.
   and the 2.2" indent already mark a name, and a single accent keeps the
   page calm. Teal-green names (`#23695a` light, `#90d4c1` dark) were tried
   and dropped on 2026-12-09. Dialogue is never colored.
-- **Why blue rather than teal-green for headings:** at the same tone the two
+- **Why blue rather than teal-green for headings** (a teal-green Meadow
+  palette, and Azure, Cyan and Teal hues, were compared and dropped): at the same tone the two
   have the same contrast, but under simulated deuteranopia (Machado et al., 2009) teal-green at tone 40 is indistinguishable from the tone-40 gray of
   parentheticals, and moves closer to the orange caret. Blue sits on the
   blue-yellow axis that red-green color blindness keeps, so it stays
@@ -548,7 +617,7 @@ classifier as the editor, and adds the same `fn-` classes:
   leaves after each rendered line break is removed first, so it doesn't
   become a blank line.
 - Reading view never has less styling than the editor, except for boneyard
-  text (see [Not supported](#not-supported)). Like the editor, it shows text
+  and note text (see [Not supported](#not-supported) and [Notes](#notes)). Like the editor, it shows text
   as typed: forcing characters (`@`, `>`, `<`) stay visible.
 
 ## Title page
@@ -642,8 +711,16 @@ contact: |
     also catches wrong stream lengths that pdf.js silently works around.
     The qpdf test is skipped where qpdf isn't installed; CI installs it and
     sets `REQUIRE_QPDF`, so it can't be skipped there.
-- **Format:** US Letter, Courier Prime 12pt (10 characters per inch, 6 lines
-  per inch), 1.5" left margin, 1" top and right margins. 55 lines per page.
+- **Format:** US Letter (the default) or A4, chosen with the **Paper size**
+  setting; Courier Prime 12pt (10 characters per inch, 6 lines per inch),
+  1.5" left margin and 1" top margin on both. The text block is the same
+  6" (60 columns) on both papers, so every line breaks at the same word and
+  the editor still matches the PDF line for line; A4's narrower page leaves
+  a 0.77" right margin instead of 1". Letter holds 55 lines per page and A4,
+  which is 0.69" taller, holds 59, keeping a bottom margin of at least 0.83"
+  (`export/paper.ts`). _Why A4:_ writers outside North America print and
+  submit on A4. _Why a setting and not the system language:_ the same script
+  would then export with a different page count on different machines.
   The title page is unnumbered; the first script page is page 1 and shows no number; from page 2 on, the number (`2.`) sits top right, 0.5" from the top. `===` forces a page break.
   Scene headings and transitions print in bold capitals, and character
   names in capitals, whatever their case in the note.
@@ -681,9 +758,10 @@ contact: |
   not printed.
 - **Scene numbers:** not supported. Fountain's `#1A#` at the end of a scene
   heading prints as typed; remove it from scripts brought in from other apps.
-- **Markdown content:** `%% %%` comments and `#` headings are left out,
-  `[[links]]` print as plain text (their display text if they have an alias),
-  Markdown links `[text](url)` print their text, and embeds and images are
+  Numbers belong to production, not drafting (see
+  [future/production-features.md](future/production-features.md)).
+- **Markdown content:** `%% %%` comments, `[[ ]]` notes, and `#` headings
+  are left out, Markdown links `[text](url)` print their text, and embeds and images are
   dropped (a line holding only an embed disappears; a character whose
   only speech is an embed still prints its name). An inline comment
   leaves no gap: `Mara %%note%% waits.` prints as `Mara waits.`
@@ -740,86 +818,28 @@ contact: |
 
 ```
 src/
-  main.ts                  Plugin entry: loads settings, registers extensions, commands
-                           and the settings tab. Wiring only.
-  fountain/                Pure logic. No Obsidian or DOM imports.
-    classify.ts            Text lines → element kind (and comment-free text) per line.
-    reclassify.ts          Updates a classified script after an edit, classifying again
-                           only the passage around it.
-    markdownRegions.ts     Separates Markdown (frontmatter, code, comments, headings, rules).
-    emphasis.ts            Finds `_underline_` spans.
-    titlePage.ts           Finds and reads a Fountain `Key: value` title page.
-    scriptNote.ts          The script-note rule (`fountain: true`).
-    frontmatter.ts         Parsed frontmatter → properties, or nothing if it isn't a map.
-    inlineText.ts          Markdown inline text → styled runs (emphasis, links, embeds,
-                           Obsidian-only syntax). Shared by the PDF and reading view.
-    lineClasses.ts         Element kind → `fn-` CSS classes, shared by editor and reading view.
-    capitals.ts            Which lines are written in capitals, and a line in capitals
-                           with comments, boneyard, links, code, tags, and footnotes
-                           kept as typed (patterns shared with inlineText.ts).
-  editor/
-    fountainDecorations.ts CodeMirror integration: turns classifications into decorations.
-                           Marks a script note's editor with the `fn-script` class.
-                           No Obsidian imports; asks a host-supplied predicate whether
-                           the note is a script note.
-    capitalizeOnEnter.ts   Writes the line in capitals when Enter ends a scene heading,
-                           transition, or character name.
-  reading/
-    scriptSection.ts       Adds `fn-` classes to a rendered reading-view block, splitting
-                           mixed blocks into lines. DOM only, no Obsidian imports.
-  export/                  PDF export. Everything but pdf.ts is pure.
-    styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
-    lineBreaks.ts          Where a line may break inside a word, as in Chromium.
-    page.ts                Page model (rows × columns of styled text) and text boxes.
-    layout.ts              Classified script lines → numbered, paginated pages.
-    titlePage.ts           Title page fields → title page.
-    scriptDocument.ts      Note text and frontmatter → all pages and the PDF's metadata.
-    exportFileName.ts      `<title> <date>.pdf`, numbered so nothing is overwritten.
-    saveWithFreeName.ts    Saves under the next free name if another save took the
-                           chosen one first (the vault's calls are passed in).
-    missingCharacters.ts   The notice naming characters Courier Prime can't print.
-    pdf.ts                 Turns pages' rows and columns into points and styled runs
-                           into Courier Prime faces, for pdfWriter.ts. Font bytes are
-                           passed in.
-    trueType.ts            Reads what a PDF needs from a TrueType font: names, metrics,
-                           advance widths, and the Windows Unicode (3,1) character map.
-                           Only what the bundled fonts use is read.
-    pdfWriter.ts           Writes a PDF file from pages of placed text and lines,
-                           embedding each TrueType face used.
-  fonts/
-    fontFiles.ts           `FontFiles`: a font's four faces as bytes.
-    courierPrime.ts        The bundled Courier Prime font files, for the PDF.
-    atkinsonHyperlegibleMono.ts
-                           The bundled Atkinson Hyperlegible Mono files and their
-                           weight ranges, for the editor.
-  settings/
-    pluginSettings.ts      Saved settings → validated settings, with defaults.
-  obsidian/
-    scriptFiles.ts         `isScriptFile`: the script-note rules applied to a vault file.
-    scriptStatus.ts        The events after which a note may have become or stopped
-                           being a script note (rename, frontmatter change, file open).
-    fountainEditor.ts      Registers the editor styling, tracks open editors, and
-                           rechecks them when the script status may have changed.
-    pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
-    capitalizeCommand.ts   The command that writes a whole script note's scene headings,
-                           transitions, and character names in capitals.
-    editorFont.ts          Registers the bundled Atkinson Hyperlegible Mono in a window (main or
-                           pop-out) the first time a script note shows there.
-    scriptViews.ts         Marks script-note tabs with `fn-script-view` (colors,
-                           reading-view font) and, in Monochrome, `fn-monochrome`;
-                           re-renders reading view when a note's script status changes.
-    settingsTab.ts         The settings tab: the Script colors dropdown.
-    readingView.ts         Reading-view post-processor: classifies the note and styles
-                           each rendered block. Re-renders script notes on load and unload.
-    markdownViews.ts       The open Markdown views, for the modules that act on them.
-assets/fonts/              Courier Prime and Atkinson Hyperlegible Mono (SIL Open Font
-                           License, see OFL.txt and OFL-AtkinsonHyperlegibleMono.txt).
-tests/                     Unit tests for the pure modules, the editor field, the
-                           reading-view styling (in happy-dom), and the PDF writer (Vitest).
+  main.ts       Plugin entry: loads settings and registers everything. Wiring only.
+  fountain/     Pure logic, no Obsidian or DOM imports: the classifier and its
+                incremental update, Markdown regions, inline text and emphasis,
+                the title page, capitals, and the script-note rule.
+  editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
+                Enter. Asks a host-supplied predicate whether a note is a script.
+  reading/      DOM only: styles a rendered reading-view block.
+  export/       PDF export, all pure but pdf.ts: layout and pagination on a grid,
+                the title page, line breaks, file names, the TrueType reader, and
+                the PDF writer.
+  fonts/        The bundled font files, imported only when first needed.
+  settings/     Saved settings → validated settings, with defaults.
+  obsidian/     The Obsidian adapters: commands, the file-menu item, the settings
+                tab, editor and reading-view registration, tab classes, and the
+                one definition of a script file and the events that change it.
+assets/fonts/   Courier Prime and Atkinson Hyperlegible Mono (SIL Open Font License).
+tests/          Vitest: the pure modules, the editor field, reading view (happy-dom),
+                and the PDF writer, read back and checked with pdf.js and qpdf.
 ```
 
-**The page model.** Layout works on a monospaced grid: a page is 55 rows of
-60 columns, and every line is placed at a row and column. Courier Prime is
+**The page model.** Layout works on a monospaced grid: a page is 55 rows (59 on
+A4) of 60 columns, and every line is placed at a row and column. Courier Prime is
 monospaced, so this is exact, and it keeps all layout decisions (wrapping,
 alignment, pagination) in pure, testable code. `pdf.ts` only converts rows and
 columns to points and draws.
@@ -881,19 +901,15 @@ columns to points and draws.
   (esbuild's `binary` loader), because an Obsidian plugin ships only
   `main.js`, `manifest.json`, and `styles.css`. `vitest.config.mjs` loads
   `.ttf` the same way, so tests use the real font module.
-- **Bundle size:** `main.js` is about 600 KB, most of it the inlined fonts
-  base64-encoded by esbuild (Courier Prime's four faces, and Atkinson
-  Hyperlegible Mono's two variable files, 107 KB together). Fonts are
-  shipped unmodified, as their licenses ask of files that keep the name. The plugin has no runtime dependencies: it writes PDFs
-  with its own `export/pdfWriter.ts` (see [Bundle](#bundle)).
+- **Bundle size:** `main.js` is about 600 KB, mostly the fonts, which are
+  shipped unmodified, as their licenses ask of files that keep the name.
+  There are no runtime dependencies (see [Bundle](#bundle)).
 - **Fonts and the PDF code load when first needed:** `obsidian/pdfExport.ts`
   imports `export/pdf.ts` and Courier Prime with `import()`, and
   `obsidian/editorFont.ts` imports Atkinson Hyperlegible Mono the same way
   when a script note first shows. esbuild keeps these in the one `main.js`
   but runs them only when called, so the fonts' base64 (about 450 KB) is
-  decoded on first use, not at every Obsidian launch. Lazy loading mattered
-  most with pdf-lib and fontkit, which took about 45 ms to load at launch.
-  _Cost:_ the editor font arrives a moment later the first time a script
+  decoded on first use, not at every Obsidian launch. _Cost:_ the editor font arrives a moment later the first time a script
   shows, which a font loaded with `FontFace` did already.
 - No Node type definitions are loaded (`"types": []`), so code in `src/`
   can't use Node APIs by accident: the plugin must run on mobile.
@@ -931,46 +947,6 @@ other options:
 - **The `.fountain` extension** loses Obsidian's properties, backlinks and
   tag indexing, and clashes with other Fountain plugins that claim it.
 
-### Recognizing elements
-
-Narrowed on 2026-12-09, once capitals were written on Enter. Each rule
-had rewritten prose:
-
-- **Transitions:** any line ending in `to:` (any case) was a transition,
-  so `Her list comes down to:` became `HER LIST COMES DOWN TO:`, which
-  other Fountain apps read as action.
-- **FADE IN:** any line starting with `fade in` (any case, anywhere) was
-  FADE IN, so `Fade in the music slowly.` inside an action paragraph was
-  rewritten in capitals and printed as a transition.
-- **`EST`:** `Est. 1922, the hotel stands empty.` was read as a scene
-  heading.
-- **Headings and transitions as names:** a heading or transition with
-  action directly under it became a character and its dialogue, in the
-  editor and the PDF; Enter now also leaves the blank line Fountain needs.
-- **Sentences in capitals:** an action line in capitals followed by more
-  action printed as dialogue.
-- **Endings** (`FADE OUT.`, `THE END`) became transitions without `>` on
-  2026-12-09.
-
-### Capitals
-
-- Scene headings, transitions and names were first only _shown_ in
-  capitals (CSS `text-transform`), with the note keeping what was typed.
-  Writing capitals on Enter replaced that on 2026-12-09, so the note
-  reads as a script in other apps; only the line being typed is still
-  shown in capitals.
-- Capitalizing the first letter of each line was considered on 2026-12-09
-  and left to the keyboard.
-
-### Character names
-
-Weighed on 2026-12-09. A `characters:` list in the frontmatter has to be
-kept up to date by hand. Names were first only _shown_ in capitals, with
-the note keeping `Matt`; that was dropped the same day because other
-Fountain apps read a lowercase `Matt` as action, so the script broke
-silently once it left Obsidian. Names were centered at first, and looked
-pushed to the right of their dialogue.
-
 ### Phone layout
 
 Three layouts were compared side by side at phone widths on 2026-12-08:
@@ -978,69 +954,44 @@ the page's proportions scaled down, a phone layout used by other Fountain
 apps (dialogue at 8 running to the margin, names at 12), which was the
 first compact layout, and the even steps of 4 now used.
 
-### Colors
+### Fountain notes
 
-- The plugin first followed the theme, with Sky as an optional snippet.
-  Script tabs then redefined `--text-accent` and the other theme colors,
-  so nothing could change just scene headings; the `--fn-*` variables
-  replaced that.
-- A Meadow (teal-green) palette and Azure, Cyan and Teal heading hues were
-  compared and dropped; see [The Sky palette](#the-sky-palette) for the
-  reasons.
+Changed on 2026-12-11. `[[ ]]` in a script note was an Obsidian link, and
+the PDF printed its text; the docs said to rewrite a brought-in script's
+notes as `%% %%` first. A review found that this leaked notes into PDFs
+whenever that step was missed, and that it broke the goal of a note that
+reads as Fountain anywhere. A warning at export was weighed and dropped as
+a patch on the wrong default, and so was treating only links to missing
+notes as notes: the PDF would then change with what else is in the vault.
 
 ### Bundle
 
-`main.js` was first estimated at a few hundred KB; fontkit, which pdf-lib
-needs to embed a custom font, made it about 1.8 MB, of which about 1.3 MB
-was PDF libraries. On 2026-12-09 our own TrueType reader and PDF writer
-replaced pdf-lib and fontkit ([plan](future/pdf-writer.md)):
-
-| Measure                    | pdf-lib      | Own writer |
-| -------------------------- | ------------ | ---------- |
-| `main.js`                  | 1,822 KB     | 451 KB     |
-| PDF render, 90 / 180 pages | 171 / 314 ms | 18 / 30 ms |
-| PDF of a 120-page script   | 325 KB       | 237 KB     |
-
-The exports render the same pixel for pixel in macOS PDFKit. pdf-lib's
-last release was in 2021, and subsetting fonts, its main feature beyond
-what this needs, isn't worth the code for one monospaced font.
-
-Maintained libraries were weighed the same day. jsPDF 4.2 would add
-about 409 KB to `main.js` (803 KB with its optional HTML and SVG parts)
-and renders 90 / 120 / 180 pages in 51 / 65 / 95 ms, about 3 times
-slower than our writer. Its files are smaller (135 / 169 / 237 KB
-against 202 / 232 / 292 KB) because it subsets the font, which saves
-about 55 KB at 180 pages. The maintained fork of pdf-lib still needs
-fontkit, the 917 KB part.
+On 2026-12-09 our own TrueType reader and PDF writer replaced pdf-lib and
+fontkit ([plan](future/pdf-writer.md)): `main.js` went from 1,822 KB to
+451 KB (before the editor font was bundled), a 90-page PDF renders in 18 ms
+instead of 171, and the files are smaller (237 KB instead of 325 for 120
+pages), with the same output pixel for pixel. pdf-lib was last released in
+2021, and its main extra, font subsetting, isn't worth the code for one
+monospaced font. jsPDF, the maintained alternative, would add about 409 KB
+and renders about 3 times slower; its subsetting saves about 55 KB on a
+180-page PDF.
 
 ### Editor font
 
-Chosen on 2026-12-11; Courier Prime Sans (2026-12-09) was the editor font
-before. The test was legibility first, then a character width that keeps
-the editor's columns on the page's. Openly licensed monospaced fonts,
-measured (width and x-height in em):
+Chosen on 2026-12-11 over Courier Prime Sans (thin strokes, small
+lowercase), the editor font before. The test was legibility first, then a
+character width the column can count exactly. Atkinson Hyperlegible Mono
+is 0.632 em wide with a 0.496 em x-height. The others measured: IBM Plex
+Mono (runner-up, four static faces), Source Code Pro (least gain),
+JetBrains Mono (reads as a code font), Intel One Mono (smaller x-height),
+Geist, Red Hat and Roboto Mono, and Fira and DM Mono (no italic or bold).
 
-| Font                       | Width  | x-height   | Outcome                                |
-| -------------------------- | ------ | ---------- | -------------------------------------- |
-| Courier Prime Sans         | 0.600  | 0.451      | Thin strokes, small lowercase          |
-| Atkinson Hyperlegible Mono | 0.632  | 0.496      | Chosen                                 |
-| IBM Plex Mono              | 0.600  | 0.516      | Runner-up: four static faces           |
-| Source Code Pro            | 0.600  | 0.478      | Least gain in legibility               |
-| JetBrains Mono             | 0.600  | 0.550      | Reads as a code font                   |
-| Geist Mono, Red Hat Mono   | 0.600  | 0.53, 0.49 | Not shortlisted                        |
-| Roboto Mono                | 0.6001 | 0.528      | Not shortlisted                        |
-| Intel One Mono             | 0.614  | 0.465      | Built for low vision; smaller x-height |
-| Fira Mono, DM Mono         | 0.600  | —          | No italic; no bold                     |
-
-Any width works when `--fn-char-width` is exact, because the column and
-indents are counted in characters, but it must be exact: Roboto Mono's
-1229/2048 em, a hair over 0.6, let a 60-character line wrap a word early
-in a 36em column. Atkinson Hyperlegible Mono was first shown scaled to
-0.6 em (`size-adjust: 94.94%`), which keeps the column's width on screen
-but makes the text 5% smaller and gains nothing for line breaks, so it's
-used at full size. It lacks Cyrillic and Greek and
-a quarter of Latin Extended-A; scripts here are written in English, where
-it covers everything Courier Prime does but µ, ′ ″ and rare letters.
+Any width works when `--fn-char-width` is exact, but it must be exact:
+Roboto Mono's 1229/2048 em, a hair over 0.6, let a 60-character line wrap
+a word early. Scaling Atkinson to 0.6 em (`size-adjust: 94.94%`) was tried
+and dropped: the text is 5% smaller and line breaks gain nothing. It lacks
+Cyrillic, Greek, and a quarter of Latin Extended-A; in English it covers
+everything Courier Prime does but µ, ′ ″ and rare letters.
 
 ### Line breaks
 
@@ -1058,4 +1009,7 @@ characters, rendering each in Chrome and wrapping it with
 
 ## Later
 
-- Publishing to the Obsidian community plugin list.
+- Tag `1.0.0`, publish the draft release, and open the pull request to
+  Obsidian's community plugin list.
+- A line holding only a `[[note]]` or `%% %%` comment ends dialogue, while
+  other Fountain apps carry the dialogue on past a note.

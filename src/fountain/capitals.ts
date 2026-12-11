@@ -135,14 +135,14 @@ function uppercasedRanges(written: string, line: ClassifiedLine): TextRange[] {
 
 function keptAsTyped(
   written: string,
-  { text, boneyard }: ClassifiedLine,
+  { text, unprinted }: ClassifiedLine,
 ): boolean[] {
   const kept = Array.from(
     { length: written.length },
     (_, i) => text[i] !== written[i],
   );
   const ranges = [
-    ...boneyard,
+    ...unprinted,
     ...KEPT_AS_TYPED.flatMap((pattern) => rangesOf(written, pattern)),
   ];
   for (const { from, to } of ranges) kept.fill(true, from, to);

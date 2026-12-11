@@ -65,7 +65,7 @@ const READING_TEXT = [
   "parenthetical-color",
   "title-page-color",
 ];
-const FAINT_TEXT = ["page-break-color", "boneyard-color"];
+const FAINT_TEXT = ["page-break-color", "unprinted-color"];
 
 describe.each([
   ["light", "body"],

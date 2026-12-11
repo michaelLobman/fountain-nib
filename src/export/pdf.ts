@@ -1,5 +1,6 @@
 import { COLUMNS_PER_LINE } from "./page";
 import type { Page, PageLine } from "./page";
+import type { Paper } from "./paper";
 import { textWidth, writePdf } from "./pdfWriter";
 import type { PdfLine, PdfPage, PdfText, WrittenPdf } from "./pdfWriter";
 import { parseTrueType } from "./trueType";
@@ -19,15 +20,12 @@ type FontKey = keyof FontFiles;
 type Fonts = (style: TextStyle) => TrueTypeFont;
 
 const POINTS_PER_INCH = 72;
-const PAGE_WIDTH = 8.5 * POINTS_PER_INCH;
-const PAGE_HEIGHT = 11 * POINTS_PER_INCH;
 const LEFT_MARGIN = 1.5 * POINTS_PER_INCH;
 const TOP_MARGIN = 1 * POINTS_PER_INCH;
 const FONT_SIZE = 12;
 const LINE_HEIGHT = 12;
 const BASELINE_OFFSET = 9;
-const PAGE_NUMBER_BASELINE =
-  PAGE_HEIGHT - 0.5 * POINTS_PER_INCH - BASELINE_OFFSET;
+const PAGE_NUMBER_TOP = 0.5 * POINTS_PER_INCH;
 const CHARACTER_WIDTH = FONT_SIZE * 0.6;
 const TEXT_RIGHT_EDGE = LEFT_MARGIN + COLUMNS_PER_LINE * CHARACTER_WIDTH;
 const UNDERLINE_OFFSET = 1.8;
@@ -38,10 +36,11 @@ export async function renderPdf(
   pages: readonly Page[],
   fontFiles: FontFiles,
   info: DocumentInfo,
+  paper: Paper,
 ): Promise<RenderedPdf> {
   const fonts = fontLoader(fontFiles);
   return writePdf(
-    pages.map((page) => pdfPage(page, fonts)),
+    pages.map((page) => pdfPage(page, paper, fonts)),
     {
       title: info.title,
       author: info.author,
@@ -73,15 +72,16 @@ function fontKey(style: TextStyle): FontKey {
 }
 
 interface PageDrawing {
+  readonly height: number;
   readonly texts: PdfText[];
   readonly lines: PdfLine[];
 }
 
-function pdfPage(page: Page, fonts: Fonts): PdfPage {
-  const drawing: PageDrawing = { texts: [], lines: [] };
+function pdfPage(page: Page, paper: Paper, fonts: Fonts): PdfPage {
+  const drawing: PageDrawing = { height: paper.height, texts: [], lines: [] };
   if (page.numberLabel) drawPageNumber(drawing, page.numberLabel, fonts);
   for (const line of page.lines) drawLine(drawing, line, fonts);
-  return { width: PAGE_WIDTH, height: PAGE_HEIGHT, ...drawing };
+  return { width: paper.width, ...drawing };
 }
 
 function drawPageNumber(
@@ -94,13 +94,14 @@ function drawPageNumber(
     font,
     size: FONT_SIZE,
     x: TEXT_RIGHT_EDGE - textWidth(font, label, FONT_SIZE),
-    y: PAGE_NUMBER_BASELINE,
+    y: drawing.height - PAGE_NUMBER_TOP - BASELINE_OFFSET,
     text: label,
   });
 }
 
 function drawLine(drawing: PageDrawing, line: PageLine, fonts: Fonts): void {
-  const y = PAGE_HEIGHT - TOP_MARGIN - line.row * LINE_HEIGHT - BASELINE_OFFSET;
+  const y =
+    drawing.height - TOP_MARGIN - line.row * LINE_HEIGHT - BASELINE_OFFSET;
   let x = LEFT_MARGIN + line.column * CHARACTER_WIDTH;
   for (const run of line.runs) x += drawRun(drawing, run, x, y, fonts);
 }

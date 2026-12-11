@@ -38,11 +38,11 @@ const AWAITED_DIALOGUE: ClassifiedLine = {
   kind: "dialogue",
   text: "",
   printText: "",
-  boneyard: [],
+  unprinted: [],
 };
 
 const UNDERLINE_DECORATION = Decoration.mark({ class: "fn-underline" });
-const BONEYARD_DECORATION = Decoration.mark({ class: "fn-boneyard" });
+const UNPRINTED_DECORATION = Decoration.mark({ class: "fn-unprinted" });
 const PENDING_CAPITALS_DECORATION = Decoration.mark({
   class: "fn-pending-capitals",
 });
@@ -244,9 +244,9 @@ function decorationRanges(
         UNDERLINE_DECORATION.range(start + range.from, start + range.to),
       );
     }
-    for (const range of line.boneyard) {
+    for (const range of line.unprinted) {
       ranges.push(
-        BONEYARD_DECORATION.range(start + range.from, start + range.to),
+        UNPRINTED_DECORATION.range(start + range.from, start + range.to),
       );
     }
   }

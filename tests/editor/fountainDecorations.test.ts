@@ -106,15 +106,21 @@ describe("fountainEditorExtension", () => {
     expect(marks).toEqual(["_never_"]);
   });
 
-  it("marks /* boneyard */ text, inline and across lines", () => {
+  it("marks /* boneyard */ and [[note]] text, inline and across lines", () => {
     const state = createState(
       () => true,
-      "Mara /* slowly */ waits.\n\n/* cut\nBOB\nHi. */\n\n%% note %%",
+      "Mara /* slowly */ waits.\n\n/* cut\nBOB\nHi. */\n\n%% note %%\n\nGo [[faster]].",
     );
-    const marks = decoratedRanges(state, "fn-boneyard").map(({ from, to }) =>
+    const marks = decoratedRanges(state, "fn-unprinted").map(({ from, to }) =>
       state.doc.sliceString(from, to),
     );
-    expect(marks).toEqual(["/* slowly */", "/* cut", "BOB", "Hi. */"]);
+    expect(marks).toEqual([
+      "/* slowly */",
+      "/* cut",
+      "BOB",
+      "Hi. */",
+      "[[faster]]",
+    ]);
   });
 
   it("marks the editor of a script note", () => {

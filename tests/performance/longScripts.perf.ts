@@ -1,3 +1,4 @@
+import { PAPERS } from "../../src/export/paper";
 import { afterAll, describe, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { fountainEditorExtension } from "../../src/editor/fountainDecorations";
@@ -60,7 +61,7 @@ describe("long scripts", () => {
     it(`${String(pages)} pages`, async () => {
       const text = longScript(pages);
       const document = (): ReturnType<typeof layoutScriptDocument> =>
-        layoutScriptDocument(text, undefined, "Long Script");
+        layoutScriptDocument(text, undefined, "Long Script", PAPERS.letter);
       const laidOut = document();
 
       rows.push({
@@ -69,7 +70,7 @@ describe("long scripts", () => {
         "keystroke (ms)": await medianTime(KEYSTROKES, typist(text)),
         "export layout (ms)": await medianTime(EXPORT_RUNS, document),
         "PDF render (ms)": await medianTime(EXPORT_RUNS, () =>
-          renderPdf(laidOut.pages, COURIER_PRIME, laidOut.info),
+          renderPdf(laidOut.pages, COURIER_PRIME, laidOut.info, PAPERS.letter),
         ),
       });
     });

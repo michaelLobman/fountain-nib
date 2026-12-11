@@ -49,7 +49,8 @@ MIKE
 I guess I'll just do it.
 ```
 
-To skip typing the property, keep it in a template (the core **Templates**
+Or run **Make this note a script** from the command palette, which adds
+the property for you. To skip even that, keep it in a template (the core **Templates**
 plugin) and insert that into each new script.
 
 Scene headings, transitions, and character names are written in capitals
@@ -70,11 +71,12 @@ written before this feature) can stay in lowercase. Run **Capitalize scene
 headings, transitions, and character names** from the command palette to
 fix the whole script at once; one undo reverts it.
 
-Use `%% comments %%` for notes to yourself; they never print. Fountain's
-boneyard (`/* … */`, shown faint in the editor) and synopsis lines (`= …`)
-are also left out of the PDF. Fountain's `[[notes]]` are not: in Obsidian
-they are links, and the PDF prints their text. When you bring in a script
-from other Fountain apps, change its `[[notes]]` to `%% notes %%` first.
+Fountain's `[[notes]]` are for notes to yourself: they are shown faint in
+the editor and never print, as in other Fountain apps. So are Obsidian's
+`%% comments %%`, Fountain's boneyard (`/* … */`, also faint), and synopsis
+lines (`= …`). In script notes, `[[ ]]` is a note, not a link to print: a
+`[[link]]` still opens its note in Obsidian, but its text is left out of
+the PDF. Embeds (`![[…]]`) are dropped as before.
 
 Not supported: dual dialogue (`^`), lyrics (`~`), and sections (`#`, which
 stay Markdown headings and are left out of the PDF). The full list of
@@ -124,6 +126,10 @@ the note as `<title> <date>.pdf`, named after the title page (or the note, if
 there is no title), and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
+PDFs are US Letter. For A4, open **Settings → Fountain Nib** and set
+**Paper size** to **A4**. The text keeps the same width, so lines break at
+the same words; an A4 page holds 59 lines instead of 55.
+
 Script notes are written in Atkinson Hyperlegible Mono, a font the Braille
 Institute designed to be easy to read; the PDF is set in Courier Prime, the
 standard screenplay face. The editor's column is exactly 60 of its
@@ -166,7 +172,7 @@ a [CSS snippet](https://help.obsidian.md/snippets):
 The variables: `--fn-background`, `--fn-text-color`,
 `--fn-scene-heading-color`, `--fn-transition-color`, `--fn-character-color`,
 `--fn-parenthetical-color`, `--fn-title-page-color`, `--fn-page-break-color`,
-`--fn-boneyard-color`, `--fn-caret-color`, and `--fn-selection-color`.
+`--fn-unprinted-color` (notes and boneyard), `--fn-caret-color`, and `--fn-selection-color`.
 
 ## Development
 
@@ -181,7 +187,9 @@ npm run check   # format check, lint, typecheck, tests, production build
 
 Individual scripts: `build`, `typecheck`, `lint`, `format`, `test`,
 `test:watch`, and `bench` (keystroke and export timings on long scripts).
-CI runs `npm run check` on every push and pull request.
+CI runs `npm run check` on every push and pull request. One test opens an
+exported PDF with qpdf, and is skipped when qpdf isn't installed; install it
+(`brew install qpdf`) to run it locally.
 
 ### Installing a build
 

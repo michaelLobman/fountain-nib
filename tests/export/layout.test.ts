@@ -1,11 +1,13 @@
+import { PAPERS } from "../../src/export/paper";
 import { describe, expect, it } from "vitest";
 import { layoutScript } from "../../src/export/layout";
-import { LINES_PER_PAGE } from "../../src/export/page";
 import type { Page } from "../../src/export/page";
 import { plainText } from "../../src/export/styledText";
 
+const LINES_PER_PAGE = PAPERS.letter.linesPerPage;
+
 function layout(script: string): Page[] {
-  return layoutScript(script.split("\n"));
+  return layoutScript(script.split("\n"), PAPERS.letter);
 }
 
 function pageText(page: Page | undefined): string[] {
@@ -149,6 +151,26 @@ describe("layoutScript: elements", () => {
     expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual(["Go."]);
   });
 
+  it("leaves out Fountain [[notes]], inline and on their own lines", () => {
+    const pages = layout(
+      [
+        "Mara [[too slow?]] waits.",
+        "",
+        "[[Check the",
+        "timeline here.]]",
+        "",
+        "MARA [[louder]]",
+        "Go [[or stay]] now.",
+      ].join("\n"),
+    );
+    expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual([
+      "Mara waits.",
+      "",
+      `${" ".repeat(22)}MARA`,
+      `${" ".repeat(10)}Go now.`,
+    ]);
+  });
+
   it("keeps a character whose speech is only an embed", () => {
     const pages = layout("Go.\n\nMARA\n![[shrug.png]]");
     expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual([
@@ -202,6 +224,11 @@ describe("layoutScript: pages", () => {
 
   it("ignores === at the start of a page", () => {
     expect(layout("===\n\nOne.\n\n===\n\n===\n\nTwo.")).toHaveLength(2);
+  });
+
+  it("fills an A4 page with at most 59 lines", () => {
+    const pages = layoutScript(actionLines(62).split("\n"), PAPERS.a4);
+    expect(pages.map((page) => page.lines.length)).toEqual([59, 3]);
   });
 
   it("fills a page with at most 55 lines", () => {

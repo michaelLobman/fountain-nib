@@ -3,6 +3,9 @@ import { PLAIN } from "../fountain/inlineText";
 import type { StyledRun } from "../fountain/inlineText";
 import { canBreakBefore } from "./lineBreaks";
 
+const LOW_SURROGATE_FIRST = 0xdc00;
+const LOW_SURROGATE_LAST = 0xdfff;
+
 export function plainRun(text: string): StyledRun {
   return { text, style: PLAIN };
 }
@@ -59,7 +62,12 @@ function findBreak(text: string, start: number, width: number): number {
   for (let index = limit; index > start; index--) {
     if (text[index] === " " || canBreakBefore(text, index)) return index;
   }
-  return limit;
+  return splitsCharacter(text, limit) && limit - 1 > start ? limit - 1 : limit;
+}
+
+function splitsCharacter(text: string, index: number): boolean {
+  const code = text.charCodeAt(index);
+  return code >= LOW_SURROGATE_FIRST && code <= LOW_SURROGATE_LAST;
 }
 
 function skipSpaces(text: string, position: number): number {

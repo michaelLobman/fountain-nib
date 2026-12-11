@@ -43,6 +43,10 @@ describe("wrapRanges", () => {
     expect(wrap("abcdefghij", 4)).toEqual(["abcd", "efgh", "ij"]);
   });
 
+  it("never splits a character written as two code units", () => {
+    expect(wrap("ab😀cd", 3)).toEqual(["ab", "😀c", "d"]);
+  });
+
   it("drops spaces at line edges", () => {
     expect(wrap("  one   two  ", 4)).toEqual(["one", "two"]);
   });

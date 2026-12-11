@@ -2,6 +2,7 @@ import { Plugin } from "obsidian";
 import { registerCapitalizeCommand } from "./obsidian/capitalizeCommand";
 import { registerEditorFont } from "./obsidian/editorFont";
 import { registerFountainEditor } from "./obsidian/fountainEditor";
+import { registerMakeScriptCommand } from "./obsidian/makeScriptCommand";
 import { registerPdfExport } from "./obsidian/pdfExport";
 import { registerReadingView } from "./obsidian/readingView";
 import { registerScriptViewClass } from "./obsidian/scriptViews";
@@ -21,8 +22,9 @@ export default class FountainNibPlugin extends Plugin {
       onScriptView: loadFontIn,
     });
     registerReadingView(this);
-    registerPdfExport(this);
+    registerPdfExport(this, () => this.settings.paperSize);
     registerCapitalizeCommand(this);
+    registerMakeScriptCommand(this);
     this.addSettingTab(
       new FountainNibSettingTab(this.app, this, {
         current: () => this.settings,

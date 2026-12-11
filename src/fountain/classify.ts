@@ -22,10 +22,10 @@ export interface ClassifiedLine {
   readonly kind: LineKind;
   readonly text: string;
   readonly printText: string;
-  readonly boneyard: readonly TextRange[];
+  readonly unprinted: readonly TextRange[];
 }
 
-type ScannedTexts = Pick<ScannedLines, "texts" | "boneyards">;
+type ScannedTexts = Pick<ScannedLines, "texts" | "unprinted">;
 
 interface LineContext {
   readonly inDialogue: boolean;
@@ -187,7 +187,7 @@ function wordCount(text: string): number {
 }
 
 function classifyTexts(
-  { texts: fountainLines, boneyards }: ScannedTexts,
+  { texts: fountainLines, unprinted }: ScannedTexts,
   titlePage: LineRange | null,
   characterNames: CharacterNames,
 ): ClassifiedLine[] {
@@ -203,7 +203,7 @@ function classifyTexts(
     const lineTexts = {
       text: text ?? "",
       printText: fountainLines[i]?.printText ?? "",
-      boneyard: boneyards[i] ?? [],
+      unprinted: unprinted[i] ?? [],
     };
     if (isTitlePage(i)) return { kind: "titlePage", ...lineTexts };
     const kind = classifyLine(text, {

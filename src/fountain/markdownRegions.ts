@@ -8,11 +8,14 @@ const SETEXT_UNDERLINE = /^ {0,3}(?:=+|-+)\s*$/;
 const THEMATIC_BREAK = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const BLOCKQUOTE = /^ {0,3}>/;
 const SYNOPSIS = /^ {0,3}=(?!=)\s*\S/;
+const NOTE_OPENER = "[[";
 const COMMENT_CLOSERS: ReadonlyMap<string, string> = new Map([
   ["%%", "%%"],
   ["/*", "*/"],
+  [NOTE_OPENER, "]]"],
 ]);
-const BONEYARD_CLOSER = "*/";
+const UNPRINTED_CLOSERS: ReadonlySet<string> = new Set(["*/", "]]"]);
+const EMBED_MARK = "!";
 const NO_RANGES: readonly TextRange[] = [];
 const LEADING_SPACE = /^\s+/;
 const TRAILING_SPACE = /\s$/;
@@ -42,7 +45,7 @@ export const INITIAL_SCAN_STATE: ScanState = { fence: null, comment: null };
 
 export interface ScannedLines {
   readonly texts: (FountainText | null)[];
-  readonly boneyards: (readonly TextRange[])[];
+  readonly unprinted: (readonly TextRange[])[];
   readonly states: ScanState[];
   readonly unclosedFrontmatter: boolean;
 }
@@ -82,41 +85,45 @@ function scan(
   frontmatterEnd: number,
 ): Omit<ScannedLines, "unclosedFrontmatter"> {
   const states: ScanState[] = [];
-  const boneyards: (readonly TextRange[])[] = [];
+  const unprinted: (readonly TextRange[])[] = [];
   let state = start;
   const texts = lines.map((line, i) => {
     if (i <= frontmatterEnd) {
       states.push(state);
-      boneyards.push(NO_RANGES);
+      unprinted.push(NO_RANGES);
       return null;
     }
     const scanned = scanLine(line, state);
     state = scanned.state;
     states.push(state);
-    boneyards.push(scanned.boneyard);
+    unprinted.push(scanned.unprinted);
     return scanned.text;
   });
   removeSetextHeadingsAndRules(texts);
-  return { texts, boneyards, states };
+  return { texts, unprinted, states };
 }
 
 interface ScannedLine {
   readonly text: FountainText | null;
-  readonly boneyard: readonly TextRange[];
+  readonly unprinted: readonly TextRange[];
   readonly state: ScanState;
 }
 
 function scanLine(line: string, state: ScanState): ScannedLine {
   if (state.fence) {
     const fence = closesFence(line, state.fence) ? null : state.fence;
-    return { text: null, boneyard: NO_RANGES, state: { fence, comment: null } };
+    return {
+      text: null,
+      unprinted: NO_RANGES,
+      state: { fence, comment: null },
+    };
   }
   if (state.comment === null) {
     const fence = parseFenceOpening(line);
     if (fence) {
       return {
         text: null,
-        boneyard: NO_RANGES,
+        unprinted: NO_RANGES,
         state: { fence, comment: null },
       };
     }
@@ -124,7 +131,7 @@ function scanLine(line: string, state: ScanState): ScannedLine {
   const masked = maskComments(line, state.comment);
   return {
     text: toFountainText(line, masked),
-    boneyard: masked.boneyard,
+    unprinted: masked.unprinted,
     state: { fence: null, comment: masked.openComment },
   };
 }
@@ -165,17 +172,19 @@ function maskComments(
   startsInComment: string | null,
 ): FountainText & {
   readonly openComment: string | null;
-  readonly boneyard: readonly TextRange[];
+  readonly unprinted: readonly TextRange[];
 } {
   let text = "";
   let printText = "";
-  const boneyard: TextRange[] = [];
-  const markBoneyard = (from: number, to: number): void => {
-    const last = boneyard.at(-1);
+  const unprinted: TextRange[] = [];
+  const markUnprinted = (from: number, to: number): void => {
+    const last = unprinted.at(-1);
     if (last?.to === from)
-      boneyard[boneyard.length - 1] = { from: last.from, to };
-    else if (from < to) boneyard.push({ from, to });
+      unprinted[unprinted.length - 1] = { from: last.from, to };
+    else if (from < to) unprinted.push({ from, to });
   };
+  const isUnprinted = (commentCloser: string | null): boolean =>
+    commentCloser !== null && UNPRINTED_CLOSERS.has(commentCloser);
   let closer = startsInComment;
   let followsComment = startsInComment !== null;
   let position = 0;
@@ -185,7 +194,7 @@ function maskComments(
     const segment = line.slice(position, segmentEnd);
     if (closer !== null) {
       text += " ".repeat(segment.length);
-      if (closer === BONEYARD_CLOSER) markBoneyard(position, segmentEnd);
+      if (isUnprinted(closer)) markUnprinted(position, segmentEnd);
     } else {
       text += segment;
       printText += followsComment
@@ -194,8 +203,8 @@ function maskComments(
     }
     if (!delimiter) break;
     text += " ".repeat(delimiter.length);
-    if (closer === BONEYARD_CLOSER || delimiter.closer === BONEYARD_CLOSER) {
-      markBoneyard(delimiter.index, delimiter.index + delimiter.length);
+    if (isUnprinted(closer) || isUnprinted(delimiter.closer)) {
+      markUnprinted(delimiter.index, delimiter.index + delimiter.length);
     }
     followsComment = closer !== null;
     closer = delimiter.closer;
@@ -205,7 +214,7 @@ function maskComments(
     text,
     printText,
     openComment: closer,
-    boneyard: boneyard.length ? boneyard : NO_RANGES,
+    unprinted: unprinted.length ? unprinted : NO_RANGES,
   };
 }
 
@@ -221,7 +230,7 @@ function nextCommentDelimiter(
   const code = inlineCodeRanges(line);
   let next: CommentDelimiter | null = null;
   for (const [opener, openerCloser] of COMMENT_CLOSERS) {
-    const index = indexOutsideCode(line, opener, position, code);
+    const index = indexOfOpener(line, opener, position, code);
     if (index !== -1 && (!next || index < next.index)) {
       next = { index, length: opener.length, closer: openerCloser };
     }
@@ -234,6 +243,23 @@ function inlineCodeRanges(line: string): TextRange[] {
     from: match.index,
     to: match.index + match[0].length,
   }));
+}
+
+function indexOfOpener(
+  line: string,
+  opener: string,
+  position: number,
+  code: readonly TextRange[],
+): number {
+  let index = indexOutsideCode(line, opener, position, code);
+  while (
+    index > 0 &&
+    opener === NOTE_OPENER &&
+    line[index - 1] === EMBED_MARK
+  ) {
+    index = indexOutsideCode(line, opener, index + opener.length, code);
+  }
+  return index;
 }
 
 function indexOutsideCode(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isScriptNote } from "../../src/fountain/scriptNote";
+import { isScriptNote, scriptPropertyKey } from "../../src/fountain/scriptNote";
 
 describe("isScriptNote", () => {
   it.each([
@@ -20,6 +20,15 @@ describe("isScriptNote", () => {
     expect(isScriptNote({ path: "draft.md", frontmatter })).toBe(false);
   });
 
+  it.each(["Fountain", "FOUNTAIN", " fountain "])(
+    "accepts the property named %j",
+    (key) => {
+      expect(
+        isScriptNote({ path: "draft.md", frontmatter: { [key]: true } }),
+      ).toBe(true);
+    },
+  );
+
   it("rejects a file that isn't Markdown", () => {
     expect(
       isScriptNote({ path: "draft.fountain", frontmatter: { fountain: true } }),
@@ -28,5 +37,22 @@ describe("isScriptNote", () => {
 
   it("ignores the folder a note is in", () => {
     expect(isScriptNote({ path: "Scripts/draft.md" })).toBe(false);
+  });
+});
+
+describe("scriptPropertyKey", () => {
+  it("names the property as the note writes it", () => {
+    expect(scriptPropertyKey({ Fountain: false })).toBe("Fountain");
+  });
+
+  it("prefers the lowercase property when both are there", () => {
+    expect(scriptPropertyKey({ Fountain: false, fountain: true })).toBe(
+      "fountain",
+    );
+  });
+
+  it("falls back to fountain", () => {
+    expect(scriptPropertyKey(undefined)).toBe("fountain");
+    expect(scriptPropertyKey({ title: "X" })).toBe("fountain");
   });
 });

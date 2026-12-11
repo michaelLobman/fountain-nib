@@ -6,7 +6,7 @@ body {
   --fn-parenthetical-color: #5e5e5e;
   --fn-title-page-color: #5e5e5e;
   --fn-page-break-color: #6a6a6a;
-  --fn-boneyard-color: #6a6a6a;
+  --fn-unprinted-color: #6a6a6a;
   --fn-caret-color: #a85300;
   --fn-selection-color: #ffc9a8;
 }
@@ -19,7 +19,7 @@ body.theme-dark {
   --fn-parenthetical-color: #bbbbbb;
   --fn-title-page-color: #bbbbbb;
   --fn-page-break-color: #848484;
-  --fn-boneyard-color: #848484;
+  --fn-unprinted-color: #848484;
   --fn-caret-color: #ff8e33;
   --fn-selection-color: #693b19;
 }
@@ -163,8 +163,8 @@ body.is-phone .fn-script-view {
   text-transform: uppercase;
 }
 
-.markdown-source-view.mod-cm6 .fn-boneyard {
-  color: var(--fn-boneyard-color);
+.markdown-source-view.mod-cm6 :is(.fn-unprinted, .fn-unprinted *) {
+  color: var(--fn-unprinted-color);
 }
 
 .markdown-source-view.mod-cm6

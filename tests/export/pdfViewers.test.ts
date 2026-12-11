@@ -1,3 +1,4 @@
+import { PAPERS } from "../../src/export/paper";
 /// <reference types="node" />
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -21,9 +22,10 @@ beforeAll(async () => {
     longScript(PAGES),
     undefined,
     "Long Script",
+    PAPERS.letter,
   );
   pageCount = pages.length;
-  ({ bytes } = await renderPdf(pages, COURIER_PRIME, info));
+  ({ bytes } = await renderPdf(pages, COURIER_PRIME, info, PAPERS.letter));
 });
 
 describe("pdf.js", () => {

@@ -1,8 +1,9 @@
 import { toStyledRuns } from "../fountain/inlineText";
 import type { StyledRun } from "../fountain/inlineText";
 import type { Frontmatter } from "../fountain/scriptNote";
-import { COLUMNS_PER_LINE, LINES_PER_PAGE, fitToBox } from "./page";
+import { COLUMNS_PER_LINE, fitToBox } from "./page";
 import type { Page, PageLine, PlacedText, TextBox } from "./page";
+import type { Paper } from "./paper";
 import { boldRuns, plainText, uppercaseRuns } from "./styledText";
 
 const TITLE_ROW = 18;
@@ -38,6 +39,7 @@ export function scriptTitle(
 export function layoutTitlePage(
   frontmatter: Frontmatter | undefined,
   fileName: string,
+  { linesPerPage }: Paper,
 ): Page {
   const field = (key: string): Field =>
     fieldLines(frontmatter?.[key]).map(toStyledRuns);
@@ -54,15 +56,21 @@ export function layoutTitlePage(
     field("contact"),
   ];
   const rightCornerGroups = [field("revision"), field("draft_date")];
-  const centered = placeFromTop(centeredGroups, CENTERED);
+  const centered = placeFromTop(centeredGroups, CENTERED, linesPerPage);
   const firstCornerRow =
     (centered.at(-1)?.row ?? TITLE_ROW) + 1 + BLANK_ROWS_BETWEEN_CORNER_FIELDS;
   return {
     numberLabel: null,
     lines: [
       ...centered,
-      ...placeAtBottom(leftCornerGroups, BOTTOM_LEFT, firstCornerRow),
-      ...placeAtBottom(rightCornerGroups, BOTTOM_RIGHT, firstCornerRow),
+      ...placeAtBottom(leftCornerGroups, BOTTOM_LEFT, {
+        firstRow: firstCornerRow,
+        lastRow: linesPerPage - 1,
+      }),
+      ...placeAtBottom(rightCornerGroups, BOTTOM_RIGHT, {
+        firstRow: firstCornerRow,
+        lastRow: linesPerPage - 1,
+      }),
     ],
   };
 }
@@ -82,23 +90,31 @@ function titleRuns(runs: readonly StyledRun[]): StyledRun[] {
   return boldRuns(uppercaseRuns(runs));
 }
 
-function placeFromTop(groups: readonly Field[], box: TextBox): PageLine[] {
+function placeFromTop(
+  groups: readonly Field[],
+  box: TextBox,
+  linesPerPage: number,
+): PageLine[] {
   return placeGroups(
     groups,
     box,
     TITLE_ROW,
     BLANK_ROWS_BETWEEN_CENTERED_FIELDS,
-  ).filter((line) => line.row < LINES_PER_PAGE);
+  ).filter((line) => line.row < linesPerPage);
+}
+
+interface RowRange {
+  readonly firstRow: number;
+  readonly lastRow: number;
 }
 
 function placeAtBottom(
   groups: readonly Field[],
   box: TextBox,
-  firstRow: number,
+  { firstRow, lastRow }: RowRange,
 ): PageLine[] {
   const placed = placeGroups(groups, box, 0, BLANK_ROWS_BETWEEN_CORNER_FIELDS);
-  const lastRow = placed.at(-1)?.row ?? 0;
-  const shift = LINES_PER_PAGE - 1 - lastRow;
+  const shift = lastRow - (placed.at(-1)?.row ?? 0);
   return placed
     .map((line) => ({ ...line, row: line.row + shift }))
     .filter((line) => line.row >= firstRow);

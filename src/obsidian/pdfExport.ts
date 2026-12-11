@@ -9,6 +9,8 @@ import type { App, Plugin, WorkspaceLeaf } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
 import { missingCharactersWarning } from "../export/missingCharacters";
 import type { RenderedPdf } from "../export/pdf";
+import { PAPERS } from "../export/paper";
+import type { Paper, PaperSize } from "../export/paper";
 import { saveWithFreeName } from "../export/saveWithFreeName";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { parseFrontmatter } from "../fountain/frontmatter";
@@ -22,7 +24,10 @@ const WARNING_DURATION_MS = 15_000;
 const ERROR_DURATION_MS = 15_000;
 const PDF_VIEW_TYPE = "pdf";
 
-export function registerPdfExport(plugin: Plugin): void {
+export function registerPdfExport(
+  plugin: Plugin,
+  paperSize: () => PaperSize,
+): void {
   const { app } = plugin;
   const exporting = new Set<TFile>();
   const openPdf = pdfOpener(app);
@@ -31,7 +36,8 @@ export function registerPdfExport(plugin: Plugin): void {
     if (exporting.has(file)) return;
     exporting.add(file);
     const progress = new Notice(`Exporting “${file.basename}” to PDF…`, 0);
-    void exportScript(app, file, openPdf).finally(() => {
+    const paper = PAPERS[paperSize()];
+    void exportScript(app, file, paper, openPdf).finally(() => {
       progress.hide();
       exporting.delete(file);
     });
@@ -90,11 +96,12 @@ function pdfOpener(app: App): PdfOpener {
 async function exportScript(
   app: App,
   file: TFile,
+  paper: Paper,
   openPdf: PdfOpener,
 ): Promise<void> {
   let saved: SavedPdf;
   try {
-    saved = await savePdf(app, file);
+    saved = await savePdf(app, file, paper);
   } catch (error) {
     reportError(`Couldn't export “${file.basename}” to PDF`, error);
     return;
@@ -117,8 +124,8 @@ interface SavedPdf {
   readonly missingCharacters: readonly string[];
 }
 
-async function savePdf(app: App, file: TFile): Promise<SavedPdf> {
-  const { bytes, missingCharacters, title } = await buildPdf(app, file);
+async function savePdf(app: App, file: TFile, paper: Paper): Promise<SavedPdf> {
+  const { bytes, missingCharacters, title } = await buildPdf(app, file, paper);
   const name = exportName(title, file.basename);
   const data = bytes.slice().buffer;
   const exists = (path: string): boolean => fileExists(app, path);
@@ -144,7 +151,11 @@ interface BuiltPdf extends RenderedPdf {
   readonly title: string;
 }
 
-async function buildPdf(app: App, file: TFile): Promise<BuiltPdf> {
+async function buildPdf(
+  app: App,
+  file: TFile,
+  paper: Paper,
+): Promise<BuiltPdf> {
   const text = await currentText(app, file);
   const [{ renderPdf }, { COURIER_PRIME }] = await Promise.all([
     import("../export/pdf"),
@@ -154,9 +165,10 @@ async function buildPdf(app: App, file: TFile): Promise<BuiltPdf> {
     text,
     frontmatterOf(text) ?? app.metadataCache.getFileCache(file)?.frontmatter,
     file.basename,
+    paper,
   );
   return {
-    ...(await renderPdf(pages, COURIER_PRIME, info)),
+    ...(await renderPdf(pages, COURIER_PRIME, info, paper)),
     title: info.title,
   };
 }
