@@ -51,7 +51,7 @@ export class FountainNibSettingTab extends PluginSettingTab {
       key: "paperSize",
       name: "Paper size",
       description:
-        "The page size of exported PDFs. A4 pages hold 59 lines instead of 55; every line breaks at the same word on both.",
+        "The page size of exported PDFs. A4 pages hold 58 lines of script instead of 54; every line breaks at the same word on both.",
       options: PAPER_SIZE_NAMES,
       isOption: isPaperSize,
     });

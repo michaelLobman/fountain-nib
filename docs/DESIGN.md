@@ -806,9 +806,9 @@ contact: |
   The PDF is still saved: the writer decides whether to change the text.
   _Why not a fallback font:_ bundling one for every script would multiply
   the plugin's size, and a screenplay is expected in Courier.
-- **Accented letters:** the text is normalized (Unicode NFC) before layout, so
-  a letter typed as a base letter plus an accent counts as one column, as it
-  prints.
+- **Accented letters:** the text and the title-page properties are
+  normalized (Unicode NFC) before layout, so a letter typed as a base letter
+  plus an accent counts as one column, as it prints.
 - **Output:** saved next to the note as `<title> <YYYY-MM-DD>.pdf`, in
   local time. The title is the one on the title page, as plain text, with
   characters a file name can't hold (`/ \ : * ? " < > |`, and Obsidian's

@@ -83,6 +83,7 @@ export function fieldLines(value: unknown): string[] {
   if (typeof value === "number") return [String(value)];
   if (typeof value !== "string") return [];
   return value
+    .normalize("NFC")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line !== "");

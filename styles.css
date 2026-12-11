@@ -39,16 +39,13 @@ body.theme-dark {
   --text-selection: var(--fn-selection-color);
   --caret-color: var(--fn-caret-color);
   background-color: var(--fn-background);
+  --fn-char-width: 0.632em;
+  --fn-page-width: calc(60 * var(--fn-char-width));
+  --file-line-width: var(--fn-page-width);
 }
 
 .fn-script-view .markdown-source-view.mod-cm6 .cm-content {
   caret-animation: manual;
-}
-
-.fn-script-view {
-  --fn-char-width: 0.632em;
-  --fn-page-width: calc(60 * var(--fn-char-width));
-  --file-line-width: var(--fn-page-width);
 }
 
 .fn-script-view .markdown-source-view.mod-cm6 .cm-sizer,

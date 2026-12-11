@@ -12,6 +12,7 @@ import type { PluginSettings } from "./settings/pluginSettings";
 
 export default class FountainNibPlugin extends Plugin {
   override settings: PluginSettings = DEFAULT_SETTINGS;
+  private lastSave: Promise<void> = Promise.resolve();
 
   override async onload(): Promise<void> {
     this.settings = parseSettings(await this.loadData());
@@ -29,12 +30,20 @@ export default class FountainNibPlugin extends Plugin {
       new FountainNibSettingTab(this.app, this, {
         current: () => this.settings,
         update: async (changes) => {
-          const settings = { ...this.settings, ...changes };
-          await this.saveData(settings);
-          this.settings = settings;
+          await this.saveSettings(changes);
           refreshScriptViews();
         },
       }),
     );
+  }
+
+  private saveSettings(changes: Partial<PluginSettings>): Promise<void> {
+    const save = this.lastSave.then(async () => {
+      const settings = { ...this.settings, ...changes };
+      await this.saveData(settings);
+      this.settings = settings;
+    });
+    this.lastSave = save.catch(() => undefined);
+    return save;
   }
 }

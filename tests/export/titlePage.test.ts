@@ -96,6 +96,7 @@ describe("fieldLines", () => {
   it.each([
     ["a string", "Mike", ["Mike"]],
     ["a multi-line string", "a\n\n b \n", ["a", "b"]],
+    ["an accent typed as two characters", "Cafe\u0301", ["Caf\u00e9"]],
     ["a list", ["Mike", "Sam"], ["Mike", "Sam"]],
     ["a number", 2026, ["2026"]],
     ["a date", new Date("2026-12-07T00:00:00Z"), ["2026-12-07"]],
