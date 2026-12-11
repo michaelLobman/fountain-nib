@@ -236,8 +236,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
 - **Layout:** standard screenplay proportions, matching the PDF. Character
   names start at a fixed indent, dialogue sits in a narrow column,
   parentheticals are indented further, and transitions are right-aligned.
-  The text column is as wide as a printed page's 6" text area, 60 Courier
-  characters, whatever the font size or the "Readable line length" setting,
+  The text column holds 60 of the editor font's characters, as a printed
+  page's 6" text area holds 60 of Courier Prime's, whatever the font size or the "Readable line length" setting,
   so lines wrap where the PDF wraps them (other Fountain apps' narrow
   columns do the same). The editor font's characters are 0.632em wide
   (`--fn-char-width`), so the column is 37.92em, which also holds whatever
@@ -265,7 +265,7 @@ Script notes are still Markdown, so a few things clash. In script notes:
   [Decisions](#phone-layout)).
 - **Phone margins:** script notes get a 16px right margin instead of
   Obsidian's 24px, and a left margin one character wider (16px plus one
-  Courier character), so text doesn't sit against the left edge of the
+  character of the editor font), so text doesn't sit against the left edge of the
   screen. Lines still get a little more room than with Obsidian's margins.
 - **Why names aren't centered:** dialogue sits left of center (1" in from
   the left, 1.5" from the right), so a name centered on the whole line
@@ -326,8 +326,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
   as soon as it is recognized, but its capitals waited for Enter, which
   was jarring. Showing them only on the cursor's line keeps that from
   hiding anything: leave the line without Enter and it shows its real
-  lowercase again. Courier Prime is monospaced, so capitals take the same
-  width and the cursor doesn't drift, and the keyboard still sees what
+  lowercase again. Atkinson Hyperlegible Mono is monospaced, so capitals take the
+  same width and the cursor doesn't drift, and the keyboard still sees what
   was typed.
 - **A name waiting for dialogue:** a character needs a line of text under
   it, so `MATT` + Enter would stay action until the first letter of
