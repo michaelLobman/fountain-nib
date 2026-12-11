@@ -56,8 +56,8 @@ describe("layoutScript: elements", () => {
       "",
       "Mara slams the drawer.",
       "",
-      " ".repeat(22) + "MARA",
-      " ".repeat(16) + "(quietly)",
+      " ".repeat(20) + "MARA",
+      " ".repeat(14) + "(quietly)",
       " ".repeat(10) + "Where is it?",
       "",
       " ".repeat(53) + "CUT TO:",
@@ -166,7 +166,7 @@ describe("layoutScript: elements", () => {
     expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual([
       "Mara waits.",
       "",
-      `${" ".repeat(22)}MARA`,
+      `${" ".repeat(20)}MARA`,
       `${" ".repeat(10)}Go now.`,
     ]);
   });
@@ -176,7 +176,7 @@ describe("layoutScript: elements", () => {
     expect(pageText(pages[0]).map((row) => row.trimEnd())).toEqual([
       "Go.",
       "",
-      `${" ".repeat(22)}MARA`,
+      `${" ".repeat(20)}MARA`,
     ]);
   });
 
@@ -187,7 +187,7 @@ describe("layoutScript: elements", () => {
     expect(pageText(pages[0])).toEqual([
       "Mara waits.",
       "",
-      " ".repeat(22) + "MARA",
+      " ".repeat(20) + "MARA",
       " ".repeat(10) + "Where is it?",
     ]);
   });

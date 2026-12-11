@@ -97,7 +97,7 @@ Each element, when it is recognized, and how the editor styles it:
   the script) before it and a blank line (or the end of the script) after
   it. With text directly under it, it is action,
   [never a character](#headings-and-transitions-are-never-names).
-- **Character** (indented 2.2"): an all-caps line (containing at least one
+- **Character** (indented 2"): an all-caps line (containing at least one
   letter, and not ending in `.`, `!`, `?` or `…` before any extension) with
   a blank line before it and a screenplay line (indented at most three
   spaces) right after it; or forced with a leading `@`; or, in the same
@@ -306,9 +306,9 @@ Script notes are still Markdown, so a few things clash. In script notes:
   so lines wrap where the PDF wraps them (other Fountain apps' narrow
   columns do the same). The editor font's characters are 0.632em wide
   (`--fn-char-width`), so the column is 37.92em, which also holds whatever
-  the font size. Character names start 22
-  characters in (2.2"), dialogue starts 10 in and is 35 wide (1" and 3.5"),
-  and parentheticals start 16 in and are 25 wide (1.6" and 2.5"). The
+  the font size. Character names start 20
+  characters in (2"), dialogue starts 10 in and is 35 wide (1" and 3.5"),
+  and parentheticals start 14 in and are 25 wide (1.4" and 2.5"). The
   indents are fractions of the column, so they scale down in panes narrower
   than a page.
 - **Narrow columns** (fewer than 45 characters, such as a phone held
@@ -550,7 +550,7 @@ overstates the contrast of light text on dark.
 - **Character names aren't colored:** they take the text color
   (`--fn-character-color` defaults to `--fn-text-color` on the script tab,
   so a snippet that changes the text color moves names with it). Capitals
-  and the 2.2" indent already mark a name, and a single accent keeps the
+  and the 2" indent already mark a name, and a single accent keeps the
   page calm. Teal-green names (`#23695a` light, `#90d4c1` dark) were tried
   and dropped on 2026-12-09. Dialogue is never colored.
 - **Why blue rather than teal-green for headings** (a teal-green Meadow
@@ -725,10 +725,12 @@ contact: |
   Scene headings and transitions print in bold capitals, and character
   names in capitals, whatever their case in the note.
 - **Element positions** (from the 1.5" left margin): action and scene
-  headings use the full 6"; character names start 2.2" in; dialogue starts
-  1" in and is 3.5" wide; parentheticals start 1.6" in and are 2.5" wide;
+  headings use the full 6"; character names start 2" in; dialogue starts
+  1" in and is 3.5" wide; parentheticals start 1.4" in and are 2.5" wide;
   transitions are right-aligned; centered text is centered. These match the
-  editor's proportions.
+  editor's proportions. From the page's edge that is 3.5" for names, 2.5"
+  for dialogue and 2.9" for parentheticals, as in professionally produced
+  scripts (see [Element positions](#element-positions)).
 - **Spacing:** consecutive lines of one element stay together, and elements
   are separated by exactly one blank line, however many blank lines the note
   has. Scene headings get two blank lines before them (the usual industry default),
@@ -953,6 +955,23 @@ Three layouts were compared side by side at phone widths on 2026-12-08:
 the page's proportions scaled down, a phone layout used by other Fountain
 apps (dialogue at 8 running to the margin, names at 12), which was the
 first compact layout, and the even steps of 4 now used.
+
+### Element positions
+
+Changed on 2026-12-11. Character names were 2.2" in from the left margin
+(3.7" from the page's edge) and parentheticals 1.6" (3.1"), the figures
+given by many formatting guides, which date from typewriters. Names looked
+pushed right of their dialogue. Seventeen professionally produced
+screenplay PDFs were measured, mostly studio scripts published for awards
+in 2023 to 2025. The recent ones agree: action at 1.5", dialogue at 2.5"
+and 35 characters wide, parentheticals at 2.9" and 25 wide, and names at
+3.5". Older ones use other margins but keep a name 1" right of its
+dialogue. Dialogue already matched; names and parentheticals moved two
+columns left.
+
+Most of those scripts hang a parenthetical's `(` one column left of its
+text, so a wrapped second line starts at 3.0". That was left out: it shows
+only on a parenthetical longer than one line, which is rare.
 
 ### Fountain notes
 

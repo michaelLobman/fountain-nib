@@ -21,9 +21,9 @@ const FULL_WIDTH: TextBox = {
 const ELEMENT_BOXES: Readonly<Record<ElementKind, TextBox>> = {
   sceneHeading: FULL_WIDTH,
   action: FULL_WIDTH,
-  character: { column: 22, width: 38, align: "left" },
+  character: { column: 20, width: 40, align: "left" },
   dialogue: { column: 10, width: 35, align: "left" },
-  parenthetical: { column: 16, width: 25, align: "left" },
+  parenthetical: { column: 14, width: 25, align: "left" },
   transition: { column: 0, width: COLUMNS_PER_LINE, align: "right" },
   fadeIn: FULL_WIDTH,
   centered: { column: 0, width: COLUMNS_PER_LINE, align: "center" },
