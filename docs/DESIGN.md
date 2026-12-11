@@ -735,11 +735,13 @@ contact: |
 - **Element positions** (from the 1.5" left margin): action and scene
   headings use the full 6"; character names start 2" in; dialogue starts
   1" in and is 3.5" wide; parentheticals start 1.4" in and are 2.5" wide;
-  transitions are right-aligned and end 0.4" short of the right margin;
-  centered text is centered. These match the editor's proportions. From the
-  page's edge that is 3.5" for names, 2.5" for dialogue, 2.9" for
-  parentheticals and 7.1" for the end of a transition, as in professionally
-  produced scripts (see [Element positions](#element-positions)).
+  transitions are right-aligned to the right margin; centered text is
+  centered. These match the editor's proportions. From the page's edge
+  that is 3.5" for names, 2.5" for dialogue and 2.9" for parentheticals, as
+  in professionally produced scripts (see
+  [Element positions](#element-positions)). Transitions end at the margin
+  (7.5"), not at 7.1" as in those scripts: a choice of look (see the same
+  section).
 - **Spacing:** consecutive lines of one element stay together, and elements
   are separated by exactly one blank line, however many blank lines the note
   has. Scene headings get two blank lines before them (the usual industry default),
@@ -984,7 +986,11 @@ Two things didn't:
 
 - **Transitions** are right-aligned in all of them but end at 7.1" from
   the page's edge (column 56), not at the 7.5" margin. Ours ended at the
-  margin, four columns further right.
+  margin, four columns further right. They were moved to 7.1", then moved
+  back the same day: in practice the only transition in most of these
+  scripts is `THE END`, and it looked better ending flush with the
+  text's right edge than four columns short of it. Page counts and line
+  breaks don't depend on it.
 - **Page length:** their first line sits where ours does, 1" down, and the
   page has room for 55 lines, but script text never goes past line 54
   (58 on A4). The 55th line held only `(MORE)`. Ours let any text use it,

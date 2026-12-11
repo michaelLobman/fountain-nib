@@ -13,8 +13,6 @@ type ElementKind = Exclude<
   "markdown" | "blank" | "titlePage" | "pageBreak"
 >;
 
-const TRANSITION_END_COLUMN = 56;
-
 const FULL_WIDTH: TextBox = {
   column: 0,
   width: COLUMNS_PER_LINE,
@@ -27,7 +25,7 @@ const ELEMENT_BOXES: Readonly<Record<ElementKind, TextBox>> = {
   character: { column: 20, width: 40, align: "left" },
   dialogue: { column: 10, width: 35, align: "left" },
   parenthetical: { column: 14, width: 25, align: "left" },
-  transition: { column: 0, width: TRANSITION_END_COLUMN, align: "right" },
+  transition: { column: 0, width: COLUMNS_PER_LINE, align: "right" },
   fadeIn: FULL_WIDTH,
   centered: { column: 0, width: COLUMNS_PER_LINE, align: "center" },
 };

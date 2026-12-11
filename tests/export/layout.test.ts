@@ -61,7 +61,7 @@ describe("layoutScript: elements", () => {
       " ".repeat(14) + "(quietly)",
       " ".repeat(10) + "Where is it?",
       "",
-      " ".repeat(49) + "CUT TO:",
+      " ".repeat(53) + "CUT TO:",
       "",
       " ".repeat(26) + "THE END",
     ]);
