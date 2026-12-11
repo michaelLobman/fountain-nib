@@ -48,7 +48,7 @@ body.theme-dark {
 .fn-script-view,
 .markdown-source-view.mod-cm6,
 .markdown-preview-view {
-  --fn-char-width: 0.6em;
+  --fn-char-width: 0.632em;
 }
 
 .fn-script-view {
@@ -76,7 +76,7 @@ body.theme-dark {
   --fn-parenthetical-end: calc(100% * 19 / 60);
 }
 
-@container fn-script-column (width < 27em) {
+@container fn-script-column (width < 28.44em) {
   :is(.fn-character, .fn-dialogue, .fn-parenthetical) {
     --fn-dialogue-start: min(
       calc(4 * var(--fn-char-width)),
@@ -105,7 +105,11 @@ body.is-phone .fn-script-view {
 
 .cm-editor.fn-script .cm-content,
 .fn-script-view .markdown-preview-view {
-  font-family: "Fountain Nib Courier Prime Sans", var(--font-monospace);
+  font-family: "Fountain Nib Atkinson Hyperlegible Mono", var(--font-monospace);
+}
+
+.cm-editor.fn-script .cm-content.cm-lineWrapping {
+  white-space: pre-wrap;
 }
 
 .markdown-source-view.mod-cm6 .cm-line.fn-title-page,
@@ -189,6 +193,7 @@ body.is-phone .fn-script-view {
 
 .markdown-preview-view .fn-script-text {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .markdown-preview-view .fn-line {

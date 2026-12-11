@@ -1,6 +1,7 @@
 import type { TextRange } from "../fountain/emphasis";
 import { PLAIN } from "../fountain/inlineText";
 import type { StyledRun } from "../fountain/inlineText";
+import { canBreakBefore } from "./lineBreaks";
 
 export function plainRun(text: string): StyledRun {
   return { text, style: PLAIN };
@@ -41,8 +42,10 @@ export function wrapRanges(text: string, width: number): TextRange[] {
 
 function findBreak(text: string, start: number, width: number): number {
   const limit = start + width;
-  const lastSpace = text.lastIndexOf(" ", limit);
-  return lastSpace > start ? lastSpace : limit;
+  for (let index = limit; index > start; index--) {
+    if (text[index] === " " || canBreakBefore(text, index)) return index;
+  }
+  return limit;
 }
 
 function skipSpaces(text: string, position: number): number {

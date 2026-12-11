@@ -26,6 +26,19 @@ describe("wrapRanges", () => {
     expect(wrap("abcde fgh", 5)).toEqual(["abcde", "fgh"]);
   });
 
+  it("breaks after a hyphen when the whole word doesn't fit", () => {
+    expect(wrap("the click-clack", 10)).toEqual(["the click-", "clack"]);
+  });
+
+  it("breaks before or after an em dash", () => {
+    expect(wrap("I won't—say it", 7)).toEqual(["I won't", "—say it"]);
+    expect(wrap("I won't—say it", 8)).toEqual(["I won't—", "say it"]);
+  });
+
+  it("prefers the latest break, space or dash", () => {
+    expect(wrap("one x-ray two", 8)).toEqual(["one x-", "ray two"]);
+  });
+
   it("splits words longer than the width", () => {
     expect(wrap("abcdefghij", 4)).toEqual(["abcd", "efgh", "ij"]);
   });

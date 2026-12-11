@@ -239,8 +239,9 @@ Script notes are still Markdown, so a few things clash. In script notes:
   The text column is as wide as a printed page's 6" text area, 60 Courier
   characters, whatever the font size or the "Readable line length" setting,
   so lines wrap where the PDF wraps them (other Fountain apps' narrow
-  columns do the same). Courier Prime's characters are 0.6em wide, so the column is 36em,
-  which also holds whatever the font size. Character names start 22
+  columns do the same). The editor font's characters are 0.632em wide
+  (`--fn-char-width`), so the column is 37.92em, which also holds whatever
+  the font size. Character names start 22
   characters in (2.2"), dialogue starts 10 in and is 35 wide (1" and 3.5"),
   and parentheticals start 16 in and are 25 wide (1.6" and 2.5"). The
   indents are fractions of the column, so they scale down in panes narrower
@@ -248,7 +249,8 @@ Script notes are still Markdown, so a few things clash. In script notes:
 - **Narrow columns** (fewer than 45 characters, such as a phone held
   upright, a split pane, or iPad Split View) use a compact layout instead of
   the scaled page. The choice is made by the column's width in characters
-  (a CSS container query on the column, 45 × 0.6em = 27em), not by device,
+  (a CSS container query on the column, 45 × 0.632em = 28.44em; container
+  queries can't read `--fn-char-width`, so the number is written out), not by device,
   so a phone held sideways gets the page layout.
   The compact layout uses even steps of 4 characters: dialogue starts 4
   in and stops 2 short of the margin, parentheticals start 8 in and stop 4
@@ -359,16 +361,37 @@ Script notes are still Markdown, so a few things clash. In script notes:
   `--caret-color`, which a script tab sets from `--fn-caret-color`.
   _Why:_ a steady caret is less distracting than a blinking one, and
   calmer over a long writing session.
-- **Font:** script notes are written in Courier Prime Sans (bundled), at the
-  theme's text size; the PDF stays in Courier Prime. _Why:_ Courier Prime
-  Sans is easier on the eye for long writing sessions, while Courier Prime
-  is the face a screenplay is expected to print in. Both advance every
-  character 0.6 em (only the rare ′ ″ primes differ, and the fi/fl ligatures
-  take two cells for two letters), so the editor's columns match the page.
-  The font is added to a window the first time a script note shows there
-  (a script tab, or a script editor anywhere, such as a canvas card), not
-  when the plugin loads. _Why:_ most vaults open more often than they
-  show a script, and four font faces were decoded at every launch.
+- **Font:** script notes are written in Atkinson Hyperlegible Mono
+  (bundled, two variable-weight files: upright and italic), at the theme's
+  text size; the PDF stays in Courier Prime. _Why:_ it was designed for
+  legibility, by the Braille Institute, and reads more easily over long
+  writing sessions, while Courier Prime is the face a screenplay is
+  expected to print in. Every character is 0.632 em wide at every weight,
+  and `--fn-char-width` is exactly that, so the column holds 60 characters
+  like the page; the font isn't scaled to Courier's 0.6 em, which would
+  only shrink the text (see [Editor font](#editor-font)). Bold is
+  Obsidian's `--bold-weight` (600 by default), which a variable font draws
+  as is rather than rounding up to a 700 face. Characters it lacks (µ, ′ ″,
+  and rare Latin letters such as ō) come from the fallback monospace font
+  and may not keep the column. The font is added to a window the first
+  time a script note shows there (a script tab, or a script editor
+  anywhere, such as a canvas card), not when the plugin loads. _Why:_ most
+  vaults open more often than they show a script.
+- **Line breaks:** the editor and the PDF break lines by the same rules,
+  so each line ends at the same word in both: at spaces, which hang past
+  the margin; after hyphens, en dashes, `…`, and a `?` followed by a
+  letter or digit; and before or after em dashes. These are the breaks
+  Chromium, Obsidian's engine, allows in the characters scripts use
+  (measured, see [Line breaks](#line-breaks)); `export/lineBreaks.ts`
+  repeats them for the PDF. A word longer than a line is split at the
+  margin in both. Script editors use `white-space: pre-wrap` rather than
+  CodeMirror's `break-spaces`. _Why:_ with `break-spaces` a space at the
+  end of a line takes a column, so a word ending exactly at the margin
+  moves to the next line in the editor but not on the page. The cost: the
+  caret after trailing spaces at a wrap can sit past the margin.
+  Formatting marks the PDF doesn't print (`*`, `_`, forcing characters)
+  take columns while they show, so a line holding them can break earlier
+  in the editor.
 - **Marking script notes:** a script note's editor carries the `fn-script`
   class (its font keys on this, so it works in any editor, including
   embedded ones), and its tab carries `fn-script-view` (the colors and the
@@ -741,6 +764,7 @@ src/
                            mixed blocks into lines. DOM only, no Obsidian imports.
   export/                  PDF export. Everything but pdf.ts is pure.
     styledText.ts          Styled runs: word wrapping, slicing, uppercasing.
+    lineBreaks.ts          Where a line may break inside a word, as in Chromium.
     page.ts                Page model (rows × columns of styled text) and text boxes.
     layout.ts              Classified script lines → numbered, paginated pages.
     titlePage.ts           Title page fields → title page.
@@ -758,7 +782,9 @@ src/
   fonts/
     fontFiles.ts           `FontFiles`: a font's four faces as bytes.
     courierPrime.ts        The bundled Courier Prime font files, for the PDF.
-    courierPrimeSans.ts    The bundled Courier Prime Sans font files, for the editor.
+    atkinsonHyperlegibleMono.ts
+                           The bundled Atkinson Hyperlegible Mono files and their
+                           weight ranges, for the editor.
   settings/
     pluginSettings.ts      Saved settings → validated settings, with defaults.
   obsidian/
@@ -770,7 +796,7 @@ src/
     pdfExport.ts           The export command and file-menu item; saves and opens the PDF.
     capitalizeCommand.ts   The command that writes a whole script note's scene headings,
                            transitions, and character names in capitals.
-    editorFont.ts          Registers the bundled Courier Prime Sans in a window (main or
+    editorFont.ts          Registers the bundled Atkinson Hyperlegible Mono in a window (main or
                            pop-out) the first time a script note shows there.
     scriptViews.ts         Marks script-note tabs with `fn-script-view` (colors,
                            reading-view font) and, in Monochrome, `fn-monochrome`;
@@ -779,8 +805,8 @@ src/
     readingView.ts         Reading-view post-processor: classifies the note and styles
                            each rendered block. Re-renders script notes on load and unload.
     markdownViews.ts       The open Markdown views, for the modules that act on them.
-assets/fonts/              Courier Prime and Courier Prime Sans (SIL Open Font
-                           License, see OFL.txt and OFL-CourierPrimeSans.txt).
+assets/fonts/              Courier Prime and Atkinson Hyperlegible Mono (SIL Open Font
+                           License, see OFL.txt and OFL-AtkinsonHyperlegibleMono.txt).
 tests/                     Unit tests for the pure modules, the editor field, the
                            reading-view styling (in happy-dom), and the PDF writer (Vitest).
 ```
@@ -848,11 +874,10 @@ columns to points and draws.
   (esbuild's `binary` loader), because an Obsidian plugin ships only
   `main.js`, `manifest.json`, and `styles.css`. `vitest.config.mjs` loads
   `.ttf` the same way, so tests use the real font module.
-- **Bundle size:** `main.js` is about 1.1 MB, most of it the inlined fonts
-  (about 1 MB: eight faces, base64-encoded by esbuild). Courier Prime Sans
-  added about 650 KB on 2026-12-09; its faces are bigger than Courier
-  Prime's, and they're shipped unmodified because the license reserves the
-  name for the original files. The plugin has no runtime dependencies: it writes PDFs
+- **Bundle size:** `main.js` is about 600 KB, most of it the inlined fonts
+  base64-encoded by esbuild (Courier Prime's four faces, and Atkinson
+  Hyperlegible Mono's two variable files, 107 KB together). Fonts are
+  shipped unmodified, as their licenses ask of files that keep the name. The plugin has no runtime dependencies: it writes PDFs
   with its own `export/pdfWriter.ts` (see [Bundle](#bundle)).
 - **The PDF code loads on first export:** `obsidian/pdfExport.ts` imports
   `export/pdf.ts` with `import()`, which esbuild keeps in the one `main.js`
@@ -976,6 +1001,49 @@ slower than our writer. Its files are smaller (135 / 169 / 237 KB
 against 202 / 232 / 292 KB) because it subsets the font, which saves
 about 55 KB at 180 pages. The maintained fork of pdf-lib still needs
 fontkit, the 917 KB part.
+
+### Editor font
+
+Chosen on 2026-12-11; Courier Prime Sans (2026-12-09) was the editor font
+before. The test was legibility first, then a character width that keeps
+the editor's columns on the page's. Openly licensed monospaced fonts,
+measured (width and x-height in em):
+
+| Font                       | Width  | x-height   | Outcome                                |
+| -------------------------- | ------ | ---------- | -------------------------------------- |
+| Courier Prime Sans         | 0.600  | 0.451      | Thin strokes, small lowercase          |
+| Atkinson Hyperlegible Mono | 0.632  | 0.496      | Chosen                                 |
+| IBM Plex Mono              | 0.600  | 0.516      | Runner-up: four static faces           |
+| Source Code Pro            | 0.600  | 0.478      | Least gain in legibility               |
+| JetBrains Mono             | 0.600  | 0.550      | Reads as a code font                   |
+| Geist Mono, Red Hat Mono   | 0.600  | 0.53, 0.49 | Not shortlisted                        |
+| Roboto Mono                | 0.6001 | 0.528      | Not shortlisted                        |
+| Intel One Mono             | 0.614  | 0.465      | Built for low vision; smaller x-height |
+| Fira Mono, DM Mono         | 0.600  | —          | No italic; no bold                     |
+
+Any width works when `--fn-char-width` is exact, because the column and
+indents are counted in characters, but it must be exact: Roboto Mono's
+1229/2048 em, a hair over 0.6, let a 60-character line wrap a word early
+in a 36em column. Atkinson Hyperlegible Mono was first shown scaled to
+0.6 em (`size-adjust: 94.94%`), which keeps the column's width on screen
+but makes the text 5% smaller and gains nothing for line breaks, so it's
+used at full size. It lacks Cyrillic and Greek and
+a quarter of Latin Extended-A; scripts here are written in English, where
+it covers everything Courier Prime does but µ, ′ ″ and rare letters.
+
+### Line breaks
+
+Measured on 2026-12-11 in headless Chrome with CodeMirror's wrapping CSS:
+for each test word, the column's edge was put at every position inside it,
+to see where the browser splits the word rather than breaking at the space
+before it. The results are the cases in `tests/export/lineBreaks.test.ts`.
+Before this the PDF broke only at spaces, so a hyphenated word at the end
+of a line broke differently in the editor. Breaking only at spaces in the
+editor too would need CSS that doesn't exist, or hyphens swapped for
+non-breaking ones. A check of 3,000 generated paragraphs at 60 and 35
+characters, rendering each in Chrome and wrapping it with
+`export/styledText.ts`, found no difference; with CodeMirror's
+`break-spaces` it found differences at once.
 
 ## Later
 

@@ -3,6 +3,11 @@
 Write screenplays in [Fountain](https://fountain.io/syntax) syntax with minimal
 styling and PDF export.
 
+**Lines break in the editor exactly where they break in the PDF.** The
+editor's column holds 60 characters, the width of a printed page's text, and
+wraps by the same rules as the export, so what you see while writing is
+what prints, line for line ([details](#title-page-and-pdf)).
+
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 
 <sub>Shown in dark mode.</sub>
@@ -119,10 +124,14 @@ the note as `<title> <date>.pdf`, named after the title page (or the note, if
 there is no title), and opens right away. Exporting again
 the same day adds ` (2)`, ` (3)`, and so on, so nothing is overwritten.
 
-Script notes are written in Courier Prime Sans; the PDF is set in Courier
-Prime, the standard screenplay face. Both have the same character width, so
-lines break in the editor where they do on the page. Courier Prime covers
-Latin scripts only. Other
+Script notes are written in Atkinson Hyperlegible Mono, a font the Braille
+Institute designed to be easy to read; the PDF is set in Courier Prime, the
+standard screenplay face. The editor's column is exactly 60 of its
+characters wide, like the page, and both break lines at the same places: at
+spaces, and after hyphens and dashes. So in a pane at least a page wide,
+every line ends at the same word in the editor as in the PDF, at any font
+size. Formatting marks the PDF doesn't print, like `*` or a leading `@`, take
+room on the line while they show. Courier Prime covers Latin scripts only. Other
 characters (Greek, Cyrillic, CJK, arrows, emoji) print as empty boxes, and
 the export names any it finds.
 
@@ -197,6 +206,6 @@ syncs and Obsidian is restarted.
 
 ## License
 
-[MIT](https://github.com/michaelLobman/fountain-nib/blob/main/LICENSE). The bundled Courier Prime and Courier Prime Sans fonts are under the SIL Open Font
+[MIT](https://github.com/michaelLobman/fountain-nib/blob/main/LICENSE). The bundled Courier Prime and Atkinson Hyperlegible Mono fonts are under the SIL Open Font
 License ([assets/fonts/OFL.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL.txt),
-[assets/fonts/OFL-CourierPrimeSans.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL-CourierPrimeSans.txt)).
+[assets/fonts/OFL-AtkinsonHyperlegibleMono.txt](https://github.com/michaelLobman/fountain-nib/blob/main/assets/fonts/OFL-AtkinsonHyperlegibleMono.txt)).
