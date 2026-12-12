@@ -1,6 +1,6 @@
 {
   "name": "fountain-nib",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Write screenplays in Fountain in a legible, carefully tuned editor with an accessible dark theme, formatting as you type, and PDF export that breaks every line where the editor does.",
   "license": "MIT",
