@@ -46,6 +46,8 @@ const UPPERCASE_LETTER = /\p{Lu}/u;
 const LOWERCASE_LETTER = /\p{Ll}/u;
 const SPACES = /\s+/g;
 const SENTENCE_END = /[.!?…]$/;
+/** One or more closed parentheticals, such as "(V.O.) (CONT'D)", and nothing after them. */
+const EXTENSIONS_ONLY = /^(?:\([^()]*\)\s*)+$/;
 const MAX_EARLY_NAME_WORDS = 3;
 const KNOWN_TRANSITIONS: ReadonlySet<string> = new Set([
   "CUT TO:",
@@ -298,7 +300,11 @@ function characterName(content: string): string {
 
 function nameBeforeExtension(content: string): string {
   const extensionStart = content.indexOf("(");
-  return extensionStart === -1 ? content : content.slice(0, extensionStart);
+  if (extensionStart === -1) return content;
+  const extensions = content.slice(extensionStart);
+  return EXTENSIONS_ONLY.test(extensions)
+    ? content.slice(0, extensionStart)
+    : content;
 }
 
 function isParenthetical(content: string): boolean {

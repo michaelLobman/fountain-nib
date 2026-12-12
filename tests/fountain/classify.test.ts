@@ -135,6 +135,7 @@ describe("classifyLines: character and dialogue", () => {
     ["a sentence ending in a period", "BOOM. THE DOOR EXPLODES."],
     ["a single word ending in !", "BANG!"],
     ["a question", "WHO?"],
+    ["action after a parenthetical", "ALEX (30S) stands in the wings."],
   ])("rejects a character with %s", (_reason, line) => {
     expect(classify(`${line}\nHello.`)[0]).toBe("action");
   });
@@ -624,6 +625,7 @@ describe("classifyLines: learned character names", () => {
 
   it.each([
     ["a sentence starting with the name", "Matt walks in."],
+    ["a sentence after the name and a parenthetical", "Matt (30s) walks in."],
     ["an unknown name", "Sarah"],
     ["the name forced to action", "!Matt"],
   ])("rejects %s", (_reason, line) => {
@@ -672,6 +674,7 @@ describe("isAwaitingDialogue", () => {
     ["a name with text above it", "Action.\nMATT\n"],
     ["a line that isn't blank", "\nMATT\nHi."],
     ["a line of four words in capitals", "\nMIKE PROVES A BUG.\n"],
+    ["action after a parenthetical", "\nALEX (30S) stands in the wings.\n"],
     ["the first line", ""],
   ])("is false under %s", (_reason, text) => {
     expect(awaiting(text)).toBe(false);
