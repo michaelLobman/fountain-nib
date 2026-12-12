@@ -14,9 +14,10 @@ export const PAPERS: Readonly<Record<PaperSize, Paper>> = {
 };
 
 export const LINES_KEPT_FOR_MORE = 1;
-const CHARACTERS_PER_INCH = 10;
-const POINTS_PER_INCH = 72;
-const LEFT_MARGIN_COLUMNS = 15;
+export const POINTS_PER_INCH = 72;
+export const CHARACTERS_PER_INCH = 10;
+export const LEFT_MARGIN_INCHES = 1.5;
+const LEFT_MARGIN_COLUMNS = LEFT_MARGIN_INCHES * CHARACTERS_PER_INCH;
 
 export function textLinesPerPage({ linesPerPage }: Paper): number {
   return linesPerPage - LINES_KEPT_FOR_MORE;

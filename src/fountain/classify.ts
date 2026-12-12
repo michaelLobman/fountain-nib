@@ -46,7 +46,6 @@ const UPPERCASE_LETTER = /\p{Lu}/u;
 const LOWERCASE_LETTER = /\p{Ll}/u;
 const SPACES = /\s+/g;
 const SENTENCE_END = /[.!?…]$/;
-/** One or more closed parentheticals, such as "(V.O.) (CONT'D)", and nothing after them. */
 const EXTENSIONS_ONLY = /^(?:\([^()]*\)\s*)+$/;
 const MAX_EARLY_NAME_WORDS = 3;
 const KNOWN_TRANSITIONS: ReadonlySet<string> = new Set([

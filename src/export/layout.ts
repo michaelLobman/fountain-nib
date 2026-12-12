@@ -19,9 +19,9 @@ const FULL_WIDTH: TextBox = {
   align: "left",
 };
 
-const ELEMENT_BOXES: Readonly<Record<ElementKind, TextBox>> = {
+export const ELEMENT_BOXES: Readonly<Record<ElementKind, TextBox>> = {
   sceneHeading: FULL_WIDTH,
-  action: FULL_WIDTH,
+  action: { ...FULL_WIDTH, keepsIndent: true },
   character: { column: 20, width: 40, align: "left" },
   dialogue: { column: 10, width: 35, align: "left" },
   parenthetical: { column: 14, width: 25, align: "left" },
@@ -36,7 +36,7 @@ const CONTINUED = "(CONT'D)";
 const ENDS_WITH_CONTINUED = /\(CONT['’]D\)\s*$/i;
 const PAGE_BREAK = Symbol("page break");
 const ROW_ENDS_SENTENCE = /[.?!…—-][)"'”’]*$/;
-const ACTION_FORCING_MARK = /^!(?!\[)/;
+const ACTION_FORCING_MARK = /^(\s*)!(?!\[)/;
 const BLANK_ROWS_BETWEEN_BLOCKS = 1;
 const BLANK_ROWS_BEFORE_SCENE_HEADING = 2;
 
@@ -167,7 +167,8 @@ function transitionRows(kind: "transition" | "fadeIn", text: string): Row[] {
 }
 
 function actionRows(text: string): Row[] {
-  return elementRows("action", text.trim().replace(ACTION_FORCING_MARK, ""));
+  const indented = text.trimEnd().replace(ACTION_FORCING_MARK, "$1");
+  return fitToBox(toStyledRuns(indented), ELEMENT_BOXES.action);
 }
 
 function centeredRows(text: string): Row[] {

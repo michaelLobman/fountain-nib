@@ -26,6 +26,12 @@ export interface WrappedRange extends TextRange {
   readonly endsMidWord: boolean;
 }
 
+export interface Wrapping {
+  readonly keepsIndent: boolean;
+}
+
+const DROPS_INDENT: Wrapping = { keepsIndent: false };
+
 export interface WrappedLine {
   readonly runs: StyledRun[];
   readonly endsMidWord: boolean;
@@ -34,16 +40,23 @@ export interface WrappedLine {
 export function wrapRuns(
   runs: readonly StyledRun[],
   width: number,
+  wrapping: Wrapping = DROPS_INDENT,
 ): WrappedLine[] {
-  return wrapRanges(plainText(runs), width).map((range) => ({
+  return wrapRanges(plainText(runs), width, wrapping).map((range) => ({
     runs: sliceRuns(runs, range),
     endsMidWord: range.endsMidWord,
   }));
 }
 
-export function wrapRanges(text: string, width: number): WrappedRange[] {
+export function wrapRanges(
+  text: string,
+  width: number,
+  { keepsIndent }: Wrapping = DROPS_INDENT,
+): WrappedRange[] {
+  const firstWord = skipSpaces(text, 0);
+  if (firstWord === text.length) return [];
   const ranges: WrappedRange[] = [];
-  let start = skipSpaces(text, 0);
+  let start = keepsIndent ? 0 : firstWord;
   while (start < text.length) {
     const fitsOnLine = text.length - start <= width;
     const breakAt = fitsOnLine ? text.length : findBreak(text, start, width);

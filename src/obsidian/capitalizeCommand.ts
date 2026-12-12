@@ -1,9 +1,8 @@
 import { Notice } from "obsidian";
 import type { Editor, Plugin } from "obsidian";
 import { capitalizationSummary, capitalizeScript } from "../fountain/capitals";
+import { NOTICE_DURATION_MS } from "./notices";
 import { isScriptFile } from "./scriptFiles";
-
-const RESULT_DURATION_MS = 10_000;
 
 export function registerCapitalizeCommand(plugin: Plugin): void {
   const { app } = plugin;
@@ -32,5 +31,5 @@ function capitalizeEditor(editor: Editor): void {
       })),
     });
   }
-  new Notice(capitalizationSummary(capitalizations), RESULT_DURATION_MS);
+  new Notice(capitalizationSummary(capitalizations), NOTICE_DURATION_MS.result);
 }

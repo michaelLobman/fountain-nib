@@ -1,4 +1,9 @@
 import type { Page, PageLine } from "./page";
+import {
+  CHARACTERS_PER_INCH,
+  LEFT_MARGIN_INCHES,
+  POINTS_PER_INCH,
+} from "./paper";
 import type { Paper } from "./paper";
 import { textWidth, writePdf } from "./pdfWriter";
 import type { PdfLine, PdfPage, PdfText, WrittenPdf } from "./pdfWriter";
@@ -18,14 +23,13 @@ export type RenderedPdf = WrittenPdf;
 type FontKey = keyof FontFiles;
 type Fonts = (style: TextStyle) => TrueTypeFont;
 
-const POINTS_PER_INCH = 72;
-const LEFT_MARGIN = 1.5 * POINTS_PER_INCH;
+const LEFT_MARGIN = LEFT_MARGIN_INCHES * POINTS_PER_INCH;
 const TOP_MARGIN = 1 * POINTS_PER_INCH;
 const FONT_SIZE = 12;
 const LINE_HEIGHT = 12;
 const BASELINE_OFFSET = 9;
 const PAGE_NUMBER_TOP = 0.5 * POINTS_PER_INCH;
-const CHARACTER_WIDTH = FONT_SIZE * 0.6;
+const CHARACTER_WIDTH = POINTS_PER_INCH / CHARACTERS_PER_INCH;
 const PAGE_NUMBER_RIGHT_EDGE = 7.25 * POINTS_PER_INCH;
 const UNDERLINE_OFFSET = 1.8;
 const UNDERLINE_THICKNESS = 0.6;

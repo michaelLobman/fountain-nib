@@ -87,6 +87,15 @@ describe("layoutScript: elements", () => {
     expect(pageText(layout(line)[0])).toEqual(["FADE IN:"]);
   });
 
+  it("keeps action's indent, as Fountain does and the editor shows", () => {
+    const pages = layout("Flush.\n   Indented by three.\n\t!Forced, tabbed.");
+    expect(pageText(pages[0])).toEqual([
+      "Flush.",
+      "   Indented by three.",
+      "    Forced, tabbed.",
+    ]);
+  });
+
   it("wraps dialogue at 35 columns", () => {
     const speech = "I told you a hundred times not to open that drawer.";
     const rows = pageText(layout(`MARA\n${speech}`)[0]);

@@ -1,4 +1,10 @@
-import type { MarkdownView, Plugin, TAbstractFile, TFile } from "obsidian";
+import type {
+  MarkdownView,
+  MarkdownViewModeType,
+  Plugin,
+  TAbstractFile,
+  TFile,
+} from "obsidian";
 import { openMarkdownViews } from "./markdownViews";
 import { isScriptFile } from "./scriptFiles";
 import type { ColorScheme } from "../settings/pluginSettings";
@@ -10,6 +16,7 @@ const MONOCHROME_CLASS = "fn-monochrome";
 interface ViewStatus {
   readonly file: TFile | null;
   readonly isScript: boolean;
+  readonly mode: MarkdownViewModeType;
 }
 
 export interface ScriptViewOptions {
@@ -30,6 +37,7 @@ export function registerScriptViewClass(
       const status = {
         file: view.file,
         isScript: isScriptFile(app, view.file),
+        mode: view.getMode(),
       };
       const previous = lastStatus.get(view);
       lastStatus.set(view, status);
@@ -39,7 +47,7 @@ export function registerScriptViewClass(
         MONOCHROME_CLASS,
         status.isScript && colorScheme() === "monochrome",
       );
-      if (previous && changedScriptStatus(previous, status)) {
+      if (previous && needsRerender(previous, status)) {
         view.previewMode.rerender(true);
       }
     }
@@ -60,11 +68,17 @@ export function registerScriptViewClass(
   return markAllScriptViews;
 }
 
-function changedScriptStatus(
+function needsRerender(previous: ViewStatus, current: ViewStatus): boolean {
+  if (previous.file !== current.file) return false;
+  return (
+    previous.isScript !== current.isScript ||
+    (current.isScript && enteredReadingView(previous, current))
+  );
+}
+
+function enteredReadingView(
   previous: ViewStatus,
   current: ViewStatus,
 ): boolean {
-  return (
-    previous.file === current.file && previous.isScript !== current.isScript
-  );
+  return previous.mode !== "preview" && current.mode === "preview";
 }

@@ -5,23 +5,24 @@ import {
   getFrontMatterInfo,
   parseYaml,
 } from "obsidian";
-import type { App, Plugin, WorkspaceLeaf } from "obsidian";
+import type { App, Plugin } from "obsidian";
 import { exportName, exportPath } from "../export/exportFileName";
 import { missingCharactersWarning } from "../export/missingCharacters";
 import type { RenderedPdf } from "../export/pdf";
 import { PAPERS } from "../export/paper";
 import type { Paper, PaperSize } from "../export/paper";
+import { pdfOpener } from "../export/pdfTabs";
+import type { PdfOpener } from "../export/pdfTabs";
 import { saveWithFreeName } from "../export/saveWithFreeName";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { parseFrontmatter } from "../fountain/frontmatter";
 import type { Frontmatter } from "../fountain/scriptNote";
 import { openMarkdownViews } from "./markdownViews";
+import { NOTICE_DURATION_MS } from "./notices";
 import { isScriptFile } from "./scriptFiles";
 
 const COMMAND_NAME = "Export to PDF";
 const MENU_ICON = "file-down";
-const WARNING_DURATION_MS = 15_000;
-const ERROR_DURATION_MS = 15_000;
 const PDF_VIEW_TYPE = "pdf";
 
 export function registerPdfExport(
@@ -30,7 +31,7 @@ export function registerPdfExport(
 ): void {
   const { app } = plugin;
   const exporting = new Set<TFile>();
-  const openPdf = pdfOpener(app);
+  const openPdf = obsidianPdfOpener(app);
 
   const startExport = (file: TFile): void => {
     if (exporting.has(file)) return;
@@ -69,35 +70,22 @@ export function registerPdfExport(
   );
 }
 
-type PdfOpener = (script: TFile, pdf: TFile) => Promise<void>;
-
-interface OpenedPdf {
-  readonly leaf: WorkspaceLeaf;
-  readonly path: string;
-}
-
-function pdfOpener(app: App): PdfOpener {
-  const lastOpened = new Map<string, OpenedPdf>();
-  const isStillShowing = ({ leaf, path }: OpenedPdf): boolean =>
-    app.workspace.getLeavesOfType(PDF_VIEW_TYPE).includes(leaf) &&
-    leaf.view instanceof FileView &&
-    leaf.view.file?.path === path;
-  return async (script, pdf) => {
-    const previous = lastOpened.get(script.path);
-    const leaf =
-      previous && isStillShowing(previous)
-        ? previous.leaf
-        : app.workspace.getLeaf("tab");
-    lastOpened.set(script.path, { leaf, path: pdf.path });
-    await leaf.openFile(pdf, { active: true });
-  };
+function obsidianPdfOpener(app: App): PdfOpener<TFile> {
+  return pdfOpener({
+    isShowing: (leaf, path) =>
+      app.workspace.getLeavesOfType(PDF_VIEW_TYPE).includes(leaf) &&
+      leaf.view instanceof FileView &&
+      leaf.view.file?.path === path,
+    newTab: () => app.workspace.getLeaf("tab"),
+    open: (leaf, pdf: TFile) => leaf.openFile(pdf, { active: true }),
+  });
 }
 
 async function exportScript(
   app: App,
   file: TFile,
   paper: Paper,
-  openPdf: PdfOpener,
+  openPdf: PdfOpener<TFile>,
 ): Promise<void> {
   let saved: SavedPdf;
   try {
@@ -114,7 +102,7 @@ async function exportScript(
   if (saved.missingCharacters.length > 0) {
     new Notice(
       missingCharactersWarning(file.basename, saved.missingCharacters),
-      WARNING_DURATION_MS,
+      NOTICE_DURATION_MS.warning,
     );
   }
 }
@@ -144,7 +132,7 @@ function fileExists(app: App, path: string): boolean {
 
 function reportError(message: string, error: unknown): void {
   console.error(`Fountain Nib: ${message}`, error);
-  new Notice(`${message}: ${errorMessage(error)}`, ERROR_DURATION_MS);
+  new Notice(`${message}: ${errorMessage(error)}`, NOTICE_DURATION_MS.error);
 }
 
 interface BuiltPdf extends RenderedPdf {

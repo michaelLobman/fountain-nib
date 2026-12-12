@@ -605,7 +605,13 @@ classifier as the editor, and adds the same `fn-` classes:
 - **Refreshing:** when a note becomes or stops being a script note
   (`fountain: true` added or removed),
   its reading view is rendered again (`obsidian/scriptViews.ts`), as the
-  editor is rechecked.
+  editor is rechecked. A script note's reading view is also rendered again
+  each time its tab switches from editing to reading. _Why:_ Obsidian
+  restyles only the sections whose own text changed, but a section's
+  spacing depends on the blank lines above it and its lines on the names
+  used elsewhere in the note, so an edit left other sections stale. _Cost:_
+  a reading view kept open beside the editor still updates only the
+  sections you edit until it's switched to again.
 - **Turning the plugin on or off:** script notes' reading views are
   rendered again when the plugin loads and when it unloads
   (`obsidian/readingView.ts`). A reading view already open when the plugin
@@ -779,6 +785,10 @@ contact: |
   editor (`fountain/emphasis.ts`), so `snake_case` is never underlined.
 - **Forcing characters** (`.`, `!`, `@`, `>`, and `<` on centered text) are
   not printed.
+- **Indented action** keeps its leading spaces (a tab counts as four), as
+  Fountain asks and as the editor shows them, so an indented line breaks at
+  the same word in both. Other elements are placed by their position and
+  ignore indentation.
 - **Scene numbers:** not supported. Fountain's `#1A#` at the end of a scene
   heading prints as typed; remove it from scripts brought in from other apps.
   Numbers belong to production, not drafting (see
@@ -847,12 +857,14 @@ src/
                 the title page, capitals, and the script-note rule.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.
-  reading/      DOM only: styles a rendered reading-view block.
+  reading/      DOM and Obsidian's DOM helpers (createSpan, setCssProps), no other
+                Obsidian imports: styles a rendered reading-view block.
   export/       PDF export, all pure but pdf.ts: layout and pagination on a grid,
-                the title page, line breaks, file names, the TrueType reader, and
-                the PDF writer.
+                the title page, line breaks, file names, the TrueType reader, the
+                PDF writer, and which tab shows each export.
   fonts/        The bundled font files, imported only when first needed.
-  settings/     Saved settings → validated settings, with defaults.
+  settings/     Saved settings → validated settings, with defaults, and the store
+                that applies a change only once it is saved.
   obsidian/     The Obsidian adapters: commands, the file-menu item, the settings
                 tab, editor and reading-view registration, tab classes, and the
                 one definition of a script file and the events that change it.

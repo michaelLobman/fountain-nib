@@ -25,17 +25,21 @@ export interface TextBox {
   readonly column: number;
   readonly width: number;
   readonly align: "left" | "center" | "right";
+  readonly keepsIndent?: boolean;
 }
 
 export function fitToBox(
   runs: readonly StyledRun[],
   box: TextBox,
 ): FittedText[] {
-  return wrapRuns(runs, box.width).map(({ runs: line, endsMidWord }) => ({
-    column: columnInBox(box, plainText(line).length),
-    runs: line,
-    endsMidWord,
-  }));
+  const wrapping = { keepsIndent: box.keepsIndent ?? false };
+  return wrapRuns(runs, box.width, wrapping).map(
+    ({ runs: line, endsMidWord }) => ({
+      column: columnInBox(box, plainText(line).length),
+      runs: line,
+      endsMidWord,
+    }),
+  );
 }
 
 function columnInBox(box: TextBox, length: number): number {

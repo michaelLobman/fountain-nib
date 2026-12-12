@@ -7,43 +7,33 @@ import { registerPdfExport } from "./obsidian/pdfExport";
 import { registerReadingView } from "./obsidian/readingView";
 import { registerScriptViewClass } from "./obsidian/scriptViews";
 import { FountainNibSettingTab } from "./obsidian/settingsTab";
-import { DEFAULT_SETTINGS, parseSettings } from "./settings/pluginSettings";
-import type { PluginSettings } from "./settings/pluginSettings";
+import { parseSettings } from "./settings/pluginSettings";
+import { savedSettingsStore } from "./settings/settingsStore";
 
 export default class FountainNibPlugin extends Plugin {
-  override settings: PluginSettings = DEFAULT_SETTINGS;
-  private lastSave: Promise<void> = Promise.resolve();
-
   override async onload(): Promise<void> {
-    this.settings = parseSettings(await this.loadData());
+    const settings = savedSettingsStore(
+      parseSettings(await this.loadData()),
+      (updated) => this.saveData(updated),
+    );
     const loadFontIn = registerEditorFont(this);
     registerFountainEditor(this, loadFontIn);
     const refreshScriptViews = registerScriptViewClass(this, {
-      colorScheme: () => this.settings.colorScheme,
+      colorScheme: () => settings.current().colorScheme,
       onScriptView: loadFontIn,
     });
     registerReadingView(this);
-    registerPdfExport(this, () => this.settings.paperSize);
+    registerPdfExport(this, () => settings.current().paperSize);
     registerCapitalizeCommand(this);
     registerMakeScriptCommand(this);
     this.addSettingTab(
       new FountainNibSettingTab(this.app, this, {
-        current: () => this.settings,
+        current: settings.current,
         update: async (changes) => {
-          await this.saveSettings(changes);
+          await settings.update(changes);
           refreshScriptViews();
         },
       }),
     );
-  }
-
-  private saveSettings(changes: Partial<PluginSettings>): Promise<void> {
-    const save = this.lastSave.then(async () => {
-      const settings = { ...this.settings, ...changes };
-      await this.saveData(settings);
-      this.settings = settings;
-    });
-    this.lastSave = save.catch(() => undefined);
-    return save;
   }
 }

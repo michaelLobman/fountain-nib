@@ -22,7 +22,7 @@ What was I looking for?
 
 **Font.** Final scripts will always be in Courier. I wanted something more legible, modern, and pleasant to look at while writing. But what a script looks like on the final page matters while you're writing it. A line that wraps the wrong word at the wrong time kills the moment. I designed the editor and the export together, so every line breaks at the same word in both, even with their different fonts.
 
-**Formatting.** When it's clear what you're typing, the formatting is there. Type a character's name in capitals once (or force it with `@`), and from then on `mike` plus Enter is enough. Scene headings show in capitals as soon as you type `int.` or `ext.`, the text is capitalized when you press Enter, and you get the blank line after it for free. Just like the plugin! Popular transitions are likewise capitalized, bolded, and colored when recognized.
+**Formatting.** When it's clear what you're typing, the formatting is there. Type a character's name in capitals once (or force it with `@`), and from then on `mike` plus Enter is enough. Scene headings show in capitals as soon as you type `int.` or `ext.`, the text is capitalized when you press Enter, and you get the blank line after it for free. Popular transitions are likewise capitalized, bolded, and colored when recognized.
 
 **Mobile.** I am always writing, so the experience on the phone matters too. Obsidian handles the hard part, syncing between computer and phone. I just had to make a script readable and writable on a small screen. It took a lot of writing and trial and error, but it's the best I've found.
 

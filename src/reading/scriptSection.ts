@@ -22,10 +22,6 @@ export function sectionScriptLines(
     .filter((line) => !NON_SCRIPT_KINDS.has(line.kind));
 }
 
-/**
- * The blank lines directly above a section's first written line. Reading
- * view drops blank lines, so the section is spaced by this count instead.
- */
 export function blankLinesAbove(
   lines: readonly ClassifiedLine[],
   { lineStart, lineEnd }: SectionLines,

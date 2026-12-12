@@ -65,6 +65,16 @@ describe("wrapRanges", () => {
   it("returns nothing for empty text", () => {
     expect(wrap("   ", 10)).toEqual([]);
   });
+
+  it("keeps a first line's indent when asked, as the editor shows it", () => {
+    const text = "   one two three";
+    const ranges = wrapRanges(text, 9, { keepsIndent: true });
+    expect(ranges.map(({ from, to }) => text.slice(from, to))).toEqual([
+      "   one",
+      "two three",
+    ]);
+    expect(wrapRanges("   ", 9, { keepsIndent: true })).toEqual([]);
+  });
 });
 
 describe("wrapRuns and sliceRuns", () => {

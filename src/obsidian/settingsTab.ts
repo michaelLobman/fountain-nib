@@ -4,6 +4,8 @@ import { isPaperSize } from "../export/paper";
 import type { PaperSize } from "../export/paper";
 import { DEFAULT_SETTINGS, isColorScheme } from "../settings/pluginSettings";
 import type { ColorScheme, PluginSettings } from "../settings/pluginSettings";
+import type { SettingsStore } from "../settings/settingsStore";
+import { NOTICE_DURATION_MS } from "./notices";
 
 const COLOR_SCHEME_NAMES: Record<ColorScheme, string> = {
   sky: "Sky",
@@ -14,11 +16,6 @@ const PAPER_SIZE_NAMES: Record<PaperSize, string> = {
   letter: "US Letter",
   a4: "A4",
 };
-
-export interface SettingsStore {
-  readonly current: () => PluginSettings;
-  readonly update: (changes: Partial<PluginSettings>) => Promise<void>;
-}
 
 export class FountainNibSettingTab extends PluginSettingTab {
   constructor(
@@ -64,7 +61,10 @@ export class FountainNibSettingTab extends PluginSettingTab {
       await this.store.update(changes);
     } catch (error) {
       console.error("Fountain Nib: couldn't save settings", error);
-      new Notice("Couldn't save Fountain Nib settings.");
+      new Notice(
+        "Couldn't save Fountain Nib settings.",
+        NOTICE_DURATION_MS.error,
+      );
       this.update();
     }
   }

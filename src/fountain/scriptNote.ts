@@ -10,9 +10,13 @@ export interface NoteDescriptor {
 
 export function isScriptNote(note: NoteDescriptor): boolean {
   return (
-    note.path.toLowerCase().endsWith(MARKDOWN_EXTENSION) &&
+    isMarkdownPath(note.path) &&
     note.frontmatter?.[scriptPropertyKey(note.frontmatter)] === true
   );
+}
+
+export function isMarkdownPath(path: string): boolean {
+  return path.toLowerCase().endsWith(MARKDOWN_EXTENSION);
 }
 
 export function scriptPropertyKey(
