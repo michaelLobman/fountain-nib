@@ -1,0 +1,18 @@
+interface ElementInfo {
+  readonly cls?: string;
+}
+
+export function installObsidianDomHelpers(): void {
+  Node.prototype.empty = function (this: Node): void {
+    while (this.firstChild) this.removeChild(this.firstChild);
+  };
+  Node.prototype.createSpan = function (
+    this: Node,
+    info?: ElementInfo | string,
+  ): HTMLSpanElement {
+    const span = (this.ownerDocument ?? document).createElement("span");
+    if (typeof info === "object" && info.cls) span.className = info.cls;
+    this.appendChild(span);
+    return span;
+  };
+}

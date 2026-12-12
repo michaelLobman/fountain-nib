@@ -6,6 +6,9 @@ import {
   sectionScriptLines,
   styleScriptSection,
 } from "../../src/reading/scriptSection";
+import { installObsidianDomHelpers } from "../support/obsidianDom";
+
+installObsidianDomHelpers();
 
 function linesOf(...kinds: LineKind[]): ClassifiedLine[] {
   return kinds.map((kind) => scriptLine(kind, ""));

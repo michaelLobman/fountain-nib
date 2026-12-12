@@ -1,8 +1,8 @@
-import { Notice, PluginSettingTab, Setting } from "obsidian";
-import type { App, Plugin } from "obsidian";
+import { Notice, PluginSettingTab } from "obsidian";
+import type { App, Plugin, SettingDefinitionItem } from "obsidian";
 import { isPaperSize } from "../export/paper";
 import type { PaperSize } from "../export/paper";
-import { isColorScheme } from "../settings/pluginSettings";
+import { DEFAULT_SETTINGS, isColorScheme } from "../settings/pluginSettings";
 import type { ColorScheme, PluginSettings } from "../settings/pluginSettings";
 
 const COLOR_SCHEME_NAMES: Record<ColorScheme, string> = {
@@ -20,14 +20,6 @@ export interface SettingsStore {
   readonly update: (changes: Partial<PluginSettings>) => Promise<void>;
 }
 
-interface Choice<K extends keyof PluginSettings> {
-  readonly key: K;
-  readonly name: string;
-  readonly description: string;
-  readonly options: Record<PluginSettings[K], string>;
-  readonly isOption: (value: unknown) => value is PluginSettings[K];
-}
-
 export class FountainNibSettingTab extends PluginSettingTab {
   constructor(
     app: App,
@@ -37,50 +29,58 @@ export class FountainNibSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  override display(): void {
-    this.containerEl.empty();
-    this.addChoice({
-      key: "colorScheme",
-      name: "Script colors",
-      description:
-        "Sky shows scene headings and transitions in blue. Monochrome keeps them in the text color. The caret and selection stay orange in both.",
-      options: COLOR_SCHEME_NAMES,
-      isOption: isColorScheme,
-    });
-    this.addChoice({
-      key: "paperSize",
-      name: "Paper size",
-      description:
-        "The page size of exported PDFs. A4 pages hold 58 lines of script instead of 54; every line breaks at the same word on both.",
-      options: PAPER_SIZE_NAMES,
-      isOption: isPaperSize,
-    });
+  override getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      {
+        name: "Script colors",
+        desc: "Sky shows scene headings and transitions in blue. Monochrome keeps them in the text color. The caret and selection stay orange in both.",
+        control: {
+          type: "dropdown",
+          key: "colorScheme",
+          options: COLOR_SCHEME_NAMES,
+        },
+      },
+      {
+        name: "Paper size",
+        desc: "The page size of exported PDFs. A4 pages hold 58 lines of script instead of 54; every line breaks at the same word on both.",
+        control: {
+          type: "dropdown",
+          key: "paperSize",
+          options: PAPER_SIZE_NAMES,
+        },
+      },
+    ];
   }
 
-  private addChoice<K extends keyof PluginSettings>({
-    key,
-    name,
-    description,
-    options,
-    isOption,
-  }: Choice<K>): void {
-    new Setting(this.containerEl)
-      .setName(name)
-      .setDesc(description)
-      .addDropdown((dropdown) =>
-        dropdown
-          .addOptions(options)
-          .setValue(this.store.current()[key])
-          .onChange(async (value) => {
-            if (!isOption(value)) return;
-            try {
-              await this.store.update({ [key]: value });
-            } catch (error) {
-              console.error("Fountain Nib: couldn't save settings", error);
-              new Notice("Couldn't save Fountain Nib settings.");
-              dropdown.setValue(this.store.current()[key]);
-            }
-          }),
-      );
+  override getControlValue(key: string): unknown {
+    const settings = this.store.current();
+    return isSettingKey(key) ? settings[key] : undefined;
   }
+
+  override async setControlValue(key: string, value: unknown): Promise<void> {
+    const changes = parseChange(key, value);
+    if (!changes) return;
+    try {
+      await this.store.update(changes);
+    } catch (error) {
+      console.error("Fountain Nib: couldn't save settings", error);
+      new Notice("Couldn't save Fountain Nib settings.");
+      this.update();
+    }
+  }
+}
+
+function isSettingKey(key: string): key is keyof PluginSettings {
+  return Object.hasOwn(DEFAULT_SETTINGS, key);
+}
+
+function parseChange(
+  key: string,
+  value: unknown,
+): Partial<PluginSettings> | undefined {
+  if (key === "colorScheme" && isColorScheme(value)) {
+    return { colorScheme: value };
+  }
+  if (key === "paperSize" && isPaperSize(value)) return { paperSize: value };
+  return undefined;
 }

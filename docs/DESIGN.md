@@ -929,6 +929,12 @@ columns to points and draws.
   shows, which a font loaded with `FontFace` did already.
 - No Node type definitions are loaded (`"types": []`), so code in `src/`
   can't use Node APIs by accident: the plugin must run on mobile.
+- **No regex lookbehind** (`(?<=…)`, `(?<!…)`): iOS before 16.4 can't parse
+  it, and one such regex stops the whole plugin loading there. Obsidian's
+  community directory flags it. Patterns check the character before a match
+  by capturing it, or the last character of a span by matching it, instead.
+- **Settings use Obsidian's declarative API** (`getSettingDefinitions`,
+  1.13+), so they show in Obsidian's settings search.
 - Vitest for unit tests, ESLint (typescript-eslint, type-checked) for linting,
   and Prettier for formatting.
 - GitHub Actions runs format check, lint, typecheck, tests, and build on every

@@ -78,11 +78,12 @@ function layOutLines(
 
   const renderedLines = splitAtLineBreaks(paragraph);
   if (renderedLines.length !== lines.length) return;
-  paragraph.replaceChildren(
-    ...renderedLines.map((nodes, index) =>
-      lineElement(paragraph.ownerDocument, nodes, lines[index] ?? firstLine),
-    ),
-  );
+  paragraph.empty();
+  renderedLines.forEach((nodes, index) => {
+    const element = paragraph.createSpan({ cls: "fn-line" });
+    addLineClasses(element, lines[index] ?? firstLine);
+    element.append(...nodes);
+  });
 }
 
 interface EmphasisSpan {
@@ -131,18 +132,6 @@ function splitAtLineBreaks(element: Element): Node[][] {
     else lines[lines.length - 1]?.push(node);
   }
   return lines;
-}
-
-function lineElement(
-  doc: Document,
-  nodes: readonly Node[],
-  line: ClassifiedLine,
-): HTMLElement {
-  const element = doc.createElement("span");
-  element.classList.add("fn-line");
-  addLineClasses(element, line);
-  element.append(...nodes);
-  return element;
 }
 
 function addLineClasses(element: Element, line: ClassifiedLine): void {

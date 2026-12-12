@@ -38,27 +38,27 @@ interface DelimitedSpan {
 
 const DELIMITED_SPANS: readonly DelimitedSpan[] = [
   {
-    pattern: /\*\*\*(?=[^\s*])(.+?)(?<=[^\s*])\*\*\*/g,
+    pattern: /\*\*\*([^\s*](?:.*?[^\s*])??)\*\*\*/g,
     markerLength: 3,
     style: { bold: true, italic: true },
   },
   {
-    pattern: /\*\*(?=[^\s*])(.+?)(?<=[^\s*])\*\*/g,
+    pattern: /\*\*([^\s*](?:.*?[^\s*])??)\*\*/g,
     markerLength: 2,
     style: { bold: true },
   },
   {
-    pattern: /\*(?=[^\s*])(.+?)(?<=[^\s*])\*/g,
+    pattern: /\*([^\s*](?:.*?[^\s*])??)\*/g,
     markerLength: 1,
     style: { italic: true },
   },
   {
-    pattern: /==(?=[^\s=])(.+?)(?<=[^\s=])==/g,
+    pattern: /==([^\s=](?:.*?[^\s=])??)==/g,
     markerLength: 2,
     style: {},
   },
   {
-    pattern: /~~(?=[^\s~])(.+?)(?<=[^\s~])~~/g,
+    pattern: /~~([^\s~](?:.*?[^\s~])??)~~/g,
     markerLength: 2,
     style: {},
   },
