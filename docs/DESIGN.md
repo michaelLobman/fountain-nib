@@ -1074,7 +1074,5 @@ characters, rendering each in Chrome and wrapping it with
 
 ## Later
 
-- Tag `1.0.0`, publish the draft release, and open the pull request to
-  Obsidian's community plugin list.
 - A line holding only a `[[note]]` or `%% %%` comment ends dialogue, while
   other Fountain apps carry the dialogue on past a note.

@@ -35,3 +35,12 @@ syncs and Obsidian is restarted.
   [DESIGN.md](DESIGN.md#architecture).
 - No comments in code; the reasons behind decisions go in `docs/DESIGN.md`.
 - When behavior changes, update `docs/DESIGN.md` in the same commit.
+
+## Releasing
+
+Bump the version in `manifest.json`, `package.json`, and `versions.json`,
+commit, then push a tag with the bare version (`1.0.1`, no `v`). The release
+workflow checks the versions match, runs `npm run check`, attests the build
+provenance of `main.js`, `manifest.json`, and `styles.css` (the community
+directory recommends it), and drafts a release with them attached. Publish
+the draft on GitHub.
