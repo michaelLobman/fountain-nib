@@ -8,6 +8,8 @@ export interface SectionLines {
 }
 
 const SCRIPT_TEXT_CLASS = "fn-script-text";
+const SCRIPT_BLOCK_CLASS = "fn-script-block";
+const BLANK_LINES_ABOVE_PROPERTY = "--fn-blank-lines-above";
 
 const NON_SCRIPT_KINDS: ReadonlySet<LineKind> = new Set(["blank", "markdown"]);
 
@@ -18,6 +20,29 @@ export function sectionScriptLines(
   return lines
     .slice(lineStart, lineEnd + 1)
     .filter((line) => !NON_SCRIPT_KINDS.has(line.kind));
+}
+
+/**
+ * The blank lines directly above a section's first written line. Reading
+ * view drops blank lines, so the section is spaced by this count instead.
+ */
+export function blankLinesAbove(
+  lines: readonly ClassifiedLine[],
+  { lineStart, lineEnd }: SectionLines,
+): number {
+  let first = lineStart;
+  while (first <= lineEnd && lines[first]?.kind === "blank") first++;
+  let count = 0;
+  for (let index = first - 1; lines[index]?.kind === "blank"; index--) count++;
+  return count;
+}
+
+export function spaceScriptSection(
+  section: HTMLElement,
+  blankLines: number,
+): void {
+  section.classList.add(SCRIPT_BLOCK_CLASS);
+  section.setCssProps({ [BLANK_LINES_ABOVE_PROPERTY]: String(blankLines) });
 }
 
 export function styleScriptSection(

@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { classifyLines } from "../../src/fountain/classify";
 import type { ClassifiedLine, LineKind } from "../../src/fountain/classify";
 import {
+  blankLinesAbove,
   sectionScriptLines,
+  spaceScriptSection,
   styleScriptSection,
 } from "../../src/reading/scriptSection";
 import { installObsidianDomHelpers } from "../support/obsidianDom";
@@ -50,6 +52,40 @@ describe("sectionScriptLines", () => {
 
   it("leaves out blank lines", () => {
     expect(kindsOf(0, 1)).toEqual(["sceneHeading"]);
+  });
+});
+
+describe("blankLinesAbove", () => {
+  const lines = classifyLines([
+    "FADE IN:",
+    "",
+    "",
+    "",
+    "INT. KITCHEN - NIGHT",
+    "",
+    "Mara waits.",
+  ]);
+
+  it("counts every blank line above a section", () => {
+    expect(blankLinesAbove(lines, { lineStart: 4, lineEnd: 4 })).toBe(3);
+    expect(blankLinesAbove(lines, { lineStart: 6, lineEnd: 6 })).toBe(1);
+  });
+
+  it("counts blank lines the section itself starts with", () => {
+    expect(blankLinesAbove(lines, { lineStart: 2, lineEnd: 4 })).toBe(3);
+  });
+
+  it("counts none at the start of the note", () => {
+    expect(blankLinesAbove(lines, { lineStart: 0, lineEnd: 0 })).toBe(0);
+  });
+});
+
+describe("spaceScriptSection", () => {
+  it("marks the section and records its blank lines", () => {
+    const element = section("<p>INT. KITCHEN - NIGHT</p>");
+    spaceScriptSection(element, 2);
+    expect(element.classList.contains("fn-script-block")).toBe(true);
+    expect(element.style.getPropertyValue("--fn-blank-lines-above")).toBe("2");
   });
 });
 

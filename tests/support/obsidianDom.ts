@@ -15,4 +15,12 @@ export function installObsidianDomHelpers(): void {
     this.appendChild(span);
     return span;
   };
+  HTMLElement.prototype.setCssProps = function (
+    this: HTMLElement,
+    props: Record<string, string>,
+  ): void {
+    for (const [name, value] of Object.entries(props)) {
+      this.style.setProperty(name, value);
+    }
+  };
 }

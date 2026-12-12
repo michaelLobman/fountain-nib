@@ -614,6 +614,13 @@ classifier as the editor, and adds the same `fn-` classes:
   into `fn-line`s, and only the plugin's CSS puts each on its own line. On
   unload the post-processor first stops styling, so the new render is plain
   whichever of the plugin's cleanups Obsidian runs first.
+- **Blank lines:** Markdown turns blank lines into paragraph breaks, so
+  reading view showed every gap as Obsidian's paragraph margin, smaller
+  than a line, and two blank lines before a heading as one. Script
+  sections instead lose their paragraph margins and get one line of space
+  above for each blank line above them in the note (`blankLinesAbove` in
+  `reading/scriptSection.ts`, applied as `--fn-blank-lines-above` × `1lh`),
+  so the gaps match the editor's.
 - **Spaces:** HTML collapses runs of spaces, so `INT.  KITCHEN` (two
   spaces) would show one. Script paragraphs keep their spaces
   (`white-space: pre-wrap`), as in the editor and PDF. The newline Obsidian
