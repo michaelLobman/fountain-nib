@@ -1,7 +1,8 @@
 # Fountain Nib
 
-Write screenplays in [Fountain](https://fountain.io/syntax) syntax with minimal
-styling and PDF export.
+Write screenplays in [Fountain](https://fountain.io/syntax) in a legible,
+carefully tuned editor with an accessible dark theme, formatting as you type,
+and PDF export that breaks every line where the editor does.
 
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 
@@ -43,11 +44,11 @@ No `.fdx` export, because that's not really the point.
 
 ### Install
 
-Fountain Nib is awaiting review for Obsidian's community plugin list. Once
-it's listed, open **Settings → Community plugins → Browse**, search for
-**Fountain Nib**, then install and enable it.
+Open **Settings → Community plugins → Browse**, search for **Fountain Nib**,
+then install and enable it.
 
-Until then, download `main.js`, `manifest.json`, and `styles.css` from the
+To install by hand instead, download `main.js`, `manifest.json`, and
+`styles.css` from the
 [latest release](https://github.com/michaelLobman/fountain-nib/releases/latest)
 into your vault's `.obsidian/plugins/fountain-nib/` folder. Open
 **Settings → Community plugins**, reload the list, and turn on
