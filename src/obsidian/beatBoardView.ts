@@ -1,7 +1,8 @@
-import { Platform, Scope, TextFileView } from "obsidian";
+import { Notice, Platform, Scope, TextFileView } from "obsidian";
 import type { IconName, WorkspaceLeaf } from "obsidian";
 import { BeatBoard } from "../beats/beatBoard";
 import { parseBoard, writeBoard } from "../beats/boardText";
+import { NOTICE_DURATION_MS } from "./notices";
 
 export const BEAT_BOARD_VIEW = "fountain-nib-beat-board";
 export const BEAT_BOARD_ICON = "layout-grid";
@@ -20,10 +21,14 @@ export class BeatBoardView extends TextFileView {
       onChange: () => {
         this.requestSave();
       },
+      onDelete: showDeletedNotice,
     });
     this.scope = new Scope(this.app.scope);
     this.scope.register(["Mod"], "z", () => {
       return !(this.hasFocus() && this.board.undo());
+    });
+    this.scope.register(["Mod", "Shift"], "z", () => {
+      return !(this.hasFocus() && this.board.redo());
     });
     this.addAction("file-text", "Show as text", () => {
       this.showAsText(this);
@@ -84,4 +89,16 @@ export class BeatBoardView extends TextFileView {
   private hasFocus(): boolean {
     return this.contentEl.contains(this.contentEl.ownerDocument.activeElement);
   }
+}
+
+function showDeletedNotice(title: string, undo: () => void): void {
+  const message = createFragment((fragment) => {
+    fragment.appendText(
+      title === "" ? "Deleted a card." : `Deleted “${title}”.`,
+    );
+    fragment
+      .createEl("button", { text: "Undo", cls: "fn-notice-undo" })
+      .addEventListener("click", undo);
+  });
+  new Notice(message, NOTICE_DURATION_MS.result);
 }

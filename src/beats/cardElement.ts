@@ -59,12 +59,10 @@ function createToolbar(doc: Document): {
   swatches: Map<CardColor, HTMLButtonElement>;
 } {
   const toolbar = element(doc, "div", TOOLBAR_CLASS);
-  const editButton = button(doc, EDIT_CLASS, "Edit card");
-  editButton.title = "Edit card (Enter)";
+  const editButton = button(doc, EDIT_CLASS, "Edit card (Enter)");
   editButton.append(icon(doc, 20, PENCIL_PATH, 1.8));
   const colorButton = button(doc, COLOR_BUTTON_CLASS, "Card color");
-  const flip = button(doc, FLIP_CLASS, "Flip card");
-  flip.title = "Flip card (F)";
+  const flip = button(doc, FLIP_CLASS, "Flip card (F)");
   flip.append(icon(doc, 20, FLIP_PATH, 1.8));
   const deleteButton = button(doc, DELETE_CLASS, "Delete card");
   deleteButton.append(icon(doc, 20, TRASH_PATH, 1.8));
@@ -73,9 +71,12 @@ function createToolbar(doc: Document): {
   palette.setAttribute("aria-label", "Card color");
   const swatches = new Map<CardColor, HTMLButtonElement>();
   CARD_COLORS.forEach((color, i) => {
-    const swatch = button(doc, SWATCH_CLASS, capitalized(color));
+    const swatch = button(
+      doc,
+      SWATCH_CLASS,
+      `${capitalized(color)} (${String(i + 1)})`,
+    );
     swatch.dataset.fnCardColor = color;
-    swatch.title = `${capitalized(color)} (${String(i + 1)})`;
     palette.append(swatch);
     swatches.set(color, swatch);
   });
@@ -148,7 +149,7 @@ function fitToText(fields: readonly HTMLTextAreaElement[]): void {
 }
 
 export function createAddButton(doc: Document): HTMLButtonElement {
-  const add = boardButton(doc, "fn-board-add", "New card", "New card (N)");
+  const add = boardButton(doc, "fn-board-add", "New card (N)");
   add.append(icon(doc, 26, PLUS_PATH, 3));
   return add;
 }
@@ -157,7 +158,6 @@ export function createFlipAllButton(doc: Document): HTMLButtonElement {
   const flipAll = boardButton(
     doc,
     "fn-board-flip-all",
-    "Flip all cards",
     "Flip all cards (Shift+F)",
   );
   flipAll.append(icon(doc, 20, FLIP_PATH, 2));
@@ -168,10 +168,8 @@ function boardButton(
   doc: Document,
   className: string,
   label: string,
-  tooltip: string,
 ): HTMLButtonElement {
   const created = button(doc, className, label);
-  created.title = tooltip;
   created.tabIndex = 0;
   return created;
 }

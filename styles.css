@@ -456,6 +456,7 @@ body.is-phone .fn-script-view {
 
 .fn-beat-board .fn-card textarea {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-height: 0;
   margin: 0;
@@ -480,7 +481,7 @@ body.is-phone .fn-script-view {
 .fn-card-front-title:empty::before,
 .fn-beat-board .fn-card textarea::placeholder {
   color: var(--fn-card-placeholder-color);
-  opacity: 0.7;
+  opacity: 1;
 }
 
 .fn-beat-board .fn-card.fn-card-typing textarea {
@@ -610,6 +611,10 @@ body.is-mobile .fn-beat-board :is(.fn-board-add, .fn-board-flip-all) {
 .fn-beat-board button:focus-visible {
   outline: 2px solid var(--fn-caret-color);
   outline-offset: 2px;
+}
+
+.fn-notice-undo {
+  margin-inline-start: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {

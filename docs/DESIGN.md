@@ -893,7 +893,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   card, clashes with the transforms that place and drag cards, and iOS
   renders text badly during it.
 - Nothing else is on the board: no arrows, resizing, or zoom. An empty board
-  says **Press + to add a card.**
+  says **Add a card with +.** (_Why not "Press":_ on a phone you tap,
+  and the + is in the header.)
 
 ### Using it
 
@@ -931,8 +932,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
 - **Flip all:** a small round button stacked above **+**, or `Shift+F`,
   puts every card on the other side. It lasts while the pane shows the
   board: reopening the note, **Show as text**, or a restart goes back to
-  the fronts. It isn't saved and isn't an undo step. It's hidden on an
-  empty board, and a board that empties goes back to the fronts.
+  the fronts. It isn't saved and isn't an undo step. The floating button
+  is hidden on an empty board; the header icon on phones and tablets
+  stays, because Obsidian's view actions can't be hidden, and does nothing
+  there. A board that empties goes back to the fronts.
 - **On phones and tablets** New card and Flip all are icons in the board's
   header instead of floating buttons. _Why:_ Obsidian's mobile app floats
   its own controls (new note on the right; tabs, search, and back on the
@@ -951,9 +954,22 @@ plugin:_ one install, and it shares the colors and how properties are read.
   pane, the text view) clears the history, so undo can never overwrite it.
   A change only above the first card (a plugin stamping a property) keeps
   the history, and undo keeps the new text there.
+- **Redo:** `Cmd/Ctrl+Shift+Z` puts back the step undo took away, under the
+  same conditions as undo. Any new step, or a change to the cards from
+  elsewhere, forgets what was undone. While typing it's the text box's own
+  redo. _Why:_ one undo too many after typing a description threw that
+  whole typing session away with no way back.
   It's routed through the view's keyboard scope, and only acts while focus
   is on the board (not, say, in the tab's title) and no card is being
   dragged.
+- **Deleting:** a deleted card goes at once, with no question, and a
+  notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
+  The button undoes the deletion only while it's still the last change
+  to the board; after anything else, it does nothing. _Why:_ a phone has
+  no `Cmd/Ctrl+Z`, so without it one tap on the trash can lost a card and
+  its description for good. A notice was chosen over an Undo icon in the
+  header (crowded, and it can't hide when there's nothing to undo) and over
+  asking before every delete on phones.
 - **Saving:** every change asks Obsidian to save (`requestSave`, its usual
   debounce, as in the editor). While a card is being dragged, a save writes
   the order from before the drag, so a cancelled drag never reaches the
@@ -1091,7 +1107,8 @@ src/
                 incremental update, Markdown regions, inline text and emphasis,
                 the title page, capitals, and the script-note rule.
   beats/        The beat board, no Obsidian imports: reading and writing cards,
-                the grid, undo history, and the board itself (DOM only).
+                the grid, undo history, which view a pane should switch to
+                (`paneSwitch`), and the board itself (DOM only).
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.
   reading/      DOM and Obsidian's DOM helpers (createSpan, setCssProps), no other
@@ -1229,7 +1246,9 @@ built after. Weighed and not chosen:
 - **New cards in the previous card's color:** a new card is always sky.
 - **Undo:** whole-board snapshots, because they're simple. If
   `Cmd/Ctrl+Z` turns out not to reach the board reliably, the fallback is
-  to ship without undo and ask before deleting a card.
+  to ship without undo and ask before deleting a card. Phones got the
+  [delete notice](#using-it) on 2026-12-28, after a review found they had
+  no way to undo at all.
 
 ### Marking script notes
 

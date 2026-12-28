@@ -1,12 +1,14 @@
 import { FileView, MarkdownView } from "obsidian";
-import type { App, Plugin, TFile, WorkspaceLeaf } from "obsidian";
+import type { Plugin, TFile, View, WorkspaceLeaf } from "obsidian";
 import { beatsPropertyKey, canBecomeBeatsNote } from "../beats/beatsNote";
+import { paneSwitch } from "../beats/paneSwitch";
+import type { Pane } from "../beats/paneSwitch";
 import {
   BEAT_BOARD_ICON,
   BEAT_BOARD_VIEW,
   BeatBoardView,
 } from "./beatBoardView";
-import { isBeatsFile, noteOf, checkNoteProperty } from "./scriptFiles";
+import { isBeatsFile, noteOf, setCheckboxProperty } from "./scriptFiles";
 
 export function registerBeatBoards(plugin: Plugin): () => void {
   const { app } = plugin;
@@ -69,20 +71,18 @@ export function registerBeatBoards(plugin: Plugin): () => void {
     const file = view instanceof FileView ? view.file : null;
     if (!file) return;
     if (textChosenFor.get(leaf) !== file) textChosenFor.delete(leaf);
-    if (view instanceof MarkdownView) {
-      syncBoardAction(view);
-      if (!isBeatsFile(app, file)) {
-        if (isIndexed(app, file)) textChosenFor.delete(leaf);
-      } else if (!textChosenFor.has(leaf)) {
-        void showAsBoard(leaf, file);
-      }
-    } else if (
-      view instanceof BeatBoardView &&
-      isIndexed(app, file) &&
-      !isBeatsFile(app, file)
-    ) {
-      void switchView(leaf, file, "markdown");
-    }
+    if (view instanceof MarkdownView) syncBoardAction(view);
+    const shown = paneViewOf(view);
+    if (!shown) return;
+    const change = paneSwitch({
+      view: shown,
+      isBeatsNote: isBeatsFile(app, file),
+      propertiesRead: app.metadataCache.getFileCache(file) !== null,
+      textChosen: textChosenFor.has(leaf),
+    });
+    if (change === "show-board") void showAsBoard(leaf, file);
+    else if (change === "show-text") void switchView(leaf, file, "markdown");
+    else if (change === "forget-text") textChosenFor.delete(leaf);
   };
 
   const syncOpenViews = (): void => {
@@ -118,7 +118,7 @@ export function registerBeatBoards(plugin: Plugin): () => void {
         return false;
       }
       if (!checking) {
-        void checkNoteProperty(app, file, beatsPropertyKey, "a beat board");
+        void setCheckboxProperty(app, file, beatsPropertyKey, "a beat board");
       }
       return true;
     },
@@ -132,6 +132,8 @@ export function registerBeatBoards(plugin: Plugin): () => void {
   };
 }
 
-function isIndexed(app: App, file: TFile): boolean {
-  return app.metadataCache.getFileCache(file) !== null;
+function paneViewOf(view: View): Pane["view"] | null {
+  if (view instanceof MarkdownView) return "text";
+  if (view instanceof BeatBoardView) return "board";
+  return null;
 }

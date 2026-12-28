@@ -11,6 +11,8 @@ const SAMPLE: Card[] = [
   { title: "Three", description: "", color: "sky" },
 ];
 
+const EMPTY: Card = { title: "", description: "", color: "sky" };
+
 function boardOf(cards: readonly Card[], preamble = ""): Board {
   return { preamble, cards };
 }
@@ -18,13 +20,17 @@ function boardOf(cards: readonly Card[], preamble = ""): Board {
 let container: HTMLElement;
 let board: BeatBoard;
 let onChange: ReturnType<typeof vi.fn<() => void>>;
+let onDelete: ReturnType<
+  typeof vi.fn<(title: string, undo: () => void) => void>
+>;
 
 beforeEach(() => {
   document.body.innerHTML = "";
   container = document.createElement("div");
   document.body.append(container);
   onChange = vi.fn<() => void>();
-  board = new BeatBoard(container, { onChange, mobile: false });
+  onDelete = vi.fn<(title: string, undo: () => void) => void>();
+  board = new BeatBoard(container, { onChange, onDelete, mobile: false });
   board.show(boardOf(SAMPLE));
 });
 
@@ -234,7 +240,11 @@ describe("BeatBoard", () => {
       beforeEach(() => {
         board.destroy();
         container.replaceChildren();
-        board = new BeatBoard(container, { onChange, mobile: true });
+        board = new BeatBoard(container, {
+          onChange,
+          onDelete,
+          mobile: true,
+        });
         board.show(boardOf(SAMPLE));
       });
 
@@ -260,12 +270,68 @@ describe("BeatBoard", () => {
     });
   });
 
+  describe("redo", () => {
+    it("puts back what undo took away", () => {
+      press(selectCard("Two"), "Delete");
+      press(selectCard("Three"), "2");
+      board.undo();
+      board.undo();
+      expect(titles()).toEqual(["One", "Two", "Three"]);
+      board.redo();
+      expect(titles()).toEqual(["One", "Three"]);
+      board.redo();
+      expect(board.cards()[1]?.color).toBe("orange");
+      onChange.mockClear();
+      board.redo();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("forgets what was undone once the board changes", () => {
+      press(selectCard("Two"), "Delete");
+      board.undo();
+      press(selectCard("Three"), "Delete");
+      board.redo();
+      expect(titles()).toEqual(["One", "Two"]);
+    });
+
+    it("forgets what was undone when the note changes elsewhere", () => {
+      press(selectCard("Two"), "Delete");
+      board.undo();
+      board.show(boardOf([...SAMPLE, { ...EMPTY, title: "Synced" }]));
+      board.redo();
+      expect(titles()).toEqual(["One", "Two", "Three", "Synced"]);
+    });
+
+    it("leaves redo to the text box while typing", () => {
+      press(selectCard("Two"), "Delete");
+      board.undo();
+      startTyping(cardElement("One"));
+      expect(board.redo()).toBe(false);
+      expect(titles()).toEqual(["One", "Two", "Three"]);
+    });
+  });
+
   describe("deleting", () => {
     it("deletes the selected card and undo brings it back", () => {
       press(selectCard("Two"), "Delete");
       expect(titles()).toEqual(["One", "Three"]);
       board.undo();
       expect(board.cards()).toEqual(SAMPLE);
+    });
+
+    it("offers an undo for the delete, so phones can bring a card back", () => {
+      press(selectCard("Two"), "Delete");
+      expect(onDelete).toHaveBeenCalledWith("Two", expect.any(Function));
+      onDelete.mock.calls[0]?.[1]();
+      expect(titles()).toEqual(["One", "Two", "Three"]);
+    });
+
+    it("ignores the delete's undo once something else has changed", () => {
+      press(selectCard("Two"), "Delete");
+      press(selectCard("Three"), "2");
+      onDelete.mock.calls[0]?.[1]();
+      expect(titles()).toEqual(["One", "Three"]);
+      expect(board.cards()[1]?.color).toBe("orange");
     });
 
     it("deletes with the trash can", () => {
@@ -847,6 +913,31 @@ describe("BeatBoard", () => {
       board.undo();
       expect(titles()).toEqual(["One", "Two", "Three"]);
       expect(board.contents().preamble).toBe("---\nupdated: now\n---\n");
+    });
+
+    it("keeps undo when only the text above the cards changed while typing", () => {
+      const stamped = "---\nupdated: now\n---\n";
+      press(selectCard("Three"), "Delete");
+      const card = cardElement("Two");
+      startTyping(card);
+      type(field(card, "title"), "Two, typed");
+      board.markSaved();
+      board.show(
+        boardOf(
+          [
+            SAMPLE[0] ?? FROM_SYNC,
+            { ...(SAMPLE[1] ?? FROM_SYNC), title: "Two, typed" },
+          ],
+          stamped,
+        ),
+      );
+      expect(board.isTyping).toBe(true);
+      press(field(cardElement("Two, typed"), "title"), "Escape");
+      board.undo();
+      expect(titles()).toEqual(["One", "Two"]);
+      board.undo();
+      expect(titles()).toEqual(["One", "Two", "Three"]);
+      expect(board.contents().preamble).toBe(stamped);
     });
 
     it("keeps the elements of cards that didn't change", () => {

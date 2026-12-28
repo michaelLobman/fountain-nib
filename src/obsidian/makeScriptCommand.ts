@@ -1,7 +1,7 @@
 import type { Plugin } from "obsidian";
 import { isMarkdownPath } from "../fountain/noteProperties";
 import { scriptPropertyKey } from "../fountain/scriptNote";
-import { checkNoteProperty, isScriptFile } from "./scriptFiles";
+import { setCheckboxProperty, isScriptFile } from "./scriptFiles";
 
 export function registerMakeScriptCommand(plugin: Plugin): void {
   const { app } = plugin;
@@ -13,7 +13,7 @@ export function registerMakeScriptCommand(plugin: Plugin): void {
       if (!file || !isMarkdownPath(file.path)) return false;
       if (isScriptFile(app, file)) return false;
       if (!checking)
-        void checkNoteProperty(app, file, scriptPropertyKey, "a script");
+        void setCheckboxProperty(app, file, scriptPropertyKey, "a script");
       return true;
     },
   });

@@ -20,12 +20,12 @@ export function noteOf(app: App, file: TFile): NoteDescriptor {
   };
 }
 
-export async function checkNoteProperty(
+export async function setCheckboxProperty(
   app: App,
   file: TFile,
   keyFor: (frontmatter: Record<string, unknown>) => string,
   becomes: string,
-): Promise<boolean> {
+): Promise<void> {
   try {
     await app.fileManager.processFrontMatter(
       file,
@@ -33,13 +33,11 @@ export async function checkNoteProperty(
         frontmatter[keyFor(frontmatter)] = true;
       },
     );
-    return true;
   } catch (error) {
     console.error(`Fountain Nib: couldn't make the note ${becomes}`, error);
     new Notice(
       `Couldn't make “${file.basename}” ${becomes}. Check its properties for errors.`,
       NOTICE_DURATION_MS.error,
     );
-    return false;
   }
 }

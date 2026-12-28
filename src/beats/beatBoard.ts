@@ -56,6 +56,7 @@ import { UndoHistory } from "./undoHistory";
 
 export interface BeatBoardOptions {
   readonly onChange: () => void;
+  readonly onDelete: (title: string, undo: () => void) => void;
   readonly mobile: boolean;
 }
 
@@ -138,7 +139,7 @@ export class BeatBoard {
     this.slot.hidden = true;
     this.emptyHint = doc.createElement("p");
     this.emptyHint.className = "fn-board-empty";
-    this.emptyHint.textContent = "Press + to add a card.";
+    this.emptyHint.textContent = "Add a card with +.";
     const add = createAddButton(doc);
     this.flipAll = createFlipAllButton(doc);
     this.board.append(this.slot, this.emptyHint);
@@ -211,7 +212,6 @@ export class BeatBoard {
   get canUndo(): boolean {
     return this.history.canUndo;
   }
-
   contents(): Board {
     return { preamble: this.preamble, cards: this.cards() };
   }
@@ -241,39 +241,45 @@ export class BeatBoard {
     this.abortDrag();
     const kept = this.typing ? this.keptTyping(this.typing, board.cards) : null;
     if (!kept) this.stopTypingForLoad();
-    this.keepHistoryIfCardsMatch(board);
+    const typing = this.typing;
+    const cardsUnchanged = sameCards(
+      this.cards(),
+      kept ? withTypedCard(board.cards, kept) : board.cards,
+    );
+    const carry = (snapshot: Snapshot): Snapshot =>
+      withPreamble(snapshot, this.preamble, board.preamble);
+    if (cardsUnchanged) this.history.update(carry);
+    else this.history.clear();
     this.preamble = board.preamble;
     this.entries = this.matched(board.cards);
     if (kept) {
       this.entries = withIdAt(this.entries, kept.index, kept.id, () =>
         this.newId(),
       );
-      this.typing = { id: kept.id, before: this.snapshot(), saved: [] };
+      this.typing =
+        cardsUnchanged && typing
+          ? { ...typing, before: carry(typing.before) }
+          : { id: kept.id, before: this.snapshot(), saved: [] };
       this.entries = withCard(this.entries, kept.id, kept.card);
     }
     this.render();
     if (kept) this.options.onChange();
   }
 
-  private keepHistoryIfCardsMatch(board: Board): void {
-    if (this.typing || !sameCards(this.cards(), board.cards)) {
-      this.history.clear();
-      return;
-    }
-    const old = this.preamble;
-    this.history.update((snapshot) =>
-      snapshot.preamble === old
-        ? { ...snapshot, preamble: board.preamble }
-        : snapshot,
-    );
+  undo(): boolean {
+    return this.restore((current) => this.history.undo(current));
   }
 
-  undo(): boolean {
+  redo(): boolean {
+    return this.restore((current) => this.history.redo(current));
+  }
+
+  private restore(take: (current: Snapshot) => Snapshot | undefined): boolean {
     if (this.isDragging || this.typing) return false;
-    const previous = this.history.takeLast();
-    if (!previous) return true;
-    this.preamble = previous.preamble;
-    this.entries = previous.entries;
+    const restored = take(this.snapshot());
+    if (!restored) return true;
+    this.preamble = restored.preamble;
+    this.entries = restored.entries;
     this.render();
     this.options.onChange();
     return true;
@@ -314,11 +320,16 @@ export class BeatBoard {
   private removeCard(id: string): void {
     this.finishTyping();
     const index = this.indexOf(id);
-    if (index === -1) return;
+    const title = this.entries[index]?.card.title;
+    if (title === undefined) return;
     this.commit(this.entries.filter((entry) => entry.id !== id));
+    const afterDelete = this.entries;
     const next = this.entries[Math.min(index, this.entries.length - 1)];
     this.select(next?.id ?? null, true);
     if (!next) this.board.focus();
+    this.options.onDelete(title, () => {
+      if (this.entries === afterDelete) this.undo();
+    });
   }
 
   private paint(id: string, color: CardColor): void {
@@ -866,6 +877,18 @@ export class BeatBoard {
     this.nextId += 1;
     return `card-${String(this.nextId)}`;
   }
+}
+
+function withTypedCard(cards: readonly Card[], kept: KeptTyping): Card[] {
+  return cards.map((card, i) => (i === kept.index ? kept.card : card));
+}
+
+function withPreamble(
+  snapshot: Snapshot,
+  old: string,
+  preamble: string,
+): Snapshot {
+  return snapshot.preamble === old ? { ...snapshot, preamble } : snapshot;
 }
 
 function opposite(side: Side): Side {

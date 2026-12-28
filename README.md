@@ -165,12 +165,15 @@ by a template or the Web Clipper; rename or remove those in script notes.
 
 Plan a story on index cards before the script exists. Run **Make this note
 a beat board**, or add `beats: true` to a note's properties, and from then
-on the note opens as a board. Press **+** or `N` for a new card, tap a card to select it,
-and drag cards to reorder them (on a phone, hold, then drag). A selected
-card's toolbar has a pencil to type in it (or double-click the card), flips
-it to its description on the back, gives it one of five colors, or deletes
-it. The small button above **+** (or `Shift+F`) flips
-every card.
+on the note opens as a board. Press **+** or `N` for a new card, tap a
+card to select it, and drag cards to reorder them (on a phone, hold, then
+drag). A selected card's toolbar has a pencil to type in it (or
+double-click the card), flips it to its description on the back, gives it
+one of five colors, or deletes it. The small button above **+** (or
+`Shift+F`) flips every card. On a phone or tablet, **+** and flip all are
+in the board's header. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z` redoes,
+and a deleted card can also be brought back from the notice that says it
+was deleted.
 
 The board is still a plain note: each card is a `##` heading with its
 description under it, and a color is a comment at the end of the heading
