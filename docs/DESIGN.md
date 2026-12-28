@@ -1041,16 +1041,19 @@ He loses a page to autoformatting.
 - **View:** a `TextFileView` (`obsidian/beatBoardView.ts`), which loads and
   saves the note and reports changes made elsewhere.
 - **Opening as a board:** Obsidian picks a view by file extension, before
-  it reads properties, so when a note with `beats: true` opens in the text
-  view, the plugin switches that pane to the board (`leaf.setViewState`,
-  keeping the pane pinned if it was). This is decided once each time a note
-  opens in a pane (for a note Obsidian hasn't read yet, once it has):
-  adding `beats: true` to a note that's already open
-  doesn't switch it, so the pane doesn't change under you while you type;
-  it opens as a board next time. The board's header has **Show as text**,
-  and the text view of a board has **Show as beat board**. Text lasts only
-  while the note stays open in that pane; the next time it opens there,
-  it's a board again. Nothing is remembered.
+  it reads properties, so a note opens in the text view first. One rule
+  then decides: whenever a note with `beats: true` shows in the text view,
+  the plugin switches that pane to the board (`leaf.setViewState`, keeping
+  the pane pinned if it was). It's checked each time a note opens, a pane
+  changes, or Obsidian finishes reading a note's properties, so a big note
+  switches as soon as its properties are read, and adding `beats: true` to
+  an open note switches it at once. The board's header has **Show as
+  text**, and the text view of a board has **Show as beat board**. Text
+  lasts only while that pane shows the note and it stays a board; after
+  that, the rule applies again. A switch asked for while the pane is still
+  switching runs once that switch ends. Nothing is remembered. _Why one rule:_ deciding
+  once per opening let a big note stay as text when the check came at the
+  wrong moment, until another file was opened.
 - A board whose note loses `beats: true` (or gains `fountain: true`) goes
   back to text, and so does a board restored at startup for a note that's
   no longer a board. When the plugin is turned off, open boards go back to text

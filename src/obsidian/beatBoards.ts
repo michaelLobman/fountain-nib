@@ -1,24 +1,18 @@
 import { FileView, MarkdownView } from "obsidian";
-import type {
-  App,
-  Plugin,
-  TAbstractFile,
-  TFile,
-  WorkspaceLeaf,
-} from "obsidian";
+import type { App, Plugin, TFile, WorkspaceLeaf } from "obsidian";
 import { beatsPropertyKey, canBecomeBeatsNote } from "../beats/beatsNote";
 import {
   BEAT_BOARD_ICON,
   BEAT_BOARD_VIEW,
   BeatBoardView,
 } from "./beatBoardView";
-import { openMarkdownViews } from "./markdownViews";
 import { isBeatsFile, noteOf, checkNoteProperty } from "./scriptFiles";
 
 export function registerBeatBoards(plugin: Plugin): () => void {
   const { app } = plugin;
-  const decidedFor = new WeakMap<WorkspaceLeaf, TFile>();
+  const textChosenFor = new WeakMap<WorkspaceLeaf, TFile>();
   const switching = new WeakSet<WorkspaceLeaf>();
+  const resyncAfterSwitch = new WeakSet<WorkspaceLeaf>();
   const boardActions = new Map<MarkdownView, HTMLElement>();
 
   const switchView = async (
@@ -26,7 +20,10 @@ export function registerBeatBoards(plugin: Plugin): () => void {
     file: TFile,
     type: string,
   ): Promise<void> => {
-    if (switching.has(leaf)) return;
+    if (switching.has(leaf)) {
+      resyncAfterSwitch.add(leaf);
+      return;
+    }
     switching.add(leaf);
     try {
       const { pinned } = leaf.getViewState();
@@ -37,6 +34,7 @@ export function registerBeatBoards(plugin: Plugin): () => void {
       });
     } finally {
       switching.delete(leaf);
+      if (resyncAfterSwitch.delete(leaf)) syncLeaf(leaf);
     }
   };
 
@@ -44,18 +42,10 @@ export function registerBeatBoards(plugin: Plugin): () => void {
     leaf: WorkspaceLeaf,
     file: TFile,
   ): Promise<void> => {
-    decidedFor.set(leaf, file);
+    textChosenFor.delete(leaf);
     await switchView(leaf, file, BEAT_BOARD_VIEW);
     const active = app.workspace.getActiveViewOfType(BeatBoardView);
     if (active?.leaf === leaf) active.focusBoard();
-  };
-
-  const showAsText = async (
-    leaf: WorkspaceLeaf,
-    file: TFile,
-  ): Promise<void> => {
-    decidedFor.set(leaf, file);
-    await switchView(leaf, file, "markdown");
   };
 
   const syncBoardAction = (view: MarkdownView): void => {
@@ -74,17 +64,24 @@ export function registerBeatBoards(plugin: Plugin): () => void {
     }
   };
 
-  const decide = (leaf: WorkspaceLeaf, file: TFile): void => {
-    if (decidedFor.get(leaf) === file || !isIndexed(app, file)) return;
-    decidedFor.set(leaf, file);
-    if (isBeatsFile(app, file)) void showAsBoard(leaf, file);
-  };
-
-  const returnBoardsToText = (changed: TAbstractFile | null): void => {
-    for (const { file, leaf } of openBoardViews(app)) {
-      if (!file || !isIndexed(app, file) || isBeatsFile(app, file)) continue;
-      if (changed ? file !== changed : decidedFor.get(leaf) === file) continue;
-      void showAsText(leaf, file);
+  const syncLeaf = (leaf: WorkspaceLeaf): void => {
+    const { view } = leaf;
+    const file = view instanceof FileView ? view.file : null;
+    if (!file) return;
+    if (textChosenFor.get(leaf) !== file) textChosenFor.delete(leaf);
+    if (view instanceof MarkdownView) {
+      syncBoardAction(view);
+      if (!isBeatsFile(app, file)) {
+        if (isIndexed(app, file)) textChosenFor.delete(leaf);
+      } else if (!textChosenFor.has(leaf)) {
+        void showAsBoard(leaf, file);
+      }
+    } else if (
+      view instanceof BeatBoardView &&
+      isIndexed(app, file) &&
+      !isBeatsFile(app, file)
+    ) {
+      void switchView(leaf, file, "markdown");
     }
   };
 
@@ -94,37 +91,22 @@ export function registerBeatBoards(plugin: Plugin): () => void {
       action.remove();
       boardActions.delete(view);
     }
-    app.workspace.iterateAllLeaves((leaf) => {
-      const shown = leaf.view instanceof FileView ? leaf.view.file : null;
-      if (decidedFor.get(leaf) !== shown) decidedFor.delete(leaf);
-    });
-    for (const view of openMarkdownViews(app)) {
-      syncBoardAction(view);
-      if (view.file) decide(view.leaf, view.file);
-    }
-    returnBoardsToText(null);
-  };
-
-  const recheck = (changed: TAbstractFile): void => {
-    for (const view of openMarkdownViews(app)) {
-      if (view.file !== changed) continue;
-      syncBoardAction(view);
-      decide(view.leaf, view.file);
-    }
-    returnBoardsToText(changed);
+    app.workspace.iterateAllLeaves(syncLeaf);
   };
 
   plugin.registerView(
     BEAT_BOARD_VIEW,
     (leaf) =>
       new BeatBoardView(leaf, (view) => {
-        if (view.file) void showAsText(view.leaf, view.file);
+        if (!view.file) return;
+        textChosenFor.set(view.leaf, view.file);
+        void switchView(view.leaf, view.file, "markdown");
       }),
   );
   app.workspace.onLayoutReady(syncOpenViews);
   plugin.registerEvent(app.workspace.on("file-open", syncOpenViews));
   plugin.registerEvent(app.workspace.on("layout-change", syncOpenViews));
-  plugin.registerEvent(app.metadataCache.on("changed", recheck));
+  plugin.registerEvent(app.metadataCache.on("changed", syncOpenViews));
 
   plugin.addCommand({
     id: "make-beat-board",
@@ -136,14 +118,7 @@ export function registerBeatBoards(plugin: Plugin): () => void {
         return false;
       }
       if (!checking) {
-        void checkNoteProperty(
-          app,
-          file,
-          beatsPropertyKey,
-          "a beat board",
-        ).then((made) => {
-          if (made) void showAsBoard(view.leaf, file);
-        });
+        void checkNoteProperty(app, file, beatsPropertyKey, "a beat board");
       }
       return true;
     },
@@ -159,11 +134,4 @@ export function registerBeatBoards(plugin: Plugin): () => void {
 
 function isIndexed(app: App, file: TFile): boolean {
   return app.metadataCache.getFileCache(file) !== null;
-}
-
-function openBoardViews(app: App): BeatBoardView[] {
-  return app.workspace
-    .getLeavesOfType(BEAT_BOARD_VIEW)
-    .map((leaf) => leaf.view)
-    .filter((view): view is BeatBoardView => view instanceof BeatBoardView);
 }
