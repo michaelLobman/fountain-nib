@@ -24,7 +24,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   onChange = vi.fn<() => void>();
-  board = new BeatBoard(container, { onChange, enterAddsLine: false });
+  board = new BeatBoard(container, { onChange, mobile: false });
   board.show(boardOf(SAMPLE));
 });
 
@@ -46,6 +46,10 @@ function cardElement(title: string): HTMLElement {
   return card;
 }
 
+function boardElement(): Element {
+  return container.querySelector(".fn-board") ?? container;
+}
+
 function titles(): string[] {
   return board.cards().map((card) => card.title);
 }
@@ -60,20 +64,26 @@ function click(target: Element): void {
   target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 }
 
-function type(
-  area: HTMLInputElement | HTMLTextAreaElement,
-  value: string,
-): void {
+function type(area: HTMLTextAreaElement, value: string): void {
   area.value = value;
   area.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function field(card: Element, name: "title" | "description") {
-  const area = card.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-    `.fn-card-${name}`,
-  );
+  const area = card.querySelector<HTMLTextAreaElement>(`.fn-card-${name}`);
   if (!area) throw new Error(`No ${name}`);
   return area;
+}
+
+function startTyping(
+  card: HTMLElement,
+  name: "title" | "description" = "title",
+): void {
+  if (name === "description") {
+    card.focus();
+    press(card, "f");
+  }
+  click(card);
 }
 
 function selectCard(title: string): HTMLElement {
@@ -107,7 +117,7 @@ describe("BeatBoard", () => {
   describe("typing", () => {
     it("starts with one click and saves each change", () => {
       const card = cardElement("One");
-      click(card);
+      startTyping(card);
       expect(board.isTyping).toBe(true);
       expect(document.activeElement).toBe(field(card, "title"));
       type(field(card, "title"), "One!");
@@ -117,7 +127,7 @@ describe("BeatBoard", () => {
 
     it("stops on Escape, leaving the card selected, as one undo step", () => {
       const card = cardElement("One");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "O");
       type(field(card, "title"), "On");
       press(field(card, "title"), "Escape");
@@ -132,7 +142,7 @@ describe("BeatBoard", () => {
       "stops on Enter in the %s, leaving the card selected",
       (name) => {
         const card = cardElement("Two");
-        click(card);
+        startTyping(card, name);
         type(field(card, name), "Typed");
         press(field(card, name), "Enter");
         expect(board.isTyping).toBe(false);
@@ -143,9 +153,8 @@ describe("BeatBoard", () => {
 
     it("adds a line to the description on Cmd/Ctrl+Enter", () => {
       const card = cardElement("Two");
-      click(card);
+      startTyping(card, "description");
       const description = field(card, "description");
-      description.focus();
       type(description, "First");
       description.setSelectionRange(5, 5);
       press(description, "Enter", { metaKey: true });
@@ -155,7 +164,7 @@ describe("BeatBoard", () => {
 
     it("leaves Shift+Enter to the description, for a new line", () => {
       const card = cardElement("Two");
-      click(card);
+      startTyping(card, "description");
       const enter = new KeyboardEvent("keydown", {
         key: "Enter",
         shiftKey: true,
@@ -169,16 +178,16 @@ describe("BeatBoard", () => {
 
     it("shows the whole title on hover", () => {
       const card = cardElement("One");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "A long title that runs past the card");
-      expect(field(card, "title").title).toBe(
-        "A long title that runs past the card",
-      );
+      expect(
+        card.querySelector<HTMLElement>(".fn-card-front-title")?.title,
+      ).toBe("A long title that runs past the card");
     });
 
     it("keeps a pasted title on one line", () => {
       const card = cardElement("One");
-      click(card);
+      startTyping(card);
       const title = field(card, "title");
       title.setSelectionRange(0, title.value.length);
       const paste = new Event("paste", { bubbles: true, cancelable: true });
@@ -192,7 +201,7 @@ describe("BeatBoard", () => {
 
     it("splits a card at a typed ## line once typing stops", () => {
       const card = cardElement("Three");
-      click(card);
+      startTyping(card, "description");
       type(field(card, "description"), "Before\n## Four\nAfter");
       press(field(card, "description"), "Escape");
       expect(titles()).toEqual(["One", "Two", "Three", "Four"]);
@@ -203,12 +212,13 @@ describe("BeatBoard", () => {
   });
 
   describe("adding", () => {
-    it("adds an empty sky card after the selected one, selected but not typing", () => {
+    it("adds an empty sky card after the selected one, typing its title", () => {
       press(selectCard("Two"), "n");
       expect(titles()).toEqual(["One", "Two", "", "Three"]);
       expect(board.cards()[2]?.color).toBe("sky");
-      expect(board.isTyping).toBe(false);
-      expect(document.activeElement).toBe(cardElements()[2]);
+      const added = cardElements()[2];
+      if (!added) throw new Error("No new card");
+      expect(document.activeElement).toBe(field(added, "title"));
       expect(onChange).toHaveBeenCalledTimes(1);
     });
 
@@ -224,13 +234,13 @@ describe("BeatBoard", () => {
       beforeEach(() => {
         board.destroy();
         container.replaceChildren();
-        board = new BeatBoard(container, { onChange, enterAddsLine: true });
+        board = new BeatBoard(container, { onChange, mobile: true });
         board.show(boardOf(SAMPLE));
       });
 
       it("leaves Enter in the description as a new line", () => {
         const card = cardElement("Two");
-        click(card);
+        startTyping(card, "description");
         const enter = new KeyboardEvent("keydown", {
           key: "Enter",
           bubbles: true,
@@ -241,9 +251,17 @@ describe("BeatBoard", () => {
         expect(board.isTyping).toBe(true);
       });
 
+      it("leaves no card highlighted once focus leaves the card", () => {
+        const card = cardElement("Two");
+        startTyping(card);
+        field(card, "title").blur();
+        expect(board.isTyping).toBe(false);
+        expect(card.classList.contains("fn-card-selected")).toBe(false);
+      });
+
       it("moves from the title to the description on Enter", () => {
         const card = cardElement("Two");
-        click(card);
+        startTyping(card);
         press(field(card, "title"), "Enter");
         expect(document.activeElement).toBe(field(card, "description"));
       });
@@ -276,7 +294,7 @@ describe("BeatBoard", () => {
 
     it("colors from the palette while typing, as its own undo step", () => {
       const card = cardElement("One");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Changed");
       const green = card.querySelector(
         '.fn-card-swatch[data-fn-card-color="green"]',
@@ -304,6 +322,15 @@ describe("BeatBoard", () => {
   });
 
   describe("moving with the keyboard", () => {
+    it("scrolls a selected card into view, never past its top", () => {
+      const scroller = container.querySelector(".fn-board-scroller");
+      if (!(scroller instanceof HTMLElement)) throw new Error("No scroller");
+      Object.defineProperty(scroller, "clientHeight", { value: 200 });
+      press(selectCard("Two"), "ArrowDown");
+      const third = cardPosition(gridFor(0), 2);
+      expect(scroller.scrollTop).toBe(third.y - gridFor(0).top);
+    });
+
     it("selects the next card with an arrow", () => {
       press(selectCard("One"), "ArrowDown");
       expect(document.activeElement).toBe(cardElement("Two"));
@@ -393,7 +420,7 @@ describe("BeatBoard", () => {
       pointer("pointerdown", card, 0);
       pointer("pointermove", document, 3);
       pointer("pointerup", document, 3);
-      click(card);
+      startTyping(card);
       expect(titles()).toEqual(["One", "Two", "Three"]);
       expect(board.isTyping).toBe(true);
     });
@@ -451,7 +478,7 @@ describe("BeatBoard", () => {
 
     it("stops typing when focus leaves the card", () => {
       const card = cardElement("One");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Changed");
       field(card, "title").blur();
       expect(board.isTyping).toBe(false);
@@ -460,7 +487,7 @@ describe("BeatBoard", () => {
 
     it("switches between title and description with Tab", () => {
       const card = cardElement("One");
-      click(card);
+      startTyping(card);
       press(field(card, "title"), "Tab");
       expect(document.activeElement).toBe(field(card, "description"));
       press(field(card, "description"), "Tab");
@@ -479,14 +506,194 @@ describe("BeatBoard", () => {
     });
   });
 
+  describe("two sides", () => {
+    function side(card: HTMLElement): string | undefined {
+      return card.dataset.fnCardSide;
+    }
+
+    function sides(): (string | undefined)[] {
+      return cardElements().map(side);
+    }
+
+    function control(card: Element, name: string): Element {
+      const found = card.querySelector(`.fn-card-${name}`);
+      if (!found) throw new Error(`No ${name}`);
+      return found;
+    }
+
+    function flipAll(): void {
+      const button = container.querySelector(".fn-board-flip-all");
+      if (!button) throw new Error("No flip all button");
+      click(button);
+    }
+
+    it("shows every card's front", () => {
+      expect(sides()).toEqual(["front", "front", "front"]);
+    });
+
+    it("types the title when a front is clicked anywhere", () => {
+      const card = cardElement("One");
+      click(card);
+      expect(document.activeElement).toBe(field(card, "title"));
+    });
+
+    it("flips the selected card with F or its flip button, and back", () => {
+      const card = selectCard("One");
+      press(card, "f");
+      expect(sides()).toEqual(["back", "front", "front"]);
+      click(control(card, "flip"));
+      expect(side(card)).toBe("front");
+    });
+
+    it("turns a flipped card back when it's deselected", () => {
+      const card = selectCard("One");
+      press(card, "f");
+      press(card, "ArrowDown");
+      expect(sides()).toEqual(["front", "front", "front"]);
+    });
+
+    it("types the description when a back is clicked anywhere", () => {
+      const card = selectCard("One");
+      press(card, "f");
+      click(control(card, "back"));
+      expect(document.activeElement).toBe(field(card, "description"));
+      expect(side(card)).toBe("back");
+    });
+
+    it("types on the side shown when Enter is pressed", () => {
+      const card = selectCard("One");
+      press(card, "f");
+      press(card, "Enter");
+      expect(document.activeElement).toBe(field(card, "description"));
+    });
+
+    it("flips to the other field with Tab or the flip button while typing", () => {
+      const card = cardElement("One");
+      startTyping(card);
+      press(field(card, "title"), "Tab");
+      expect(side(card)).toBe("back");
+      expect(document.activeElement).toBe(field(card, "description"));
+      click(control(card, "flip"));
+      expect(side(card)).toBe("front");
+      expect(document.activeElement).toBe(field(card, "title"));
+    });
+
+    it("turns the card back when typing stops, keeping it selected", () => {
+      const card = cardElement("One");
+      startTyping(card, "description");
+      press(field(card, "description"), "Escape");
+      expect(side(card)).toBe("front");
+      expect(card.classList.contains("fn-card-selected")).toBe(true);
+    });
+
+    it("keeps typing when the card being typed in is clicked again", () => {
+      const card = cardElement("One");
+      startTyping(card);
+      type(field(card, "title"), "Still typing");
+      click(card);
+      expect(board.isTyping).toBe(true);
+      expect(document.activeElement).toBe(field(card, "title"));
+    });
+
+    it("keeps what was typed when flip all is clicked while typing", () => {
+      const card = cardElement("One");
+      startTyping(card);
+      type(field(card, "title"), "Kept");
+      flipAll();
+      expect(board.isTyping).toBe(false);
+      expect(titles()[0]).toBe("Kept");
+      expect(sides()).toEqual(["back", "back", "back"]);
+    });
+
+    it("goes back to fronts on load, even for a flipped selected card", () => {
+      press(selectCard("One"), "f");
+      board.load(boardOf(SAMPLE));
+      expect(sides()).toEqual(["front", "front", "front"]);
+    });
+
+    it("flips all cards with Shift+F or the button, saving nothing", () => {
+      press(boardElement(), "F", { shiftKey: true });
+      expect(sides()).toEqual(["back", "back", "back"]);
+      flipAll();
+      expect(sides()).toEqual(["front", "front", "front"]);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("starts a new card on its front, until it's deselected", () => {
+      flipAll();
+      press(selectCard("One"), "n");
+      expect(sides()).toEqual(["back", "front", "back", "back"]);
+      press(boardElement(), "Escape");
+      expect(sides()).toEqual(["back", "back", "back", "back"]);
+    });
+
+    it("flips one card off the board's side at a time", () => {
+      flipAll();
+      const one = selectCard("One");
+      press(one, "f");
+      press(selectCard("Two"), "f");
+      expect(sides()).toEqual(["back", "front", "back"]);
+    });
+
+    it("goes back to fronts once the last card is deleted", () => {
+      board.show(boardOf(SAMPLE.slice(0, 1)));
+      flipAll();
+      press(selectCard("One"), "Delete");
+      press(boardElement(), "n");
+      press(boardElement(), "Escape");
+      expect(sides()).toEqual(["front"]);
+    });
+
+    it("starts typing when a shown field gets focus some other way", () => {
+      const card = selectCard("One");
+      press(card, "f");
+      const description = field(card, "description");
+      description.focus();
+      type(description, "Read aloud");
+      expect(board.cards()[0]?.description).toBe("Read aloud");
+    });
+
+    it("ignores Shift+F on an empty board", () => {
+      board.show(boardOf([]));
+      press(boardElement(), "F", { shiftKey: true });
+      press(boardElement(), "n");
+      press(boardElement(), "Escape");
+      expect(sides()).toEqual(["front"]);
+    });
+
+    it("hides the flip all button on an empty board", () => {
+      const button = container.querySelector<HTMLElement>(".fn-board-flip-all");
+      expect(button?.hidden).toBe(false);
+      board.show(boardOf([]));
+      expect(button?.hidden).toBe(true);
+    });
+
+    it("marks a front whose back has text", () => {
+      expect(
+        cardElement("One").classList.contains("fn-card-has-description"),
+      ).toBe(true);
+      expect(
+        cardElement("Two").classList.contains("fn-card-has-description"),
+      ).toBe(false);
+    });
+
+    it("shows a typed title on the front", () => {
+      const card = cardElement("One");
+      startTyping(card);
+      type(field(card, "title"), "Renamed");
+      expect(control(card, "front-title").textContent).toBe("Renamed");
+    });
+  });
+
   describe("a preamble that leaves a comment open", () => {
     it("takes a new card into the preamble, and undo takes it back out", () => {
       const preamble = "%% open comment\n";
       board.show(boardOf([], preamble));
-      press(container.querySelector(".fn-board") ?? container, "n");
+      press(boardElement(), "n");
       const card = cardElements()[0];
       if (!card) throw new Error("No new card");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Foo");
       press(field(card, "title"), "Escape");
       expect(board.cards()).toEqual([]);
@@ -540,7 +747,7 @@ describe("BeatBoard", () => {
 
     it("keeps what's being typed when the change left that card alone", () => {
       const card = cardElement("Two");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Two, typed");
       board.show(boardOf([...SAMPLE, FROM_SYNC]));
       expect(titles()).toEqual(["One", "Two, typed", "Three", "From sync"]);
@@ -552,7 +759,7 @@ describe("BeatBoard", () => {
 
     it("stops typing when the change rewrote that card", () => {
       const card = cardElement("Two");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Two, typed");
       board.show(
         boardOf([
@@ -572,7 +779,7 @@ describe("BeatBoard", () => {
       board.show(boardOf([empty, empty, empty]));
       const third = cardElements()[2];
       if (!third) throw new Error("No third card");
-      click(third);
+      startTyping(third);
       type(field(third, "title"), "Third");
       board.show(boardOf([{ ...empty, title: "Changed" }, empty, empty]));
       expect(titles()).toEqual(["Changed", "", "Third"]);
@@ -580,7 +787,7 @@ describe("BeatBoard", () => {
 
     it("keeps what's being typed when the change carries the last saved version", () => {
       const card = cardElement("Two");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Two, saved");
       board.markSaved();
       type(field(card, "title"), "Two, saved and more");
@@ -600,7 +807,7 @@ describe("BeatBoard", () => {
 
     it("keeps typing when the saved version on disk was trimmed", () => {
       const card = cardElement("Two");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Two, the ");
       board.markSaved();
       type(field(card, "title"), "Two, the end");
@@ -622,7 +829,7 @@ describe("BeatBoard", () => {
 
     it("deselects when a change forces typing to stop, so keys can't act on a card", () => {
       const card = cardElement("Two");
-      click(card);
+      startTyping(card);
       type(field(card, "title"), "Two, typed");
       board.show(
         boardOf(
@@ -631,7 +838,7 @@ describe("BeatBoard", () => {
           ),
         ),
       );
-      press(container.querySelector(".fn-board") ?? container, "Backspace");
+      press(boardElement(), "Backspace");
       expect(titles()).toEqual(["One", "Two, elsewhere", "Three"]);
     });
 

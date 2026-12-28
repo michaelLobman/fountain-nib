@@ -53,7 +53,7 @@ describe("card positions", () => {
   });
 
   it("leaves room under the last row for the add button", () => {
-    expect(boardHeight(grid, 4)).toBe(20 + 2 * 200 + 90);
+    expect(boardHeight(grid, 4)).toBe(20 + 2 * 200 + 150);
   });
 });
 

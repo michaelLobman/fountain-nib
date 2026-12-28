@@ -23,21 +23,27 @@ import {
   CARD_CLASS,
   COLOR_BUTTON_CLASS,
   DELETE_CLASS,
-  PALETTE_CLASS,
+  FLIP_CLASS,
   SWATCH_CLASS,
   TITLE_CLASS,
+  TOOLBAR_CLASS,
   createAddButton,
   createCardElement,
+  createFlipAllButton,
   fitCards,
-  showFullTitle,
+  fitTitleField,
   isCardControl,
   showCard,
+  showHasDescription,
+  showSide,
+  showTitleText,
 } from "./cardElement";
-import type { CardElement } from "./cardElement";
+import type { CardElement, Side } from "./cardElement";
 import { CardDrag } from "./cardDrag";
 import type { PressedCard } from "./cardDrag";
 import { isDomElement } from "./domElements";
 import {
+  ROOM_BELOW,
   boardHeight,
   cardPosition,
   gridFor,
@@ -49,7 +55,7 @@ import { UndoHistory } from "./undoHistory";
 
 export interface BeatBoardOptions {
   readonly onChange: () => void;
-  readonly enterAddsLine: boolean;
+  readonly mobile: boolean;
 }
 
 type Field = "title" | "description";
@@ -84,6 +90,10 @@ const ARROWS: Readonly<Record<string, Direction>> = {
   ArrowUp: "up",
   ArrowDown: "down",
 };
+const FIELD_ON: Readonly<Record<Side, Field>> = {
+  front: "title",
+  back: "description",
+};
 const COLOR_KEYS: ReadonlyMap<string, CardColor> = new Map(
   CARD_COLORS.map((color, i) => [String(i + 1), color]),
 );
@@ -95,6 +105,8 @@ export class BeatBoard {
   private readonly placed = new WeakSet<HTMLElement>();
   private readonly history = new UndoHistory<Snapshot>();
   private selectedId: string | null = null;
+  private boardSide: Side = "front";
+  private flippedId: string | null = null;
   private pickingId: string | null = null;
   private typing: Typing | null = null;
   private dragOrder: readonly BoardEntry[] | null = null;
@@ -105,6 +117,7 @@ export class BeatBoard {
   private readonly board: HTMLElement;
   private readonly slot: HTMLElement;
   private readonly emptyHint: HTMLElement;
+  private readonly flipAll: HTMLButtonElement;
   private readonly drag: CardDrag;
   private readonly resizeObserver: ResizeObserver;
 
@@ -126,9 +139,10 @@ export class BeatBoard {
     this.emptyHint.className = "fn-board-empty";
     this.emptyHint.textContent = "Press + to add a card.";
     const add = createAddButton(doc);
+    this.flipAll = createFlipAllButton(doc);
     this.board.append(this.slot, this.emptyHint);
     this.scroller.append(this.board);
-    container.append(this.scroller, add);
+    container.append(this.scroller, this.flipAll, add);
     this.grid = gridFor(this.scroller.clientWidth);
     this.drag = new CardDrag(this.scroller, this.board, {
       cardAt: (target) => this.cardAt(target),
@@ -144,11 +158,16 @@ export class BeatBoard {
         this.drop(id, cancelled);
       },
     });
-    add.addEventListener("mousedown", (event) => {
-      event.preventDefault();
-    });
+    for (const button of [add, this.flipAll]) {
+      button.addEventListener("mousedown", (event) => {
+        event.preventDefault();
+      });
+    }
     add.addEventListener("click", () => {
       this.addCard();
+    });
+    this.flipAll.addEventListener("click", () => {
+      this.flipAllCards();
     });
     this.board.addEventListener("click", (event) => {
       this.onClick(event);
@@ -163,10 +182,7 @@ export class BeatBoard {
       this.onPaste(event);
     });
     this.board.addEventListener("focusin", (event) => {
-      const target = event.target;
-      if (isDomElement(target) && target.matches(`.${CARD_CLASS}`)) {
-        this.select(target.dataset.id ?? null, false);
-      }
+      this.onFocusIn(event);
     });
     this.board.addEventListener("focusout", (event) => {
       this.onFocusOut(event);
@@ -213,6 +229,7 @@ export class BeatBoard {
 
   load(board: Board): void {
     this.stopTypingForLoad();
+    this.showFronts();
     this.show(board);
   }
 
@@ -264,7 +281,7 @@ export class BeatBoard {
     const selected = this.indexOf(this.selectedId);
     const at = selected === -1 ? this.entries.length : selected + 1;
     this.commit(inserted(this.entries, at, entry));
-    this.select(entry.id, true);
+    this.edit(entry.id, "title");
     this.appear(entry.id);
   }
 
@@ -325,17 +342,44 @@ export class BeatBoard {
       this.finishTyping();
       this.typing = { id, before: this.snapshot(), saved: [] };
     }
+    this.flippedId = FIELD_ON[this.boardSide] === field ? null : id;
     this.select(id, false);
     this.reveal(id);
     const area = field === "title" ? element.title : element.description;
+    if (field === "title") fitTitleField(area);
+    if (area.ownerDocument.activeElement === area) return;
     area.focus();
     area.setSelectionRange(area.value.length, area.value.length);
+  }
+
+  private flipCard(id: string): void {
+    this.pickingId = null;
+    if (this.typing?.id === id) {
+      this.edit(id, FIELD_ON[opposite(this.sideOf(id))]);
+      return;
+    }
+    this.flippedId = this.flippedId === id ? null : id;
+    this.select(id, false);
+  }
+
+  private flipAllCards(): void {
+    if (this.entries.length === 0) return;
+    if (this.typing) this.stopTyping(this.typing.id);
+    this.pickingId = null;
+    this.boardSide = opposite(this.boardSide);
+    this.flippedId = null;
+    this.updateClasses();
+  }
+
+  private sideOf(id: string): Side {
+    return id === this.flippedId ? opposite(this.boardSide) : this.boardSide;
   }
 
   private finishTyping(): void {
     const typing = this.typing;
     if (!typing) return;
     this.typing = null;
+    this.flippedId = null;
     const element = this.elements.get(typing.id);
     if (element) element.description.scrollTop = 0;
     const normalized = normalizeBoard({
@@ -346,6 +390,7 @@ export class BeatBoard {
     this.entries = this.matched(normalized.cards);
     this.recordTypingStep(typing);
     this.render();
+    if (element) fitCards([element]);
   }
 
   private recordTypingStep(typing: Typing): void {
@@ -380,11 +425,12 @@ export class BeatBoard {
       active.blur();
       this.board.focus({ preventScroll: true });
     }
-    this.selectedId = null;
+    this.select(null, false);
   }
 
   private select(id: string | null, focus: boolean): void {
     if (id !== this.selectedId) this.pickingId = null;
+    if (id !== this.flippedId) this.flippedId = null;
     this.selectedId = id;
     this.updateClasses();
     if (id && focus) {
@@ -401,6 +447,7 @@ export class BeatBoard {
       classList.toggle(TYPING_CLASS, id === this.typing?.id);
       classList.toggle(PICKING_CLASS, id === this.pickingId);
       classList.toggle(DRAGGING_CLASS, id === dragging);
+      showSide(element, this.sideOf(id));
     }
   }
 
@@ -430,8 +477,22 @@ export class BeatBoard {
     }
     this.updateClasses();
     this.emptyHint.hidden = this.entries.length > 0;
+    if (this.entries.length === 0) this.resetEmptyBoard();
+    this.flipAll.hidden = this.entries.length === 0;
     this.layout();
     fitCards(changed);
+  }
+
+  private showFronts(): void {
+    this.boardSide = "front";
+    this.flippedId = null;
+  }
+
+  private resetEmptyBoard(): void {
+    this.showFronts();
+    if (this.flipAll.ownerDocument.activeElement === this.flipAll) {
+      this.board.focus({ preventScroll: true });
+    }
   }
 
   private orderElements(): void {
@@ -461,7 +522,11 @@ export class BeatBoard {
     const width = this.grid.cardWidth;
     this.layout();
     if (this.grid.cardWidth !== width) fitCards([...this.elements.values()]);
-    if (this.typing) this.reveal(this.typing.id);
+    if (!this.typing) return;
+    const { id } = this.typing;
+    const title = this.elements.get(id)?.title;
+    if (title && this.sideOf(id) === "front") fitTitleField(title);
+    this.reveal(id);
   }
 
   private layout(): void {
@@ -502,11 +567,10 @@ export class BeatBoard {
     if (index === -1) return;
     const { y } = cardPosition(this.grid, index);
     const top = y - this.grid.top;
-    const bottom = y + this.grid.cardHeight + this.grid.top;
+    const bottom = y + this.grid.cardHeight + ROOM_BELOW;
+    const lowest = Math.min(top, bottom - this.scroller.clientHeight);
     if (this.scroller.scrollTop > top) this.scroller.scrollTop = top;
-    else if (this.scroller.scrollTop < bottom - this.scroller.clientHeight) {
-      this.scroller.scrollTop = bottom - this.scroller.clientHeight;
-    }
+    else if (this.scroller.scrollTop < lowest) this.scroller.scrollTop = lowest;
   }
 
   private appear(id: string): void {
@@ -572,28 +636,30 @@ export class BeatBoard {
       this.board.focus();
       return;
     }
+    if (target.closest(`.${TOOLBAR_CLASS}`)) this.onToolbarClick(id, target);
+    else this.onCardClick(id, target);
+  }
+
+  private onToolbarClick(id: string, target: Element): void {
     const swatch = target.closest<HTMLElement>(`.${SWATCH_CLASS}`);
     if (target.closest(`.${DELETE_CLASS}`)) {
       this.removeCard(id);
+    } else if (target.closest(`.${FLIP_CLASS}`)) {
+      this.flipCard(id);
     } else if (target.closest(`.${COLOR_BUTTON_CLASS}`)) {
       this.pickingId = this.pickingId === id ? null : id;
       this.updateClasses();
     } else if (swatch) {
       const color = cardColorNamed(swatch.dataset.fnCardColor ?? "");
       if (color) this.paint(id, color);
-    } else if (!target.closest(`.${PALETTE_CLASS}`)) {
-      this.pickingId = null;
-      this.updateClasses();
-      if (this.typing?.id !== id) this.edit(id, this.fieldAt(id, event));
     }
   }
 
-  private fieldAt(id: string, event: MouseEvent): Field {
-    const element = this.elements.get(id);
-    const card = this.entries[this.indexOf(id)]?.card;
-    if (!element || !card || card.title === "") return "title";
-    const titleBottom = element.title.getBoundingClientRect().bottom;
-    return event.clientY > titleBottom ? "description" : "title";
+  private onCardClick(id: string, target: Element): void {
+    this.pickingId = null;
+    this.updateClasses();
+    if (this.typing?.id === id && target.matches("textarea")) return;
+    this.edit(id, FIELD_ON[this.sideOf(id)]);
   }
 
   private onInput(event: Event): void {
@@ -603,7 +669,10 @@ export class BeatBoard {
     if (!id || !element || !entry || this.typing?.id !== id) return;
     const title = singleLineTitle(element.title.value);
     if (title !== element.title.value) element.title.value = title;
-    showFullTitle(element);
+    showTitleText(element);
+    showHasDescription(element);
+    if (event.target === element.title) fitTitleField(element.title);
+    else fitCards([element]);
     this.entries = withCard(
       this.entries,
       id,
@@ -612,7 +681,6 @@ export class BeatBoard {
         description: element.description.value,
       }),
     );
-    fitCards([element]);
     this.options.onChange();
   }
 
@@ -625,6 +693,21 @@ export class BeatBoard {
     insertText(title, singleLineTitle(text));
   }
 
+  private onFocusIn(event: FocusEvent): void {
+    const target = event.target;
+    if (!isDomElement(target)) return;
+    if (target.matches(`.${CARD_CLASS}`)) {
+      this.select(target.dataset.id ?? null, false);
+      return;
+    }
+    const id = this.cardAt(target)?.id;
+    if (!id || this.typing?.id === id || !target.matches("textarea")) return;
+    const focused: Field = target.matches(`.${TITLE_CLASS}`)
+      ? "title"
+      : "description";
+    if (focused === FIELD_ON[this.sideOf(id)]) this.edit(id, focused);
+  }
+
   private onFocusOut(event: FocusEvent): void {
     if (!this.typing) return;
     const root = this.elements.get(this.typing.id)?.root;
@@ -632,6 +715,7 @@ export class BeatBoard {
     if (isDomElement(next) && root?.contains(next)) return;
     if (!this.board.ownerDocument.hasFocus()) return;
     this.finishTyping();
+    if (this.options.mobile) this.select(null, false);
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -661,7 +745,7 @@ export class BeatBoard {
       this.onTypingEnter(event, id, inTitle);
     } else if (event.key === "Tab" && !mod && !event.altKey) {
       event.preventDefault();
-      this.edit(id, inTitle ? "description" : "title");
+      this.flipCard(id);
     }
   }
 
@@ -671,12 +755,12 @@ export class BeatBoard {
     inTitle: boolean,
   ): void {
     const mod = event.metaKey || event.ctrlKey;
-    const { enterAddsLine } = this.options;
-    if (!inTitle && !mod && (event.shiftKey || enterAddsLine)) return;
+    const { mobile } = this.options;
+    if (!inTitle && !mod && (event.shiftKey || mobile)) return;
     event.preventDefault();
     const description = this.elements.get(id)?.description;
     if (!inTitle && mod && description) insertText(description, "\n");
-    else if (inTitle && enterAddsLine) this.edit(id, "description");
+    else if (inTitle && mobile) this.flipCard(id);
     else this.stopTyping(id);
   }
 
@@ -688,9 +772,15 @@ export class BeatBoard {
   private onBoardKey(event: KeyboardEvent): void {
     if (event.metaKey || event.ctrlKey) return;
     if (!this.isBoardTarget(event.target)) return;
-    if (event.key.toLowerCase() === "n" && !event.altKey && !event.shiftKey) {
+    const letter = event.altKey ? "" : event.key.toLowerCase();
+    if (letter === "n" && !event.shiftKey) {
       event.preventDefault();
       this.addCard();
+      return;
+    }
+    if (letter === "f" && event.shiftKey) {
+      event.preventDefault();
+      this.flipAllCards();
       return;
     }
     const id = this.selectedId;
@@ -701,9 +791,12 @@ export class BeatBoard {
     if (color && !event.altKey) {
       event.preventDefault();
       this.paint(id, color);
+    } else if (letter === "f") {
+      event.preventDefault();
+      this.flipCard(id);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      this.edit(id, "title");
+      this.edit(id, FIELD_ON[this.sideOf(id)]);
     } else if (event.key === "Escape") {
       event.preventDefault();
       this.select(null, false);
@@ -758,6 +851,10 @@ export class BeatBoard {
   }
 }
 
+function opposite(side: Side): Side {
+  return side === "front" ? "back" : "front";
+}
+
 function translate({ x, y }: Point): string {
   return `translate(${String(x)}px, ${String(y)}px)`;
 }
@@ -770,13 +867,8 @@ function setStyle(
   if (element.style[property] !== value) element.style[property] = value;
 }
 
-function insertText(
-  field: HTMLInputElement | HTMLTextAreaElement,
-  text: string,
-): void {
-  const start = field.selectionStart ?? field.value.length;
-  const end = field.selectionEnd ?? start;
-  field.setRangeText(text, start, end, "end");
+function insertText(field: HTMLTextAreaElement, text: string): void {
+  field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 

@@ -22,7 +22,7 @@ const PHONE_WIDTH = 600;
 const GAP = 20;
 const MARGIN = 20;
 const PHONE_MARGIN = 16;
-const ROOM_BELOW = 90;
+export const ROOM_BELOW = 150;
 
 export function gridFor(width: number): Grid {
   if (width < PHONE_WIDTH) {

@@ -2,27 +2,31 @@ import { CARD_COLORS } from "./boardText";
 import type { Card, CardColor } from "./boardText";
 import { isDomElement } from "./domElements";
 
+export type Side = "front" | "back";
+
 export interface CardElement {
   readonly root: HTMLElement;
-  readonly title: HTMLInputElement;
+  readonly title: HTMLTextAreaElement;
   readonly description: HTMLTextAreaElement;
+  readonly frontTitle: HTMLElement;
   readonly swatches: ReadonlyMap<CardColor, HTMLButtonElement>;
 }
 
 export const CARD_CLASS = "fn-card";
-export const DELETE_CLASS = "fn-card-delete";
-export const COLOR_BUTTON_CLASS = "fn-card-color";
-export const PALETTE_CLASS = "fn-card-palette";
-export const SWATCH_CLASS = "fn-card-swatch";
 export const TITLE_CLASS = "fn-card-title";
+export const TOOLBAR_CLASS = "fn-card-toolbar";
+export const COLOR_BUTTON_CLASS = "fn-card-color";
+export const FLIP_CLASS = "fn-card-flip";
+export const DELETE_CLASS = "fn-card-delete";
+export const SWATCH_CLASS = "fn-card-swatch";
 const DESCRIPTION_CLASS = "fn-card-description";
+const HAS_DESCRIPTION_CLASS = "fn-card-has-description";
 
-const CONTROLS = [DELETE_CLASS, COLOR_BUTTON_CLASS, PALETTE_CLASS]
-  .map((name) => `.${name}`)
-  .join(", ");
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
+const FLIP_PATH = "M3 7h13l-3.5-3.5M17 13H4l3.5 3.5";
+const LINES_PATH = "M3 4.5h10M3 8h10M3 11.5h6";
 const PLUS_PATH = "M13 3v20M3 13h20";
 const OVERFLOW_TOLERANCE = 2;
 
@@ -30,15 +34,34 @@ export function createCardElement(doc: Document, id: string): CardElement {
   const root = element(doc, "article", CARD_CLASS);
   root.tabIndex = 0;
   root.dataset.id = id;
-  const title = textField(doc.createElement("input"), TITLE_CLASS, "Title");
-  title.type = "text";
-  const description = textField(
-    doc.createElement("textarea"),
-    DESCRIPTION_CLASS,
-    "Description",
-  );
+  root.dataset.fnCardSide = "front";
+  const title = textField(doc, TITLE_CLASS, "Title");
+  const frontTitle = element(doc, "span", "fn-card-front-title");
+  frontTitle.dataset.placeholder = "Title";
+  const front = element(doc, "div", "fn-card-face fn-card-front");
+  const descriptionIcon = icon(doc, 16, LINES_PATH, 1.6);
+  descriptionIcon.classList.add("fn-card-description-icon");
+  front.append(frontTitle, title, descriptionIcon);
+  const description = textField(doc, DESCRIPTION_CLASS, "Description");
+  const back = element(doc, "div", "fn-card-face fn-card-back");
+  back.append(description);
+  const { toolbar, swatches } = createToolbar(doc);
+  root.append(front, back, toolbar);
+  return { root, title, description, frontTitle, swatches };
+}
+
+function createToolbar(doc: Document): {
+  toolbar: HTMLElement;
+  swatches: Map<CardColor, HTMLButtonElement>;
+} {
+  const toolbar = element(doc, "div", TOOLBAR_CLASS);
   const colorButton = button(doc, COLOR_BUTTON_CLASS, "Card color");
-  const palette = element(doc, "div", PALETTE_CLASS);
+  const flip = button(doc, FLIP_CLASS, "Flip card");
+  flip.title = "Flip card (F)";
+  flip.append(icon(doc, 20, FLIP_PATH, 1.8));
+  const deleteButton = button(doc, DELETE_CLASS, "Delete card");
+  deleteButton.append(icon(doc, 20, TRASH_PATH, 1.8));
+  const palette = element(doc, "div", "fn-card-palette");
   palette.setAttribute("role", "group");
   palette.setAttribute("aria-label", "Card color");
   const swatches = new Map<CardColor, HTMLButtonElement>();
@@ -49,37 +72,57 @@ export function createCardElement(doc: Document, id: string): CardElement {
     palette.append(swatch);
     swatches.set(color, swatch);
   });
-  const deleteButton = button(doc, DELETE_CLASS, "Delete card");
-  deleteButton.append(icon(doc, 20, TRASH_PATH, 1.8));
-  root.append(title, description, colorButton, palette, deleteButton);
-  return { root, title, description, swatches };
+  toolbar.append(colorButton, flip, deleteButton, palette);
+  return { toolbar, swatches };
 }
 
 export function isCardControl(target: EventTarget | null): boolean {
-  return isDomElement(target) && target.closest(CONTROLS) !== null;
+  return isDomElement(target) && target.closest(`.${TOOLBAR_CLASS}`) !== null;
 }
 
 export function showCard(element: CardElement, card: Card): boolean {
-  const textChanged =
-    element.title.value !== card.title ||
-    element.description.value !== card.description;
-  if (element.title.value !== card.title) element.title.value = card.title;
-  showFullTitle(element);
-  if (element.description.value !== card.description) {
+  const titleChanged = element.title.value !== card.title;
+  const descriptionChanged = element.description.value !== card.description;
+  if (titleChanged) {
+    element.title.value = card.title;
+    showTitleText(element);
+  }
+  if (descriptionChanged) {
     element.description.value = card.description;
+    showHasDescription(element);
   }
   element.root.dataset.fnCardColor = card.color;
   for (const [color, swatch] of element.swatches) {
     swatch.setAttribute("aria-pressed", String(color === card.color));
   }
-  return textChanged;
+  return titleChanged || descriptionChanged;
 }
 
-export function showFullTitle(element: CardElement): void {
-  element.title.title = element.title.value;
+export function showTitleText(element: CardElement): void {
+  const { value } = element.title;
+  element.frontTitle.textContent = value;
+  element.frontTitle.title = value;
+}
+
+export function showHasDescription(element: CardElement): void {
+  element.root.classList.toggle(
+    HAS_DESCRIPTION_CLASS,
+    element.description.value.trim() !== "",
+  );
+}
+
+export function showSide(element: CardElement, side: Side): void {
+  if (element.root.dataset.fnCardSide !== side) {
+    element.root.dataset.fnCardSide = side;
+  }
+}
+
+export function fitTitleField(field: HTMLTextAreaElement): void {
+  fitToText([field]);
 }
 
 export function fitCards(elements: readonly CardElement[]): void {
+  fitToText(elements.map(({ description }) => description));
   const overflows = elements.map(
     ({ description }) =>
       description.scrollHeight > description.clientHeight + OVERFLOW_TOLERANCE,
@@ -89,12 +132,41 @@ export function fitCards(elements: readonly CardElement[]): void {
   });
 }
 
+function fitToText(fields: readonly HTMLTextAreaElement[]): void {
+  for (const field of fields) field.style.height = "auto";
+  const heights = fields.map((field) => field.scrollHeight);
+  fields.forEach((field, i) => {
+    field.style.height = `${String(heights[i] ?? 0)}px`;
+  });
+}
+
 export function createAddButton(doc: Document): HTMLButtonElement {
-  const add = button(doc, "fn-board-add", "New card");
-  add.title = "New card (N)";
-  add.tabIndex = 0;
+  const add = boardButton(doc, "fn-board-add", "New card", "New card (N)");
   add.append(icon(doc, 26, PLUS_PATH, 3));
   return add;
+}
+
+export function createFlipAllButton(doc: Document): HTMLButtonElement {
+  const flipAll = boardButton(
+    doc,
+    "fn-board-flip-all",
+    "Flip all cards",
+    "Flip all cards (Shift+F)",
+  );
+  flipAll.append(icon(doc, 20, FLIP_PATH, 2));
+  return flipAll;
+}
+
+function boardButton(
+  doc: Document,
+  className: string,
+  label: string,
+  tooltip: string,
+): HTMLButtonElement {
+  const created = button(doc, className, label);
+  created.title = tooltip;
+  created.tabIndex = 0;
+  return created;
 }
 
 function element(doc: Document, tag: string, className: string): HTMLElement {
@@ -103,13 +175,15 @@ function element(doc: Document, tag: string, className: string): HTMLElement {
   return created;
 }
 
-function textField<Field extends HTMLInputElement | HTMLTextAreaElement>(
-  field: Field,
+function textField(
+  doc: Document,
   className: string,
   label: string,
-): Field {
+): HTMLTextAreaElement {
+  const field = doc.createElement("textarea");
   field.className = className;
   field.placeholder = label;
+  field.rows = 1;
   field.setAttribute("aria-label", label);
   field.tabIndex = -1;
   field.spellcheck = true;

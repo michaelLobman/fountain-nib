@@ -16,7 +16,7 @@ export class BeatBoardView extends TextFileView {
     super(leaf);
     this.contentEl.addClass("fn-beat-board");
     this.board = new BeatBoard(this.contentEl, {
-      enterAddsLine: Platform.isMobile,
+      mobile: Platform.isMobile,
       onChange: () => {
         this.requestSave();
       },
