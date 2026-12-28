@@ -127,25 +127,36 @@ describe.each([
     if (!value) throw new Error(`${selector} sets no --fn-${name}`);
     return value;
   };
-  const card = color("card-background");
+  const tint = (name: string) => color(`card-${name}-tint`);
 
-  it.each(CARD_COLORS)("keeps %s titles at WCAG AA on the card", (name) => {
-    expect(wcagContrastRatio(color(`card-${name}`), card)).toBeGreaterThan(4.5);
+  it.each(CARD_COLORS)("keeps %s titles at WCAG AA on their card", (name) => {
+    expect(
+      wcagContrastRatio(color(`card-${name}`), tint(name)),
+    ).toBeGreaterThan(4.5);
   });
 
-  it("keeps description text at WCAG AAA on the card", () => {
-    expect(wcagContrastRatio(color("card-text-color"), card)).toBeGreaterThan(
-      7,
-    );
+  it.each(CARD_COLORS)(
+    "keeps description text at WCAG AAA on a %s card",
+    (name) => {
+      expect(
+        wcagContrastRatio(color("card-text-color"), tint(name)),
+      ).toBeGreaterThan(7);
+    },
+  );
+
+  it.each(CARD_COLORS)("keeps muted text at WCAG AA on a %s card", (name) => {
+    expect(
+      wcagContrastRatio(color("card-placeholder-color"), tint(name)),
+    ).toBeGreaterThan(4.5);
   });
 
-  it("keeps the trash can visible on the card", () => {
-    expect(wcagContrastRatio(color("card-delete-color"), card)).toBeGreaterThan(
-      3,
-    );
+  it.each(CARD_COLORS)("keeps the trash can visible on a %s card", (name) => {
+    expect(
+      wcagContrastRatio(color("card-delete-color"), tint(name)),
+    ).toBeGreaterThan(3);
   });
 
-  it("draws every color's line in its dark-mode shade", () => {
+  it("draws every color's dot in its dark-mode shade", () => {
     const dark = fnColorsSetBy("body.theme-dark");
     for (const name of CARD_COLORS) {
       expect(palette.get(`card-${name}-mark`)).toBe(dark.get(`card-${name}`));

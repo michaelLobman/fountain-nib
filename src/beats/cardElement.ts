@@ -9,12 +9,14 @@ export interface CardElement {
   readonly title: HTMLTextAreaElement;
   readonly description: HTMLTextAreaElement;
   readonly frontTitle: HTMLElement;
+  readonly editButton: HTMLButtonElement;
   readonly swatches: ReadonlyMap<CardColor, HTMLButtonElement>;
 }
 
 export const CARD_CLASS = "fn-card";
 export const TITLE_CLASS = "fn-card-title";
 export const TOOLBAR_CLASS = "fn-card-toolbar";
+export const EDIT_CLASS = "fn-card-edit";
 export const COLOR_BUTTON_CLASS = "fn-card-color";
 export const FLIP_CLASS = "fn-card-flip";
 export const DELETE_CLASS = "fn-card-delete";
@@ -25,6 +27,7 @@ const HAS_DESCRIPTION_CLASS = "fn-card-has-description";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
+const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
 const FLIP_PATH = "M3 7h13l-3.5-3.5M17 13H4l3.5 3.5";
 const LINES_PATH = "M3 4.5h10M3 8h10M3 11.5h6";
 const PLUS_PATH = "M13 3v20M3 13h20";
@@ -45,16 +48,20 @@ export function createCardElement(doc: Document, id: string): CardElement {
   const description = textField(doc, DESCRIPTION_CLASS, "Description");
   const back = element(doc, "div", "fn-card-face fn-card-back");
   back.append(description);
-  const { toolbar, swatches } = createToolbar(doc);
+  const { toolbar, editButton, swatches } = createToolbar(doc);
   root.append(front, back, toolbar);
-  return { root, title, description, frontTitle, swatches };
+  return { root, title, description, frontTitle, editButton, swatches };
 }
 
 function createToolbar(doc: Document): {
   toolbar: HTMLElement;
+  editButton: HTMLButtonElement;
   swatches: Map<CardColor, HTMLButtonElement>;
 } {
   const toolbar = element(doc, "div", TOOLBAR_CLASS);
+  const editButton = button(doc, EDIT_CLASS, "Edit card");
+  editButton.title = "Edit card (Enter)";
+  editButton.append(icon(doc, 20, PENCIL_PATH, 1.8));
   const colorButton = button(doc, COLOR_BUTTON_CLASS, "Card color");
   const flip = button(doc, FLIP_CLASS, "Flip card");
   flip.title = "Flip card (F)";
@@ -72,8 +79,8 @@ function createToolbar(doc: Document): {
     palette.append(swatch);
     swatches.set(color, swatch);
   });
-  toolbar.append(colorButton, flip, deleteButton, palette);
-  return { toolbar, swatches };
+  toolbar.append(editButton, colorButton, flip, deleteButton, palette);
+  return { toolbar, editButton, swatches };
 }
 
 export function isCardControl(target: EventTarget | null): boolean {

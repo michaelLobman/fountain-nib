@@ -23,6 +23,7 @@ import {
   CARD_CLASS,
   COLOR_BUTTON_CLASS,
   DELETE_CLASS,
+  EDIT_CLASS,
   FLIP_CLASS,
   SWATCH_CLASS,
   TITLE_CLASS,
@@ -171,6 +172,9 @@ export class BeatBoard {
     });
     this.board.addEventListener("click", (event) => {
       this.onClick(event);
+    });
+    this.board.addEventListener("dblclick", (event) => {
+      this.onDoubleClick(event);
     });
     this.board.addEventListener("mousedown", (event) => {
       if (isCardControl(event.target)) event.preventDefault();
@@ -362,9 +366,9 @@ export class BeatBoard {
     this.select(id, false);
   }
 
-  private flipAllCards(): void {
+  flipAllCards(): void {
     if (this.entries.length === 0) return;
-    if (this.typing) this.stopTyping(this.typing.id);
+    if (this.typing) this.selectWithoutTyping(this.typing.id);
     this.pickingId = null;
     this.boardSide = opposite(this.boardSide);
     this.flippedId = null;
@@ -447,6 +451,10 @@ export class BeatBoard {
       classList.toggle(TYPING_CLASS, id === this.typing?.id);
       classList.toggle(PICKING_CLASS, id === this.pickingId);
       classList.toggle(DRAGGING_CLASS, id === dragging);
+      element.editButton.setAttribute(
+        "aria-pressed",
+        String(id === this.typing?.id),
+      );
       showSide(element, this.sideOf(id));
     }
   }
@@ -642,7 +650,10 @@ export class BeatBoard {
 
   private onToolbarClick(id: string, target: Element): void {
     const swatch = target.closest<HTMLElement>(`.${SWATCH_CLASS}`);
-    if (target.closest(`.${DELETE_CLASS}`)) {
+    if (target.closest(`.${EDIT_CLASS}`)) {
+      if (this.typing?.id === id) this.selectWithoutTyping(id);
+      else this.edit(id, FIELD_ON[this.sideOf(id)]);
+    } else if (target.closest(`.${DELETE_CLASS}`)) {
       this.removeCard(id);
     } else if (target.closest(`.${FLIP_CLASS}`)) {
       this.flipCard(id);
@@ -659,6 +670,13 @@ export class BeatBoard {
     this.pickingId = null;
     this.updateClasses();
     if (this.typing?.id === id && target.matches("textarea")) return;
+    this.selectWithoutTyping(id);
+  }
+
+  private onDoubleClick(event: MouseEvent): void {
+    const target = isDomElement(event.target) ? event.target : null;
+    const id = this.cardAt(target)?.id;
+    if (!id || isCardControl(target) || this.typing?.id === id) return;
     this.edit(id, FIELD_ON[this.sideOf(id)]);
   }
 
@@ -715,7 +733,6 @@ export class BeatBoard {
     if (isDomElement(next) && root?.contains(next)) return;
     if (!this.board.ownerDocument.hasFocus()) return;
     this.finishTyping();
-    if (this.options.mobile) this.select(null, false);
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -740,7 +757,7 @@ export class BeatBoard {
     const mod = event.metaKey || event.ctrlKey;
     if (event.key === "Escape") {
       event.preventDefault();
-      this.stopTyping(id);
+      this.selectWithoutTyping(id);
     } else if (event.key === "Enter") {
       this.onTypingEnter(event, id, inTitle);
     } else if (event.key === "Tab" && !mod && !event.altKey) {
@@ -761,10 +778,10 @@ export class BeatBoard {
     const description = this.elements.get(id)?.description;
     if (!inTitle && mod && description) insertText(description, "\n");
     else if (inTitle && mobile) this.flipCard(id);
-    else this.stopTyping(id);
+    else this.selectWithoutTyping(id);
   }
 
-  private stopTyping(id: string): void {
+  private selectWithoutTyping(id: string): void {
     this.finishTyping();
     this.select(id, true);
   }

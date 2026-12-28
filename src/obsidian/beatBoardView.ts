@@ -28,6 +28,14 @@ export class BeatBoardView extends TextFileView {
     this.addAction("file-text", "Show as text", () => {
       this.showAsText(this);
     });
+    if (Platform.isMobile) {
+      this.addAction("repeat", "Flip all cards", () => {
+        this.board.flipAllCards();
+      });
+      this.addAction("plus", "New card", () => {
+        this.board.addCard();
+      });
+    }
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", (active) => {
         if (active === this.leaf) this.focusBoard();

@@ -871,7 +871,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   another column appears once one more 300-wide card fits. In a pane narrower
   than 600px (a phone) it's one column of full-width cards, 140 high, so
   more fit on screen.
-- A card has two sides, under a 4px bar of its color across its top edge.
+- A card has two sides, both tinted with its color, like colored index
+  cards.
   The **front** shows the title, centered both ways in its color, wrapping
   and ending in "…" once it no longer fits (up to four lines, fewer on a
   phone or with larger text; hover shows all of it). A small muted lines icon in its bottom right
@@ -884,9 +885,9 @@ plugin:_ one install, and it shares the colors and how properties are read.
 - Both sides always keep the toolbar's 40px at the bottom clear, so the
   toolbar never covers or moves a card's text.
 - The board shows one side of every card, the fronts at first. Only one
-  card can show the other side: the one being typed in or highlighted. It
+  card can show the other side: the selected one. It
   turns back when typing in it stops (even though on a computer it stays
-  highlighted) or when its highlight moves or clears. A new card starts on its front, by the same rule.
+  selected) or when it's deselected. A new card starts on its front, by the same rule.
 - Sides change with a crossfade of 150 ms (instant when the device is set
   to reduce motion). _Why not a 3D flip:_ it needs a wrapper around each
   card, clashes with the transforms that place and drag cards, and iOS
@@ -896,43 +897,51 @@ plugin:_ one install, and it shares the colors and how properties are read.
 
 ### Using it
 
-- **New card:** **+** or `N` adds a sky card after the highlighted one, or
+- **New card:** **+** or `N` adds a sky card after the selected one, or
   at the end if none is.
   You're typing its title at once, keyboard up: a card you touch is a card
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion.
-- **Typing:** one tap or click anywhere on a card types: on a front the
-  title, on a back the description. There is no tap that selects without
-  typing. _Why:_ a separate select tap, and a select outline beside the
-  typing one, were confusing in use. On a computer, Enter (or Esc) stops
-  typing and leaves the card highlighted for the keys below, and
+- **Selecting:** one tap or click selects a card, with an orange outline
+  (the caret's color) and its toolbar, and never brings up the keyboard.
+  Tapping the empty board deselects. _Why:_ when every tap typed, a card
+  couldn't be touched to move, color, or delete it without the keyboard
+  appearing; before that, typing or selecting depended on where the card
+  was tapped, which was hard to predict.
+- **Typing:** the pencil in the toolbar, Enter, or a double-click (on a
+  computer) types on the side shown: the title on a front, the description
+  on a back. While typing, a click in the text moves the cursor; a click
+  elsewhere on the card, Esc, or the pencil again stops typing and leaves
+  the card selected. On a computer, Enter also stops typing, and
   `Shift+Enter` or `Cmd/Ctrl+Enter` starts a new line in the description.
   On a phone or tablet, whose keyboard has neither, Enter in the title
-  flips to the description, Enter in the description starts a new line,
-  and tapping elsewhere stops typing and leaves nothing highlighted. Tab,
-  or the flip button, flips the card and moves to the other field. A title
-  is one line in the note, so it can't hold a line break: pasted ones become
-  spaces. Tapping the empty board deselects. One orange outline (the
-  caret's color) marks the card you're typing in or the highlighted one.
-- **Highlighted card** (a computer, after Esc or Enter): arrows highlight
-  another card, `Alt/Option` + arrows move it, Enter types on the side
-  shown, `F` flips it, Delete or Backspace deletes it, `1` to `5` color it,
-  and Esc clears the highlight.
-- **Toolbar:** while you type, a slim strip along the card's bottom edge, on
-  both sides and on phones (never on hover), holds the color dot, flip, and
-  a red trash can at the far end. Its buttons keep the cursor where it is,
-  so the phone keyboard stays up. The dot swaps the
-  toolbar's buttons for the five colors; picking one doesn't move or add
-  the cursor.
+  flips to the description and Enter in the description starts a new line.
+  Tab, or the flip button, flips the card and moves to the other field. A
+  title is one line in the note, so it can't hold a line break: pasted ones
+  become spaces.
+- **Selected card:** arrows select another card, `Alt/Option` + arrows move
+  it, Enter types on the side shown, `F` flips it, Delete or Backspace
+  deletes it, `1` to `5` color it, and Esc deselects.
+- **Toolbar:** a slim strip along the selected card's bottom edge, on both
+  sides and on phones (never on hover), holds the pencil, the color dot,
+  flip, and a red trash can at the far end. The pencil shows orange while
+  you type. Its buttons keep the cursor where it is, so the phone keyboard
+  stays up. The dot swaps the toolbar's buttons for the five colors;
+  picking one doesn't move or add the cursor.
 - **Flip all:** a small round button stacked above **+**, or `Shift+F`,
   puts every card on the other side. It lasts while the pane shows the
   board: reopening the note, **Show as text**, or a restart goes back to
   the fronts. It isn't saved and isn't an undo step. It's hidden on an
   empty board, and a board that empties goes back to the fronts.
+- **On phones and tablets** New card and Flip all are icons in the board's
+  header instead of floating buttons. _Why:_ Obsidian's mobile app floats
+  its own controls (new note on the right; tabs, search, and back on the
+  left) over the bottom of every view, on top of ours. The header is
+  Obsidian's public place for a view's actions, so nothing covers it.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
   a quick swipe still scrolls. The other cards slide aside as it moves, and
   the board scrolls when the card nears its top or bottom edge. Esc while
-  dragging puts the card back. A dropped card ends up highlighted, with no
+  dragging puts the card back. A dropped card ends up selected, with no
   cursor.
 - **Undo:** `Cmd/Ctrl+Z` while no card is being typed in undoes the last
   step: a typing session (from the first keystroke to Esc or leaving the
@@ -954,7 +963,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   card keeps what you typed if the change left that card as it was when
   you started or as it was last saved (a plugin that stamps a property on
   each save changes only the frontmatter); otherwise typing stops, no card is
-  left highlighted (so a stray Delete can't remove one), and the card shows
+  left selected (so a stray Delete can't remove one), and the card shows
   the new text. The last saved version is compared in the form the note
   holds it, with the title trimmed and blank lines around the description
   dropped. Among identical cards, the one nearest the
@@ -962,28 +971,32 @@ plugin:_ one install, and it shares the colors and how properties are read.
 
 ### Card colors
 
-| Color  | Light     | Dark      | From                                                                        |
-| ------ | --------- | --------- | --------------------------------------------------------------------------- |
-| Sky    | `#00658d` | `#83cfff` | Scene headings                                                              |
-| Orange | `#a85300` | `#ff8e33` | The caret                                                                   |
-| Green  | `#23695a` | `#90d4c1` | The names color tried and dropped (see [The Sky palette](#the-sky-palette)) |
-| Yellow | `#534600` | `#f5d327` | New: hue 98, chroma 60, tones 30 and 85                                     |
-| Purple | `#9f38cc` | `#d575ff` | New: hue 320, chroma 75, tones 45 and 65                                    |
+| Color  | Light     | Dark      | Light tint | Dark tint | From                                                                        |
+| ------ | --------- | --------- | ---------- | --------- | --------------------------------------------------------------------------- |
+| Sky    | `#00658d` | `#83cfff` | `#e9f6ff`  | `#313c43` | Scene headings                                                              |
+| Orange | `#a85300` | `#ff8e33` | `#ffebda`  | `#433225` | The caret                                                                   |
+| Green  | `#23695a` | `#90d4c1` | `#ebf7f4`  | `#323d3a` | The names color tried and dropped (see [The Sky palette](#the-sky-palette)) |
+| Yellow | `#534600` | `#f5d327` | `#fdf7d8`  | `#423d23` | New: hue 98, chroma 60, tones 30 and 85                                     |
+| Purple | `#9f38cc` | `#d575ff` | `#f7e6ff`  | `#3d2e43` | New: hue 320, chroma 75, tones 45 and 65                                    |
 
-- All five work the same way, sky included: a colored title and a bar
-  across the top, on the same plain card. The title uses the shade for the
-  mode; the bar uses the dark-mode shade in both, matching the dot, because
-  yellow dark enough to read on white looks brown.
-- Titles meet WCAG AA on the card in both modes (checked in
-  `tests/styles/colors.test.ts`, with the board's other colors).
+- All five work the same way, sky included: a colored title on a card
+  tinted with the color. The title uses the shade for the mode. The tint is
+  the dark-mode shade mixed into the card, 18% in light mode and 15% in
+  dark mode; the dot uses the dark-mode shade in both, because yellow dark
+  enough to read on white looks brown. _Why a tint:_ a colored bar across
+  the top looked heavy and clashed with the selection outline.
+- Titles, description text, muted text, and the trash can stay readable on
+  every tint in both modes (titles and muted text WCAG AA, descriptions
+  AAA; checked in `tests/styles/colors.test.ts`).
 - Red is left out: it means delete. Sky and green are the closest pair,
   especially with blue-yellow color blindness, so each swatch is also named.
 - The outline is orange whatever the card's color.
 - The **Script colors** setting doesn't affect the board: all five colors
   stay, sky included.
 - The board, card, and color values are `--fn-board-background`,
-  `--fn-card-background`, `--fn-card-<color>` (titles), and
-  `--fn-card-<color>-mark` (bars and dots), set like the script colors.
+  `--fn-card-background`, `--fn-card-<color>` (titles),
+  `--fn-card-<color>-mark` (dots), and `--fn-card-<color>-tint` (cards), set
+  like the script colors.
 
 ### The note
 
@@ -1211,6 +1224,8 @@ built after. Weighed and not chosen:
 - **A tinted band behind colored titles:** sky cards had none, so the five
   colors didn't work the same way.
 - **A second tap to start typing:** tried in the prototype and rejected.
+  Typing on one tap was then tried on the built board and dropped on
+  2026-12-28: a tap selects, and the pencil, Enter, or a double-click types.
 - **New cards in the previous card's color:** a new card is always sky.
 - **Undo:** whole-board snapshots, because they're simple. If
   `Cmd/Ctrl+Z` turns out not to reach the board reliably, the fallback is

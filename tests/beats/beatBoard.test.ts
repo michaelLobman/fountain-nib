@@ -79,11 +79,11 @@ function startTyping(
   card: HTMLElement,
   name: "title" | "description" = "title",
 ): void {
-  if (name === "description") {
-    card.focus();
-    press(card, "f");
-  }
   click(card);
+  if (name === "description") press(card, "f");
+  const pencil = card.querySelector(".fn-card-edit");
+  if (!pencil) throw new Error("No edit button");
+  click(pencil);
 }
 
 function selectCard(title: string): HTMLElement {
@@ -249,14 +249,6 @@ describe("BeatBoard", () => {
         field(card, "description").dispatchEvent(enter);
         expect(enter.defaultPrevented).toBe(false);
         expect(board.isTyping).toBe(true);
-      });
-
-      it("leaves no card highlighted once focus leaves the card", () => {
-        const card = cardElement("Two");
-        startTyping(card);
-        field(card, "title").blur();
-        expect(board.isTyping).toBe(false);
-        expect(card.classList.contains("fn-card-selected")).toBe(false);
       });
 
       it("moves from the title to the description on Enter", () => {
@@ -531,10 +523,11 @@ describe("BeatBoard", () => {
       expect(sides()).toEqual(["front", "front", "front"]);
     });
 
-    it("types the title when a front is clicked anywhere", () => {
+    it("selects without typing when a card is clicked", () => {
       const card = cardElement("One");
       click(card);
-      expect(document.activeElement).toBe(field(card, "title"));
+      expect(card.classList.contains("fn-card-selected")).toBe(true);
+      expect(board.isTyping).toBe(false);
     });
 
     it("flips the selected card with F or its flip button, and back", () => {
@@ -552,12 +545,18 @@ describe("BeatBoard", () => {
       expect(sides()).toEqual(["front", "front", "front"]);
     });
 
-    it("types the description when a back is clicked anywhere", () => {
+    it("types the side shown with the pencil, Enter, or a double-click", () => {
       const card = selectCard("One");
       press(card, "f");
-      click(control(card, "back"));
+      click(control(card, "edit"));
       expect(document.activeElement).toBe(field(card, "description"));
-      expect(side(card)).toBe("back");
+      click(control(card, "edit"));
+      expect(board.isTyping).toBe(false);
+      press(card, "Enter");
+      expect(document.activeElement).toBe(field(card, "title"));
+      press(field(card, "title"), "Escape");
+      card.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      expect(document.activeElement).toBe(field(card, "title"));
     });
 
     it("types on the side shown when Enter is pressed", () => {
@@ -586,13 +585,14 @@ describe("BeatBoard", () => {
       expect(card.classList.contains("fn-card-selected")).toBe(true);
     });
 
-    it("keeps typing when the card being typed in is clicked again", () => {
+    it("stops typing, keeping the card selected, when it's clicked outside the text", () => {
       const card = cardElement("One");
       startTyping(card);
-      type(field(card, "title"), "Still typing");
-      click(card);
+      click(field(card, "title"));
       expect(board.isTyping).toBe(true);
-      expect(document.activeElement).toBe(field(card, "title"));
+      click(card);
+      expect(board.isTyping).toBe(false);
+      expect(card.classList.contains("fn-card-selected")).toBe(true);
     });
 
     it("keeps what was typed when flip all is clicked while typing", () => {
@@ -693,7 +693,6 @@ describe("BeatBoard", () => {
       press(boardElement(), "n");
       const card = cardElements()[0];
       if (!card) throw new Error("No new card");
-      startTyping(card);
       type(field(card, "title"), "Foo");
       press(field(card, "title"), "Escape");
       expect(board.cards()).toEqual([]);
