@@ -4,10 +4,14 @@ import type { EditorState } from "@codemirror/state";
 import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import {
+  cardHeadingColors,
+  recheckBeatsNote,
+} from "../editor/cardHeadingColors";
+import {
   fountainEditorExtension,
   recheckScriptNote,
 } from "../editor/fountainDecorations";
-import { isScriptFile } from "./scriptFiles";
+import { isBeatsFile, isScriptFile } from "./scriptFiles";
 import { onScriptStatusMayChange } from "./scriptStatus";
 
 export function registerFountainEditor(
@@ -25,10 +29,16 @@ export function registerFountainEditor(
     }),
   );
 
+  plugin.registerEditorExtension(
+    cardHeadingColors((state) => isBeatsFile(app, fileOf(state))),
+  );
+
   onScriptStatusMayChange(plugin, (changed) => {
     for (const view of openViews) {
       if (changed && fileOf(view.state) !== changed) continue;
-      view.dispatch({ effects: recheckScriptNote.of(null) });
+      view.dispatch({
+        effects: [recheckScriptNote.of(null), recheckBeatsNote.of(null)],
+      });
     }
   });
 }

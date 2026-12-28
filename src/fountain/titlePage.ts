@@ -1,5 +1,5 @@
 import { extractFountainLines } from "./markdownRegions";
-import type { Frontmatter } from "./scriptNote";
+import type { Frontmatter } from "./noteProperties";
 
 export interface LineRange {
   readonly from: number;

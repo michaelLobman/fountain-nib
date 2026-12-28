@@ -17,14 +17,17 @@ update this file in the same commit as the code.
   in ordinary Obsidian notes.
 - A correct, professional PDF with a title page.
 - Stay out of the way: the plugin adds no UI except commands, one menu item,
-  and two settings (script colors and paper size).
+  two settings (script colors and paper size), and the
+  [beat board](#beat-board).
 - The note's text is a script on its own: copied into any plain-text app or
   another Fountain app, it reads the way the editor shows it (see
   [Capitals](#editor-styling)).
 
 **Non-goals**
 
-- A separate screenwriting environment (navigator, sidebar, index cards, statistics).
+- A separate screenwriting environment (navigator, sidebar, statistics).
+  Index cards were a non-goal until 2026-12-28; the beat board reverses that
+  on purpose (see [Beat board](#beat-board)).
 - An element-based editor. When the plugin is sure what a line is, it
   makes it valid Fountain, so the writer doesn't have to know the rules:
   Enter writes a scene heading, transition, FADE IN, or character name in
@@ -847,6 +850,192 @@ contact: |
   export used to leave another tab behind (on a phone, another page to go
   back through).
 
+## Beat board
+
+Plan a story as index cards before the script exists. A Markdown note with
+`beats: true` in its properties opens as a board of cards, each with a title
+and an optional description. The property is read as `fountain` is: its name
+in any case, and only the checkbox `true`. A note with both `fountain: true`
+and `beats: true` is a script, and the board stays off.
+
+_Why:_ Obsidian's Canvas has the right feel but too much around it, and its
+new cards aren't index-card sized. The Outline panel reorders headings but
+shows no cards. Bases needs a separate note for every card. _Why in this
+plugin:_ one install, and it shares the colors and how properties are read.
+
+### Layout
+
+- Cards sit in a grid that wraps to the pane's width, in story order, with
+  no free positions or gaps. Cards are 180 high and at least 300 wide, and
+  stretch to fill the row, so a wide pane has no empty strip at its right:
+  another column appears once one more 300-wide card fits. In a pane narrower
+  than 600px (a phone) it's one column of full-width cards, 140 high, so
+  more fit on screen.
+- A card shows its title on one line in its color, ending in "…" when it's
+  too long (hover shows all of it), with a 3px line under it, and its
+  description below. A description too long for the card fades out at the
+  bottom; it scrolls while you type in it.
+- Nothing else is on the board: no arrows, resizing, zoom, or toolbar. An
+  empty board says **Press + to add a card.**
+
+### Using it
+
+- **New card:** **+** or `N` adds a sky card after the selected one, or at
+  the end if none is selected.
+  The new card is selected, with no cursor in it, so pressing **+** again
+  lays out several. It fades in where it belongs (180 ms), or appears at
+  once when the device is set to reduce motion.
+- **Typing:** one tap or click types in any card. On a computer, Enter (or
+  Esc) stops typing and leaves the card selected, and `Shift+Enter` or
+  `Cmd/Ctrl+Enter` starts a new line in the description. On a phone or
+  tablet, whose keyboard has neither, Enter in the title moves to the
+  description, Enter in the description starts a new line, and tapping
+  elsewhere stops typing. Tab switches between title and description. A title is one line: pasted line breaks become
+  spaces. Tapping the empty board deselects. A sky outline marks the
+  selected card, an orange one (the caret's color) the card you're typing in.
+- **Selected card:** arrows select another card, `Alt/Option` + arrows move
+  it, Enter types, Delete or Backspace deletes it, `1` to `5` color it, and
+  Esc deselects. A red trash can and a color dot sit in its top right
+  corner. The dot opens the five colors; picking one doesn't move or add
+  the cursor.
+- **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
+  a quick swipe still scrolls. The other cards slide aside as it moves, and
+  the board scrolls when the card nears its top or bottom edge. Esc while
+  dragging puts the card back. A dropped card ends up selected, with no
+  cursor.
+- **Undo:** `Cmd/Ctrl+Z` while no card is being typed in undoes the last
+  step: a typing session (from the first keystroke to Esc or leaving the
+  card), a new card, a deletion, a move, or a color. Each step keeps a
+  snapshot of the whole board, up to 100. While typing, `Cmd/Ctrl+Z` is the
+  text box's own undo. Any change to the cards from elsewhere (sync, another
+  pane, the text view) clears the history, so undo can never overwrite it.
+  A change only above the first card (a plugin stamping a property) keeps
+  the history, and undo keeps the new text there.
+  It's routed through the view's keyboard scope, and only acts while focus
+  is on the board (not, say, in the tab's title) and no card is being
+  dragged.
+- **Saving:** every change asks Obsidian to save (`requestSave`, its usual
+  debounce, as in the editor). While a card is being dragged, a save writes
+  the order from before the drag, so a cancelled drag never reaches the
+  note.
+- **Changes from elsewhere:** the board shows the note's new text. A drag
+  in progress is dropped where it started. While you type in a card, the
+  card keeps what you typed if the change left that card as it was when
+  you started or as it was last saved (a plugin that stamps a property on
+  each save changes only the frontmatter); otherwise typing stops, no card is
+  left selected (so a stray Delete can't remove one), and the card shows
+  the new text. The last saved version is compared in the form the note
+  holds it, with the title trimmed and blank lines around the description
+  dropped. Among identical cards, the one nearest the
+  card being typed in is taken to be it.
+
+### Card colors
+
+| Color  | Light     | Dark      | From                                                                        |
+| ------ | --------- | --------- | --------------------------------------------------------------------------- |
+| Sky    | `#00658d` | `#83cfff` | Scene headings                                                              |
+| Orange | `#a85300` | `#ff8e33` | The caret                                                                   |
+| Green  | `#23695a` | `#90d4c1` | The names color tried and dropped (see [The Sky palette](#the-sky-palette)) |
+| Yellow | `#534600` | `#f5d327` | New: hue 98, chroma 60, tones 30 and 85                                     |
+| Purple | `#9f38cc` | `#d575ff` | New: hue 320, chroma 75, tones 45 and 65                                    |
+
+- All five work the same way, sky included: a colored title and a line
+  under it, on the same plain card. The title uses the shade for the mode;
+  the line uses the dark-mode shade in both, matching the dot, because
+  yellow dark enough to read on white looks brown.
+- Titles meet WCAG AA on the card in both modes (checked in
+  `tests/styles/colors.test.ts`, with the board's other colors).
+- Red is left out: it means delete. Sky and green are the closest pair,
+  especially with blue-yellow color blindness, so each swatch is also named.
+- The outlines keep their colors whatever the card's: orange for typing,
+  sky for selected.
+- The **Script colors** setting doesn't affect the board: all five colors
+  stay, sky included.
+- The board, card, and color values are `--fn-board-background`,
+  `--fn-card-background`, `--fn-card-<color>` (titles), and
+  `--fn-card-<color>-mark` (lines and dots), set like the script colors.
+
+### The note
+
+The board is a normal note: search, links, tags, properties, and templates
+work on it, it syncs like a script, its text can be edited directly, and
+it's still readable without the plugin.
+
+```markdown
+---
+beats: true
+---
+
+## Mike hates his software
+
+He loses a page to autoformatting.
+
+## He builds his own %%orange%%
+```
+
+- Each `##` heading (up to three spaces in, as in Markdown) is a card's
+  title. A card owns everything up to the next `##`: its description is
+  that text, raw, shown and edited as plain text on the card, `#` and `###`
+  lines, lists, and embeds included. Blank lines around it aren't shown.
+  Moving a card moves all of its text.
+- A heading inside a fenced code block, a `%% %%` comment, or the
+  frontmatter isn't a card. Setext headings (a line underlined with `---`)
+  are description text.
+- **Nothing is lost:** frontmatter and anything above the first card are the
+  only text the board doesn't show, and they're written back exactly. A
+  card the board didn't change keeps its exact text (`parseBoard` keeps each
+  card's `source`), so opening a board without changing it doesn't change
+  the file, and moving a card doesn't reformat it. A card that was edited
+  is written in the usual form: `## Title`, a blank line, the description,
+  a blank line. No positions or IDs are written.
+- **A typed `## ` line splits the card:** once typing stops, the board
+  reads its cards back from the text it would write (`normalizeBoard`), so
+  the board always matches the file. The same goes for a code fence or
+  comment opened in a description: the cards after it become part of it,
+  as they are in the note, and undo brings them back. There is no escaping.
+  If the text above the first card leaves a comment or fence open, a new
+  card is inside it too, so it becomes part of that text once typing stops:
+  nothing is lost, undo takes it back out (each undo step keeps the text
+  above the first card as well as the cards), and the board stays empty
+  until the comment or fence is closed in the text view.
+- **No title** is written as a bare `##`.
+- **Color** is a marker at the end of the heading: `%%orange%%`, the
+  color's name in lower case (read in any case). Sky, the default, has no
+  marker. _Why a comment:_ it's the lightest choice; Obsidian hides it in
+  reading view even without the plugin, and other Markdown apps show it as
+  readable text. In the note's text view the plugin colors each card's `##`
+  heading to match (`editor/cardHeadingColors.ts`).
+
+### In Obsidian
+
+- **View:** a `TextFileView` (`obsidian/beatBoardView.ts`), which loads and
+  saves the note and reports changes made elsewhere.
+- **Opening as a board:** Obsidian picks a view by file extension, before
+  it reads properties, so when a note with `beats: true` opens in the text
+  view, the plugin switches that pane to the board (`leaf.setViewState`,
+  keeping the pane pinned if it was). This is decided once each time a note
+  opens in a pane (for a note Obsidian hasn't read yet, once it has):
+  adding `beats: true` to a note that's already open
+  doesn't switch it, so the pane doesn't change under you while you type;
+  it opens as a board next time. The board's header has **Show as text**,
+  and the text view of a board has **Show as beat board**. Text lasts only
+  while the note stays open in that pane; the next time it opens there,
+  it's a board again. Nothing is remembered.
+- A board whose note loses `beats: true` (or gains `fountain: true`) goes
+  back to text, and so does a board restored at startup for a note that's
+  no longer a board. When the plugin is turned off, open boards go back to text
+  rather than closing.
+- **Command:** **Make this note a beat board** adds `beats: true` and shows
+  the board. It's offered only for Markdown notes that aren't scripts or
+  boards already. Text already in the note with no `##` headings stays as
+  it is, above the first card, so the board starts empty.
+- Clicks and keys are checked with a duck-typed element test
+  (`beats/domElements.ts`) rather than `instanceof`, because a board in a
+  popout window has that window's element classes.
+- Not in this version: act headings of any kind (a `#` line is description
+  text), reordering a script's scenes from cards, free placement, links
+  between cards, and turning beats into scenes.
+
 ## Architecture
 
 ```
@@ -855,6 +1044,8 @@ src/
   fountain/     Pure logic, no Obsidian or DOM imports: the classifier and its
                 incremental update, Markdown regions, inline text and emphasis,
                 the title page, capitals, and the script-note rule.
+  beats/        The beat board, no Obsidian imports: reading and writing cards,
+                the grid, undo history, and the board itself (DOM only).
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.
   reading/      DOM and Obsidian's DOM helpers (createSpan, setCssProps), no other
@@ -869,8 +1060,9 @@ src/
                 tab, editor and reading-view registration, tab classes, and the
                 one definition of a script file and the events that change it.
 assets/fonts/   Courier Prime and Atkinson Hyperlegible Mono (SIL Open Font License).
-tests/          Vitest: the pure modules, the editor field, reading view (happy-dom),
-                and the PDF writer, read back and checked with pdf.js and qpdf.
+tests/          Vitest: the pure modules, the editor fields, reading view and the beat
+                board (happy-dom), and the PDF writer, read back and checked with
+                pdf.js and qpdf.
 ```
 
 **The page model.** Layout works on a monospaced grid: a page is 55 rows (59 on
@@ -967,6 +1159,29 @@ columns to points and draws.
 
 What was tried, changed, or weighed, by topic. The sections above hold the
 current rules.
+
+### Beat board
+
+Scoped on 2026-12-28 with a clickable prototype, reviewed the same day, and
+built after. Weighed and not chosen:
+
+- **A file type of its own (`.beats`):** it would open as a board every
+  time, with no switching, but Obsidian doesn't index such a file and can't
+  open it without the plugin. It's the fallback if opening by property
+  proves unreliable, and could reuse the cards and the format.
+- **A board block inside a note:** cramped on a phone, and each edit
+  redraws the block.
+- **Cards drawn inside the editor:** dragging would fight with text editing.
+- **Building on Canvas:** it relies on undocumented internals.
+- **A colored span as the color** (`<span style="color:…">`): noisy as
+  text, and one fixed color can't suit both light and dark mode.
+- **A tinted band behind colored titles:** sky cards had none, so the five
+  colors didn't work the same way.
+- **A second tap to start typing:** tried in the prototype and rejected.
+- **New cards in the previous card's color:** a new card is always sky.
+- **Undo:** whole-board snapshots, because they're simple. If
+  `Cmd/Ctrl+Z` turns out not to reach the board reliably, the fallback is
+  to ship without undo and ask before deleting a card.
 
 ### Marking script notes
 

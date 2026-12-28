@@ -16,7 +16,7 @@ import type { PdfOpener } from "../export/pdfTabs";
 import { saveWithFreeName } from "../export/saveWithFreeName";
 import { layoutScriptDocument } from "../export/scriptDocument";
 import { parseFrontmatter } from "../fountain/frontmatter";
-import type { Frontmatter } from "../fountain/scriptNote";
+import type { Frontmatter } from "../fountain/noteProperties";
 import { openMarkdownViews } from "./markdownViews";
 import { NOTICE_DURATION_MS } from "./notices";
 import { isScriptFile } from "./scriptFiles";

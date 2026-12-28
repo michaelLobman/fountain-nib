@@ -1,5 +1,5 @@
 import { mergeTitleFields, readTitlePage } from "../fountain/titlePage";
-import type { Frontmatter } from "../fountain/scriptNote";
+import type { Frontmatter } from "../fountain/noteProperties";
 import { layoutScript } from "./layout";
 import type { Page } from "./page";
 import type { Paper } from "./paper";

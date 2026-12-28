@@ -1,4 +1,4 @@
-import type { Frontmatter } from "./scriptNote";
+import type { Frontmatter } from "./noteProperties";
 
 export function parseFrontmatter(
   yaml: string,

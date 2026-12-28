@@ -112,6 +112,47 @@ describe.each([
   });
 });
 
+const CARD_COLORS = ["sky", "orange", "green", "yellow", "purple"];
+
+describe.each([
+  ["light", "body"],
+  ["dark", "body.theme-dark"],
+])("the %s beat board", (_mode, selector) => {
+  const palette = new Map([
+    ...fnColorsSetBy("body"),
+    ...fnColorsSetBy(selector),
+  ]);
+  const color = (name: string) => {
+    const value = palette.get(name);
+    if (!value) throw new Error(`${selector} sets no --fn-${name}`);
+    return value;
+  };
+  const card = color("card-background");
+
+  it.each(CARD_COLORS)("keeps %s titles at WCAG AA on the card", (name) => {
+    expect(wcagContrastRatio(color(`card-${name}`), card)).toBeGreaterThan(4.5);
+  });
+
+  it("keeps description text at WCAG AAA on the card", () => {
+    expect(wcagContrastRatio(color("card-text-color"), card)).toBeGreaterThan(
+      7,
+    );
+  });
+
+  it("keeps the trash can visible on the card", () => {
+    expect(wcagContrastRatio(color("card-delete-color"), card)).toBeGreaterThan(
+      3,
+    );
+  });
+
+  it("draws every color's line in its dark-mode shade", () => {
+    const dark = fnColorsSetBy("body.theme-dark");
+    for (const name of CARD_COLORS) {
+      expect(palette.get(`card-${name}-mark`)).toBe(dark.get(`card-${name}`));
+    }
+  });
+});
+
 describe("the monochrome scheme", () => {
   const rule = /:where\(\.fn-script-view\.fn-monochrome\) \{([^}]*)\}/.exec(
     styles,

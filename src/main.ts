@@ -1,4 +1,5 @@
 import { Plugin } from "obsidian";
+import { registerBeatBoards } from "./obsidian/beatBoards";
 import { registerCapitalizeCommand } from "./obsidian/capitalizeCommand";
 import { registerEditorFont } from "./obsidian/editorFont";
 import { registerFountainEditor } from "./obsidian/fountainEditor";
@@ -11,6 +12,8 @@ import { parseSettings } from "./settings/pluginSettings";
 import { savedSettingsStore } from "./settings/settingsStore";
 
 export default class FountainNibPlugin extends Plugin {
+  private closeBeatBoards: (() => void) | null = null;
+
   override async onload(): Promise<void> {
     const settings = savedSettingsStore(
       parseSettings(await this.loadData()),
@@ -26,6 +29,7 @@ export default class FountainNibPlugin extends Plugin {
     registerPdfExport(this, () => settings.current().paperSize);
     registerCapitalizeCommand(this);
     registerMakeScriptCommand(this);
+    this.closeBeatBoards = registerBeatBoards(this);
     this.addSettingTab(
       new FountainNibSettingTab(this.app, this, {
         current: settings.current,
@@ -35,5 +39,9 @@ export default class FountainNibPlugin extends Plugin {
         },
       }),
     );
+  }
+
+  override onunload(): void {
+    this.closeBeatBoards?.();
   }
 }

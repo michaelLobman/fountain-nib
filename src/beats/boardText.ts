@@ -1,0 +1,208 @@
+import { INLINE_CODE } from "../fountain/emphasis";
+import {
+  closesFence,
+  findFrontmatterEnd,
+  parseFenceOpening,
+} from "../fountain/markdownRegions";
+import type { OpenFence } from "../fountain/markdownRegions";
+
+export const CARD_COLORS = [
+  "sky",
+  "orange",
+  "green",
+  "yellow",
+  "purple",
+] as const;
+
+export type CardColor = (typeof CARD_COLORS)[number];
+
+const DEFAULT_CARD_COLOR: CardColor = "sky";
+
+export interface Card {
+  readonly title: string;
+  readonly description: string;
+  readonly color: CardColor;
+  readonly source?: string;
+}
+
+export interface Board {
+  readonly preamble: string;
+  readonly cards: readonly Card[];
+}
+
+export interface CardHeading {
+  readonly line: number;
+  readonly color: CardColor;
+}
+
+export const EMPTY_CARD: Card = {
+  title: "",
+  description: "",
+  color: DEFAULT_CARD_COLOR,
+};
+
+const CARD_HEADING = /^ {0,3}##(?:[ \t]+(.*?))?[ \t]*\r?$/;
+const COLOR_MARKER = /(?:^|[ \t]+)%%([a-z]+)%%$/i;
+const COMMENT_MARK = "%%";
+const LINES = /[^\n]*\n|[^\n]+$/g;
+const LINE_ENDING = /\r?\n?$/;
+const BLANK = /^[ \t]*$/;
+const LINE_BREAKS = /[ \t]*[\r\n]+[ \t]*/g;
+
+export function parseBoard(text: string): Board {
+  const lines = linesOf(text);
+  const starts = findCardHeadings(lines.map(withoutEnding));
+  const preambleEnd = starts[0] ?? lines.length;
+  return {
+    preamble: lines.slice(0, preambleEnd).join(""),
+    cards: starts.map((start, i) =>
+      cardFrom(lines.slice(start, starts[i + 1] ?? lines.length)),
+    ),
+  };
+}
+
+export function writeBoard(board: Board): string {
+  const pieces: string[] = [];
+  let endsLine = true;
+  for (const piece of [board.preamble, ...board.cards.map(cardText)]) {
+    if (piece === "") continue;
+    if (!endsLine) pieces.push("\n");
+    pieces.push(piece);
+    endsLine = piece.endsWith("\n");
+  }
+  return pieces.join("");
+}
+
+export function normalizeBoard(board: Board): Board {
+  return parseBoard(writeBoard(board));
+}
+
+export function cardHeadings(lines: readonly string[]): CardHeading[] {
+  return findCardHeadings(lines).map((line) => ({
+    line,
+    color: headingParts(lines[line] ?? "").color,
+  }));
+}
+
+export function singleLineTitle(title: string): string {
+  return title.replace(LINE_BREAKS, " ");
+}
+
+export function cardColorNamed(name: string): CardColor | undefined {
+  const lower = name.toLowerCase();
+  return CARD_COLORS.find((color) => color === lower);
+}
+
+export function changedCard(
+  card: Card,
+  changes: Partial<Pick<Card, "title" | "description" | "color">>,
+): Card {
+  return {
+    title: changes.title ?? card.title,
+    description: changes.description ?? card.description,
+    color: changes.color ?? card.color,
+  };
+}
+
+export function savedForm(card: Card): Card {
+  const plain = changedCard(card, {});
+  return (
+    parseBoard(writeBoard({ preamble: "", cards: [plain] })).cards[0] ?? plain
+  );
+}
+
+export function sameCards(a: readonly Card[], b: readonly Card[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((card, i) => {
+      const other = b[i];
+      return other !== undefined && sameCard(card, other);
+    })
+  );
+}
+
+export function sameCard(a: Card, b: Card): boolean {
+  return (
+    a.title === b.title &&
+    a.description === b.description &&
+    a.color === b.color
+  );
+}
+
+function findCardHeadings(lines: readonly string[]): number[] {
+  const headings: number[] = [];
+  let fence: OpenFence | null = null;
+  let inComment = false;
+  for (let i = findFrontmatterEnd(lines) + 1; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (fence) {
+      if (closesFence(line, fence)) fence = null;
+      continue;
+    }
+    if (!inComment) {
+      fence = parseFenceOpening(line);
+      if (fence) continue;
+      if (CARD_HEADING.test(line)) headings.push(i);
+    }
+    if (commentMarks(line) % 2 === 1) inComment = !inComment;
+  }
+  return headings;
+}
+
+function commentMarks(line: string): number {
+  const outsideCode = line.replace(INLINE_CODE, (code) =>
+    " ".repeat(code.length),
+  );
+  return outsideCode.split(COMMENT_MARK).length - 1;
+}
+
+function cardFrom(lines: readonly string[]): Card {
+  const [heading = "", ...body] = lines;
+  return {
+    ...headingParts(withoutEnding(heading)),
+    description: descriptionFrom(body.map(withoutEnding)),
+    source: lines.join(""),
+  };
+}
+
+function headingParts(line: string): Pick<Card, "title" | "color"> {
+  const text = CARD_HEADING.exec(line)?.[1] ?? "";
+  const marker = COLOR_MARKER.exec(text);
+  const color =
+    marker?.[1] === undefined ? undefined : cardColorNamed(marker[1]);
+  if (!marker || !color)
+    return { title: text.trim(), color: DEFAULT_CARD_COLOR };
+  return { title: text.slice(0, marker.index).trim(), color };
+}
+
+function descriptionFrom(lines: readonly string[]): string {
+  let start = 0;
+  let end = lines.length;
+  while (start < end && BLANK.test(lines[start] ?? "")) start++;
+  while (end > start && BLANK.test(lines[end - 1] ?? "")) end--;
+  return lines.slice(start, end).join("\n");
+}
+
+function cardText(card: Card): string {
+  if (
+    card.source !== undefined &&
+    sameCard(cardFrom(linesOf(card.source)), card)
+  ) {
+    return card.source;
+  }
+  const description = card.description === "" ? "" : `\n${card.description}\n`;
+  return `${headingLine(card)}\n${description}\n`;
+}
+
+function headingLine({ title, color }: Card): string {
+  const marker = color === DEFAULT_CARD_COLOR ? "" : ` %%${color}%%`;
+  return `##${title === "" ? "" : ` ${title}`}${marker}`;
+}
+
+function linesOf(text: string): string[] {
+  return text.match(LINES) ?? [];
+}
+
+function withoutEnding(line: string): string {
+  return line.replace(LINE_ENDING, "");
+}

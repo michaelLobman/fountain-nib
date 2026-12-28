@@ -9,6 +9,21 @@ body {
   --fn-unprinted-color: #6a6a6a;
   --fn-caret-color: #a85300;
   --fn-selection-color: #ffc9a8;
+  --fn-board-background: #e9e9e9;
+  --fn-card-background: #ffffff;
+  --fn-card-text-color: #1b1b1b;
+  --fn-card-placeholder-color: #5e5e5e;
+  --fn-card-delete-color: #c62828;
+  --fn-card-sky: #00658d;
+  --fn-card-orange: #a85300;
+  --fn-card-green: #23695a;
+  --fn-card-yellow: #534600;
+  --fn-card-purple: #9f38cc;
+  --fn-card-sky-mark: #83cfff;
+  --fn-card-orange-mark: #ff8e33;
+  --fn-card-green-mark: #90d4c1;
+  --fn-card-yellow-mark: #f5d327;
+  --fn-card-purple-mark: #d575ff;
 }
 
 body.theme-dark {
@@ -22,6 +37,16 @@ body.theme-dark {
   --fn-unprinted-color: #848484;
   --fn-caret-color: #ff8e33;
   --fn-selection-color: #693b19;
+  --fn-board-background: #131313;
+  --fn-card-background: #222222;
+  --fn-card-text-color: #e2e2e2;
+  --fn-card-placeholder-color: #bbbbbb;
+  --fn-card-delete-color: #ff5f57;
+  --fn-card-sky: #83cfff;
+  --fn-card-orange: #ff8e33;
+  --fn-card-green: #90d4c1;
+  --fn-card-yellow: #f5d327;
+  --fn-card-purple: #d575ff;
 }
 
 :where(.fn-script-view) {
@@ -217,4 +242,279 @@ body.is-phone .fn-script-view {
 .markdown-preview-view em.fn-underline {
   font-style: normal;
   text-decoration: underline;
+}
+
+[data-fn-card-color] {
+  --fn-card-color: var(--fn-card-sky);
+  --fn-card-mark: var(--fn-card-sky-mark);
+}
+
+[data-fn-card-color="orange"] {
+  --fn-card-color: var(--fn-card-orange);
+  --fn-card-mark: var(--fn-card-orange-mark);
+}
+
+[data-fn-card-color="green"] {
+  --fn-card-color: var(--fn-card-green);
+  --fn-card-mark: var(--fn-card-green-mark);
+}
+
+[data-fn-card-color="yellow"] {
+  --fn-card-color: var(--fn-card-yellow);
+  --fn-card-mark: var(--fn-card-yellow-mark);
+}
+
+[data-fn-card-color="purple"] {
+  --fn-card-color: var(--fn-card-purple);
+  --fn-card-mark: var(--fn-card-purple-mark);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.fn-card-heading,
+.markdown-source-view.mod-cm6 .cm-line.fn-card-heading .cm-header {
+  color: var(--fn-card-color);
+}
+
+.workspace-leaf-content .view-content.fn-beat-board {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--fn-board-background);
+  color: var(--fn-card-text-color);
+}
+
+.fn-board-scroller {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.fn-board {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+  outline: none;
+}
+
+.fn-board-empty {
+  position: absolute;
+  inset-inline: 0;
+  top: 20px;
+  margin: 0;
+  text-align: center;
+  color: var(--fn-card-placeholder-color);
+}
+
+:is(.fn-card, .fn-board-slot) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border-radius: 4px;
+}
+
+.fn-board-slot {
+  border: 2px dashed var(--fn-card-sky);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.fn-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--fn-card-background);
+  box-shadow: 0 1px 3px #0005;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 180ms ease-out;
+}
+
+.fn-card.fn-card-placing {
+  transition: none;
+}
+
+.fn-card.fn-card-dragging {
+  z-index: 3;
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 12px 28px #0008;
+}
+
+.fn-card:focus-visible {
+  outline: none;
+}
+
+.fn-card.fn-card-selected {
+  outline: 3px solid var(--fn-card-sky);
+  outline-offset: 2px;
+}
+
+.fn-card.fn-card-typing {
+  z-index: 2;
+  cursor: auto;
+  outline: 2px solid var(--fn-caret-color);
+  outline-offset: 2px;
+}
+
+.fn-beat-board .fn-card :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0 14px;
+  background: none;
+  box-shadow: none;
+  resize: none;
+  outline: none;
+  overflow: hidden;
+  font: inherit;
+  color: inherit;
+  caret-color: var(--fn-caret-color);
+  pointer-events: none;
+}
+
+.fn-beat-board .fn-card :is(input, textarea)::selection {
+  background-color: var(--fn-selection-color);
+}
+
+.fn-beat-board .fn-card :is(input, textarea)::placeholder {
+  color: var(--fn-card-placeholder-color);
+  opacity: 0.7;
+}
+
+.fn-beat-board .fn-card.fn-card-typing textarea {
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.fn-beat-board .fn-card .fn-card-title {
+  flex: none;
+  height: auto;
+  padding: 12px 76px 8px 14px;
+  border-bottom: 3px solid var(--fn-card-mark);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--bold-weight, 700);
+  line-height: 1.25;
+  color: var(--fn-card-color);
+}
+
+.fn-beat-board .fn-card .fn-card-description {
+  flex: 1;
+  padding-block: 8px 10px;
+}
+
+.fn-beat-board .fn-card.fn-card-typing .fn-card-description {
+  overflow: auto;
+}
+
+.fn-card.fn-card-overflows:not(.fn-card-typing) .fn-card-description {
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.fn-beat-board .fn-card:not(.fn-card-typing) .fn-card-description::placeholder {
+  color: transparent;
+}
+
+.fn-beat-board button {
+  display: none;
+  place-items: center;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.fn-beat-board .fn-card .fn-card-delete {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 38px;
+  color: var(--fn-card-delete-color);
+}
+
+.fn-beat-board .fn-card .fn-card-color {
+  position: absolute;
+  right: 38px;
+  top: 0;
+  width: 38px;
+}
+
+.fn-beat-board .fn-card.fn-card-selected :is(.fn-card-delete, .fn-card-color),
+.fn-beat-board .fn-card .fn-card-swatch {
+  display: grid;
+}
+
+:is(.fn-card-color, .fn-card-swatch)::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--fn-card-color);
+  border-radius: 50%;
+  background-color: var(--fn-card-mark);
+}
+
+.fn-beat-board .fn-card .fn-card-swatch {
+  width: 40px;
+}
+
+.fn-card-swatch::before {
+  width: 22px;
+  height: 22px;
+}
+
+.fn-card-swatch[aria-pressed="true"]::before {
+  outline: 2px solid var(--fn-card-text-color);
+  outline-offset: 2px;
+}
+
+.fn-card-palette {
+  display: none;
+  position: absolute;
+  right: 4px;
+  top: 44px;
+  z-index: 1;
+  padding: 0 4px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background-color: var(--fn-card-background);
+  box-shadow: 0 6px 18px #0006;
+}
+
+.fn-card.fn-card-selected.fn-card-picking .fn-card-palette {
+  display: flex;
+}
+
+.fn-beat-board button.fn-board-add {
+  display: grid;
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 5;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: var(--fn-card-sky);
+  color: var(--fn-card-background);
+  box-shadow: 0 4px 14px #0006;
+}
+
+.fn-beat-board button:focus-visible {
+  outline: 2px solid var(--fn-caret-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fn-card {
+    transition: none;
+  }
 }

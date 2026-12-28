@@ -31,7 +31,7 @@ interface CommentDelimiter {
   readonly closer: string | null;
 }
 
-interface OpenFence {
+export interface OpenFence {
   readonly char: string;
   readonly length: number;
 }
@@ -287,12 +287,12 @@ function opensFrontmatter(lines: readonly string[]): boolean {
   return FRONTMATTER_FENCE.test(lines[0] ?? "");
 }
 
-function findFrontmatterEnd(lines: readonly string[]): number {
+export function findFrontmatterEnd(lines: readonly string[]): number {
   if (!opensFrontmatter(lines)) return -1;
   return lines.findIndex((line, i) => i > 0 && FRONTMATTER_FENCE.test(line));
 }
 
-function parseFenceOpening(line: string): OpenFence | null {
+export function parseFenceOpening(line: string): OpenFence | null {
   const [opener, fence] = CODE_FENCE_OPEN.exec(line) ?? [];
   if (opener === undefined || fence === undefined) return null;
   const char = fence.charAt(0);
@@ -301,7 +301,7 @@ function parseFenceOpening(line: string): OpenFence | null {
   return { char, length: fence.length };
 }
 
-function closesFence(line: string, fence: OpenFence): boolean {
+export function closesFence(line: string, fence: OpenFence): boolean {
   const trimmed = line.replace(/^ {0,3}/, "").trimEnd();
   return (
     trimmed.length >= fence.length &&

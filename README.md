@@ -161,6 +161,19 @@ by a template or the Web Clipper; rename or remove those in script notes.
   on the line while they show.
 - **Cursor:** orange for contrast, and it doesn't blink.
 
+## Beat board
+
+Plan a story on index cards before the script exists. Run **Make this note
+a beat board**, or add `beats: true` to a note's properties, and from then
+on the note opens as a board. Press **+** or `N` for a new card, click a card to type,
+and drag cards to reorder them (on a phone, hold, then drag). The dot on a
+selected card gives it one of five colors.
+
+The board is still a plain note: each card is a `##` heading with its
+description under it, and a color is a comment at the end of the heading
+(`## The deadline %%orange%%`). **Show as text** in the board's header
+shows the note's text.
+
 ## Export
 
 Run **Export to PDF** from the command palette or the note's right-click or
