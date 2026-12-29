@@ -35,20 +35,29 @@ const FLIP_PATH = "M3 7h13l-3.5-3.5M17 13H4l3.5 3.5";
 const LINES_PATH = "M3 4.5h10M3 8h10M3 11.5h6";
 const PLUS_PATH = "M13 3v20M3 13h20";
 const OVERFLOW_TOLERANCE = 2;
+const TITLE_PLACEHOLDER = "Add title";
+const DESCRIPTION_PLACEHOLDER = "Add description";
+const UNTITLED_CARD = "Untitled card";
 
 export function createCardElement(doc: Document, id: string): CardElement {
   const root = createElement(doc, "article", CARD_CLASS);
   root.tabIndex = 0;
   root.dataset.id = id;
+  root.setAttribute("aria-label", UNTITLED_CARD);
   root.dataset.fnCardSide = "front";
-  const title = textField(doc, TITLE_CLASS, "Title");
+  const title = textField(doc, TITLE_CLASS, "Title", TITLE_PLACEHOLDER);
   const frontTitle = createElement(doc, "span", "fn-card-front-title");
-  frontTitle.dataset.placeholder = "Title";
+  frontTitle.dataset.placeholder = TITLE_PLACEHOLDER;
   const front = createElement(doc, "div", "fn-card-face fn-card-front");
   const descriptionIcon = createIcon(doc, 16, LINES_PATH, 1.6);
   descriptionIcon.classList.add("fn-card-description-icon");
   front.append(frontTitle, title, descriptionIcon);
-  const description = textField(doc, DESCRIPTION_CLASS, "Description");
+  const description = textField(
+    doc,
+    DESCRIPTION_CLASS,
+    "Description",
+    DESCRIPTION_PLACEHOLDER,
+  );
   const back = createElement(doc, "div", "fn-card-face fn-card-back");
   back.append(description);
   const { toolbar, editButton, swatches } = createToolbar(doc);
@@ -112,6 +121,7 @@ export function showTitleText(element: CardElement): void {
   const { value } = element.title;
   element.frontTitle.textContent = value;
   element.frontTitle.title = value;
+  element.root.setAttribute("aria-label", value.trim() || UNTITLED_CARD);
 }
 
 export function showHasDescription(element: CardElement): void {
@@ -180,10 +190,11 @@ function textField(
   doc: Document,
   className: string,
   label: string,
+  placeholder: string,
 ): HTMLTextAreaElement {
   const field = doc.createElement("textarea");
   field.className = className;
-  field.placeholder = label;
+  field.placeholder = placeholder;
   field.rows = 1;
   field.setAttribute("aria-label", label);
   field.tabIndex = -1;

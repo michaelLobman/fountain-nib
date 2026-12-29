@@ -93,7 +93,7 @@ function stackedLayout(
   const columns = counts.map((count) => {
     const y = end;
     const cards = cardsEnd(count, PHONE_CARD_HEIGHT);
-    const height = cards + ADD_LINE_HEIGHT;
+    const height = cards + ADD_LINE_HEIGHT + GAP;
     end += height;
     return { x: PHONE_MARGIN, y, height, count, cardsEnd: cards };
   });
@@ -102,9 +102,9 @@ function stackedLayout(
     cardWidth: Math.max(0, paneWidth - 2 * PHONE_MARGIN),
     cardHeight: PHONE_CARD_HEIGHT,
     width: paneWidth,
-    height: end + GAP + PHONE_CARD_HEIGHT + ROOM_BELOW,
+    height: end + PHONE_CARD_HEIGHT + ROOM_BELOW,
     columns,
-    addColumn: { x: PHONE_MARGIN, y: end + GAP, height: PHONE_CARD_HEIGHT },
+    addColumn: { x: PHONE_MARGIN, y: end, height: PHONE_CARD_HEIGHT },
   };
 }
 

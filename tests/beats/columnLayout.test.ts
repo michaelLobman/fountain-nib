@@ -67,19 +67,19 @@ describe("columns stacked on a phone", () => {
 
   it("starts each column where the one before ends, so its divider lets go there", () => {
     expect(layout.columns.map(({ y, height }) => [y, height])).toEqual([
-      [0, 416],
-      [416, 96],
-      [512, 256],
+      [0, 436],
+      [436, 116],
+      [552, 276],
     ]);
     expect(cardPosition(layout, { column: 2, index: 0 })).toEqual({
       x: 16,
-      y: 564,
+      y: 604,
     });
   });
 
   it("puts Add column under the last column, with room below", () => {
-    expect(layout.addColumn).toEqual({ x: 16, y: 788, height: 140 });
-    expect(layout.height).toBe(788 + 140 + 150);
+    expect(layout.addColumn).toEqual({ x: 16, y: 828, height: 140 });
+    expect(layout.height).toBe(828 + 140 + 150);
   });
 
   const from = { column: 0, index: 0 };

@@ -57,8 +57,8 @@ export const EMPTY_CARD: Card = {
 export const NEW_COLUMN: Column = { name: "", hidden: "\n" };
 
 const COLUMN_HEADING = /^ {0,3}#(?:[ \t](.*))?$/s;
-const CARD_HEADING = /^ {0,3}##(?:[ \t]+(.*?))?[ \t]*\r?$/;
-const COLOR_MARKER = /(?:^|[ \t]+)%%([a-z]+)%%$/i;
+const CARD_HEADING = /^ {0,3}##(?:[ \t](.*))?$/s;
+const COLOR_MARKER = /(?:^|[ \t])%%([a-z]+)%%$/i;
 const COMMENT_MARK = "%%";
 const LINES = /[^\n]*\n|[^\n]+$/g;
 const LINE_ENDING = /\r?\n?$/;
@@ -215,12 +215,11 @@ function cardFrom(lines: readonly string[]): Card {
 }
 
 function headingParts(line: string): Pick<Card, "title" | "color"> {
-  const text = CARD_HEADING.exec(line)?.[1] ?? "";
+  const text = (CARD_HEADING.exec(line)?.[1] ?? "").trim();
   const marker = COLOR_MARKER.exec(text);
   const color =
     marker?.[1] === undefined ? undefined : cardColorNamed(marker[1]);
-  if (!marker || !color)
-    return { title: text.trim(), color: DEFAULT_CARD_COLOR };
+  if (!marker || !color) return { title: text, color: DEFAULT_CARD_COLOR };
   return { title: text.slice(0, marker.index).trim(), color };
 }
 

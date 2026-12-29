@@ -126,6 +126,8 @@ describe("parseBoard", () => {
     ["## Title %%red%%", "Title %%red%%", "sky"],
     ["## Title%%orange%%", "Title%%orange%%", "sky"],
     ["##   Spaced title   ", "Spaced title", "sky"],
+    ["## Title   %%orange%%  ", "Title", "orange"],
+    ["## Pasted\u2028title", "Pasted\u2028title", "sky"],
   ])("reads %j as title %j in %s", (heading, title, color) => {
     expect(cardsOf(`${heading}\n`)).toEqual([
       { title, description: "", color },
@@ -202,6 +204,12 @@ describe("columns", () => {
   it("reads a # line with a long run of spaces quickly", () => {
     const start = performance.now();
     expect(columnsOf(`# a${" ".repeat(50_000)}b\n`)).toHaveLength(1);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it("reads a ## line with a long run of spaces quickly", () => {
+    const start = performance.now();
+    expect(cardsOf(`## a${" ".repeat(50_000)}b\n`)).toHaveLength(1);
     expect(performance.now() - start).toBeLessThan(500);
   });
 

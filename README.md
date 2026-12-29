@@ -2,7 +2,8 @@
 
 Write screenplays in [Fountain](https://fountain.io/syntax) in a legible,
 carefully tuned editor with an accessible dark theme, formatting as you type,
-and PDF export that breaks every line where the editor does.
+and PDF export that breaks every line where the editor does. Plan the story
+first on a [beat board](#beat-board) of index cards.
 
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 

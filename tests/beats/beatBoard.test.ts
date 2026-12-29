@@ -73,6 +73,13 @@ function titles(): string[] {
   return boardCards().map((card) => card.title);
 }
 
+function shortScroller(): HTMLElement {
+  const scroller = container.querySelector<HTMLElement>(".fn-board-scroller");
+  if (!scroller) throw new Error("No scroller");
+  Object.defineProperty(scroller, "clientHeight", { value: 200 });
+  return scroller;
+}
+
 function press(target: Element, key: string, init: KeyboardEventInit = {}) {
   target.dispatchEvent(
     new KeyboardEvent("keydown", { key, bubbles: true, ...init }),
@@ -120,6 +127,17 @@ describe("BeatBoard", () => {
     ]);
     expect(field(cardElement("One"), "description").value).toBe("First beat");
     expect(cardElement("Two").dataset.fnCardColor).toBe("orange");
+  });
+
+  it("names each card by its title for screen readers", () => {
+    const label = (card: Element) => card.getAttribute("aria-label");
+    expect(cardElements().map(label)).toEqual(["One", "Two", "Three"]);
+    const card = cardElement("One");
+    startTyping(card);
+    type(field(card, "title"), " ");
+    expect(label(card)).toBe("Untitled card");
+    board.addCard();
+    expect(cardElements().map(label)).toContain("Untitled card");
   });
 
   it("doesn't save anything when a board is shown", () => {
@@ -400,9 +418,7 @@ describe("BeatBoard", () => {
 
   describe("moving with the keyboard", () => {
     it("scrolls a selected card into view, never past its top", () => {
-      const scroller = container.querySelector(".fn-board-scroller");
-      if (!(scroller instanceof HTMLElement)) throw new Error("No scroller");
-      Object.defineProperty(scroller, "clientHeight", { value: 200 });
+      const scroller = shortScroller();
       press(selectCard("Two"), "ArrowDown");
       const third = cardPosition(layoutFor({ width: 1000, height: 800 }, [3]), {
         column: 0,
@@ -786,8 +802,8 @@ describe("BeatBoard", () => {
       showPaneAt(390);
       board.load(parseBoard(COLUMNS));
       const tops = [0, 1, 2, 3].map((i) => parseFloat(column(i).style.top));
-      expect(tops).toEqual([0, 256, 672, 768]);
-      expect(cardElement("A").style.transform).toBe("translate(16px, 308px)");
+      expect(tops).toEqual([0, 276, 712, 828]);
+      expect(cardElement("A").style.transform).toBe("translate(16px, 328px)");
       expect(cardElement("A").style.width).toBe("358px");
     });
 
@@ -904,6 +920,25 @@ describe("BeatBoard", () => {
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
 
+    it("doesn't scroll the board when a card is lifted or clicked", () => {
+      const scroller = shortScroller();
+      vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(-500, -500, 1000, 1000),
+      );
+      const card = cardElement("Three");
+      pointer("pointerdown", card, 0);
+      pointer("pointermove", document, 8);
+      expect(card.classList.contains("fn-card-dragging")).toBe(true);
+      expect(scroller.scrollTop).toBe(0);
+      press(card, "Escape");
+      scroller.scrollTop = 0;
+      pointer("pointerdown", card, 0);
+      pointer("pointerup", document, 0);
+      click(card);
+      expect(card.classList.contains("fn-card-selected")).toBe(true);
+      expect(scroller.scrollTop).toBe(0);
+    });
+
     describe("on touch", () => {
       beforeEach(() => {
         vi.useFakeTimers();
@@ -922,6 +957,19 @@ describe("BeatBoard", () => {
         pointer("pointermove", document, thirdPlace, touch);
         pointer("pointerup", document, thirdPlace, touch);
         expect(titles()).toEqual(["Two", "Three", "One"]);
+      });
+
+      it("scrolls near an edge only once the held finger moves", () => {
+        const scroller = shortScroller();
+        vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
+          new DOMRect(0, 0, 1000, 200),
+        );
+        pointer("pointerdown", cardElement("One"), 190, touch);
+        vi.advanceTimersByTime(400);
+        expect(scroller.scrollTop).toBe(0);
+        pointer("pointermove", document, 197, touch);
+        vi.advanceTimersByTime(100);
+        expect(scroller.scrollTop).toBeGreaterThan(0);
       });
 
       it("leaves a quick swipe to scroll", () => {

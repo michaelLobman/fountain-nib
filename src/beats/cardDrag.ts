@@ -27,7 +27,9 @@ interface Drag {
   readonly id: string;
   readonly pointerId: number;
   readonly offset: Point;
+  readonly start: Point;
   pointer: Point;
+  canScroll: boolean;
 }
 
 type Listener = [EventTarget, string, EventListener, AddEventListenerOptions?];
@@ -163,17 +165,14 @@ export class CardDrag {
     const pointer = { x: event.clientX, y: event.clientY };
     if (this.drag) {
       this.drag.pointer = pointer;
+      this.drag.canScroll ||= hasMoved(this.drag.start, pointer);
       this.moveDragged();
       return;
     }
     const press = this.press;
     if (!press) return;
     press.current = pointer;
-    const distance = Math.hypot(
-      pointer.x - press.start.x,
-      pointer.y - press.start.y,
-    );
-    if (distance < MOVE_THRESHOLD) return;
+    if (!hasMoved(press.start, pointer)) return;
     if (press.touch) this.stopFollowing();
     else this.liftPressed();
   }
@@ -193,7 +192,9 @@ export class CardDrag {
       id: press.card.id,
       pointerId: press.pointerId,
       offset: { x: press.start.x - box.left, y: press.start.y - box.top },
+      start: press.current,
       pointer: press.current,
+      canScroll: !press.touch,
     };
     this.skipClick = true;
     if (press.touch && "vibrate" in this.view.navigator) {
@@ -219,10 +220,17 @@ export class CardDrag {
     this.scrollFrame = null;
     const drag = this.drag;
     if (!drag) return;
+    if (drag.canScroll) this.scrollTowards(drag.pointer);
+    this.scrollFrame = this.view.requestAnimationFrame(() => {
+      this.scrollNearEdges();
+    });
+  }
+
+  private scrollTowards(pointer: Point): void {
     const box = this.scroller.getBoundingClientRect();
     const { scrollLeft, scrollTop } = this.scroller;
-    const across = edgeStep(drag.pointer.x, box.left, box.right);
-    const down = edgeStep(drag.pointer.y, box.top, box.bottom);
+    const across = edgeStep(pointer.x, box.left, box.right);
+    const down = edgeStep(pointer.y, box.top, box.bottom);
     if (across !== 0) this.scroller.scrollLeft += across;
     if (down !== 0) this.scroller.scrollTop += down;
     if (
@@ -231,9 +239,6 @@ export class CardDrag {
     ) {
       this.moveDragged();
     }
-    this.scrollFrame = this.view.requestAnimationFrame(() => {
-      this.scrollNearEdges();
-    });
   }
 
   private end(cancelled: boolean): void {
@@ -258,6 +263,10 @@ export class CardDrag {
     const timer = this.press?.holdTimer;
     if (timer != null) this.view.clearTimeout(timer);
   }
+}
+
+function hasMoved(from: Point, to: Point): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) >= MOVE_THRESHOLD;
 }
 
 function edgeStep(position: number, start: number, end: number): number {

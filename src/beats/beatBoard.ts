@@ -569,9 +569,18 @@ export class BeatBoard {
     this.selectedId = id;
     this.updateClasses();
     if (id && focus) {
-      this.elements.get(id)?.root.focus({ preventScroll: true });
+      this.focusCard(id);
       this.reveal(id);
     }
+  }
+
+  private selectInPlace(id: string): void {
+    this.select(id, false);
+    this.focusCard(id);
+  }
+
+  private focusCard(id: string): void {
+    this.elements.get(id)?.root.focus({ preventScroll: true });
   }
 
   private updateClasses(): void {
@@ -747,7 +756,7 @@ export class BeatBoard {
     this.pickingId = null;
     this.finishTyping();
     this.dragOrder = this.entries;
-    this.select(id, true);
+    this.selectInPlace(id);
     this.slot.hidden = false;
     this.arrange();
   }
@@ -825,7 +834,12 @@ export class BeatBoard {
     this.pickingId = null;
     this.updateClasses();
     if (this.typing?.id === id && target.matches("textarea")) return;
-    this.selectWithoutTyping(id);
+    if (this.options.mobile) {
+      this.selectWithoutTyping(id);
+      return;
+    }
+    this.finishTyping();
+    this.selectInPlace(id);
   }
 
   private onDoubleClick(event: MouseEvent): void {

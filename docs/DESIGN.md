@@ -1,8 +1,9 @@
 # Fountain Nib: Design
 
 Fountain screenwriting inside Obsidian. You see a script layout while you write,
-and the PDF is the finished script. There are no panels, toolbars, or
-always-visible export buttons.
+and the PDF is the finished script. Writing a script involves no panels,
+toolbars, or always-visible export buttons. Stories can be planned first as
+index cards on a [beat board](#beat-board).
 
 This document records what the plugin does and why. Each section states the
 current rules with a short reason; what was tried before and the options
@@ -888,7 +889,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   phone or with larger text; hover shows all of it). A small muted lines icon in its bottom right
   corner says the back has text; it's hidden while you type. The
   **back** shows only the description, as tall as its text; an empty one
-  shows a faint **Description**. _Why no title on the back:_ the order and
+  shows a faint **Add description**, as an empty front shows **Add title**. _Why no title on the back:_ the order and
   color tell cards apart, and the description gets the room. A description
   too long for the card fades out at the bottom; it scrolls while you type
   in it.
@@ -933,7 +934,9 @@ plugin:_ one install, and it shares the colors and how properties are read.
   column). Cards that a comment left open in its name had hidden come back. Columns can't be reordered.
 - **Selecting:** one tap or click selects a card, with an orange outline
   (the caret's color) and its toolbar, and never brings up the keyboard.
-  Tapping the empty board deselects. _Why:_ when every tap typed, a card
+  Tapping the empty board deselects. On a computer a click never scrolls the
+  board, or the second click of a double-click would land on another card; on
+  a phone a tap brings the whole card into view. _Why:_ when every tap typed, a card
   couldn't be touched to move, color, or delete it without the keyboard
   appearing; before that, typing or selecting depended on where the card
   was tapped, which was hard to predict.
@@ -975,7 +978,9 @@ plugin:_ one install, and it shares the colors and how properties are read.
   Obsidian's public place for a view's actions, so nothing covers it.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
   a quick swipe still scrolls. The other cards slide aside as it moves, and
-  the board scrolls when the card nears any of its edges. Dragging past the last
+  the board scrolls when the card nears any of its edges. Picking a card up
+  doesn't scroll the board, and on touch the edges scroll only once the
+  finger moves, so a card held and let go stays where it was. Dragging past the last
   column (on a phone, below it) puts the card in a new column there, in the
   same undo step; dragging back takes the column away again. Esc while
   dragging puts the card back. A dropped card ends up selected, with no
