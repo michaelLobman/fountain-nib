@@ -33,6 +33,11 @@ export class BeatBoardView extends TextFileView {
     this.addAction("file-text", "Show as text", () => {
       this.showAsText(this);
     });
+    if (Platform.isPhone) {
+      this.addAction("kanban", "Overview", () => {
+        this.board.toggleOverview();
+      });
+    }
     if (Platform.isMobile) {
       this.addAction("repeat", "Flip all cards", () => {
         this.board.flipAllCards();

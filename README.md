@@ -175,7 +175,9 @@ its cards join the column before. A selected card's toolbar has a pencil to
 type in it (or double-click the card), flips it to its description on the
 back, gives it one of five colors, or deletes it. The small button above
 **+** (or `Shift+F`) flips every card. On a phone or tablet, **+** and flip
-all are in the board's header. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z`
+all are in the board's header, and on a phone so is **Overview**, which fits
+the columns side by side: hold and drag cards between them, or tap one to go
+to it. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z`
 redoes, and a deleted card or column can also be brought back from the
 notice that says it was deleted.
 

@@ -51,6 +51,7 @@ export class CardDrag {
     private readonly scroller: HTMLElement,
     private readonly board: HTMLElement,
     private readonly host: CardDragHost,
+    private readonly scrollEdge = EDGE,
   ) {
     board.addEventListener("pointerdown", (event) => {
       this.onPointerDown(event);
@@ -229,8 +230,8 @@ export class CardDrag {
   private scrollTowards(pointer: Point): void {
     const box = this.scroller.getBoundingClientRect();
     const { scrollLeft, scrollTop } = this.scroller;
-    const across = edgeStep(pointer.x, box.left, box.right);
-    const down = edgeStep(pointer.y, box.top, box.bottom);
+    const across = this.edgeStep(pointer.x, box.left, box.right);
+    const down = this.edgeStep(pointer.y, box.top, box.bottom);
     if (across !== 0) this.scroller.scrollLeft += across;
     if (down !== 0) this.scroller.scrollTop += down;
     if (
@@ -239,6 +240,11 @@ export class CardDrag {
     ) {
       this.moveDragged();
     }
+  }
+
+  private edgeStep(position: number, start: number, end: number): number {
+    if (position < start + this.scrollEdge) return -SCROLL_STEP;
+    return position > end - this.scrollEdge ? SCROLL_STEP : 0;
   }
 
   private end(cancelled: boolean): void {
@@ -267,11 +273,6 @@ export class CardDrag {
 
 function hasMoved(from: Point, to: Point): boolean {
   return Math.hypot(to.x - from.x, to.y - from.y) >= MOVE_THRESHOLD;
-}
-
-function edgeStep(position: number, start: number, end: number): number {
-  if (position < start + EDGE) return -SCROLL_STEP;
-  return position > end - EDGE ? SCROLL_STEP : 0;
 }
 
 function capturePointer(element: HTMLElement, pointerId: number): void {

@@ -910,7 +910,18 @@ plugin:_ one install, and it shares the colors and how properties are read.
   of a card) adds an empty column (**Add column**). _Why so tall:_ its shape
   says it adds a column, not a card. An empty board is one empty column with
   both, so it needs no hint.
-- Nothing else is on the board: no arrows, resizing, or zoom.
+- **Overview (phones):** the header's **Overview** icon shows the whole
+  board at once: columns side by side, fitted to the screen, with only their
+  names and the cards' titles, on their colors. Columns never get narrower
+  than 110px; more than three on most phones scroll sideways. Hold and drag
+  moves a card, and past the last column starts a new one, as on the board.
+  Tapping a card closes the overview and shows that card, selected. There's no
+  typing, coloring, or deleting there. It isn't saved, and a new card, Flip
+  all, or opening another note closes it. A move gets no Undo notice: the card
+  can be dragged back. _Why:_ on a phone the columns are one long list, so the
+  story's shape couldn't be seen, and moving a card between acts meant a long
+  drag. Computers show the columns side by side already.
+- Nothing else is on the board: no arrows or resizing, and no other zoom.
 
 ### Using it
 
@@ -972,7 +983,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   is hidden on an empty board; the header icon on phones and tablets
   stays, because Obsidian's view actions can't be hidden, and does nothing
   there. A board that empties goes back to the fronts.
-- **On phones and tablets** New card and Flip all are icons in the board's
+- **On phones and tablets** New card and Flip all (and Overview, on phones) are icons in the board's
   header instead of floating buttons. _Why:_ Obsidian's mobile app floats
   its own controls (new note on the right; tabs, search, and back on the
   left) over the bottom of every view, on top of ours. The header is
@@ -1166,7 +1177,8 @@ src/
                 columns, the board's cards, undo and typing sessions (`BoardModel`, no
                 DOM), the column layout, which view a pane should switch to
                 (`paneSwitch`), and the board itself (`BeatBoard`, DOM only), with
-                the order shown while a card is dragged in `dragPreview` and the
+                the order shown while a card is dragged in `dragPreview`, the
+                phone overview in `boardOverview`, and the
                 column headers and the Add card and Add column controls in
                 `columnControls`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on

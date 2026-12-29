@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   cardPosition,
   layoutFor,
+  overviewColumnWidth,
+  overviewLayout,
   placeAt,
   placeToMove,
   placeToSelect,
@@ -178,6 +180,27 @@ describe("placeAt", () => {
 });
 
 const COUNTS = [3, 0, 1];
+
+describe("the phone overview", () => {
+  it.each([
+    [1, 366],
+    [2, 179],
+    [3, 116],
+    [4, 110],
+  ])("fits %i columns to a phone, never under 110 wide", (count, width) => {
+    expect(overviewColumnWidth(390, count)).toBe(width);
+  });
+
+  it("finds the place for a card by the overview's own spacing", () => {
+    const layout = overviewLayout(116, [2, 3, 1]);
+    expect(layout.width).toBe(388);
+    const place = { column: 1, index: 2 };
+    const from = { column: 0, index: 0 };
+    expect(placeAt(layout, cardPosition(layout, place), from, 3)).toEqual(
+      place,
+    );
+  });
+});
 
 describe("placeToSelect", () => {
   it.each([

@@ -2,6 +2,7 @@ import { CARD_COLORS, cardColorNamed, singleLineTitle } from "./boardText";
 import type { Board, CardColor } from "./boardText";
 import { defaultColumnName, placeOf, sameEntries } from "./boardEntries";
 import { BoardModel } from "./boardModel";
+import { BoardOverview } from "./boardOverview";
 import {
   CARD_CLASS,
   COLOR_BUTTON_CLASS,
@@ -59,6 +60,7 @@ const TYPING_CLASS = "fn-card-typing";
 const PICKING_CLASS = "fn-card-picking";
 const DRAGGING_CLASS = "fn-card-dragging";
 const PLACING_CLASS = "fn-card-placing";
+const OVERVIEW_CLASS = "fn-board-in-overview";
 const APPEAR_MS = 180;
 const ARROWS: Readonly<Record<string, Direction>> = {
   ArrowLeft: "left",
@@ -90,6 +92,7 @@ export class BeatBoard {
   private readonly columns: ColumnControls;
   private readonly drag: CardDrag;
   private readonly preview: DragPreview;
+  private readonly overview: BoardOverview;
   private readonly resizeObserver: ResizeObserver;
 
   constructor(
@@ -142,6 +145,15 @@ export class BeatBoard {
         this.drop(id, cancelled);
       },
     });
+    this.overview = new BoardOverview(container, this.model, {
+      openCard: (id) => {
+        this.closeOverview();
+        this.select(id, true);
+      },
+      reorder: (order) => {
+        if (this.model.reorder(order)) this.showCommitted();
+      },
+    });
     onPress(add, () => {
       this.addCard();
     });
@@ -183,7 +195,7 @@ export class BeatBoard {
   }
 
   private get isDragging(): boolean {
-    return this.drag.cardId !== null;
+    return this.drag.cardId !== null || this.overview.isDragging;
   }
 
   get canUndo(): boolean {
@@ -199,6 +211,7 @@ export class BeatBoard {
   }
 
   load(board: Board): void {
+    this.closeOverview();
     this.abortDrag();
     const { isTyping } = this;
     this.model.load(board);
@@ -230,7 +243,24 @@ export class BeatBoard {
     return true;
   }
 
+  toggleOverview(): void {
+    if (this.overview.isOpen) {
+      this.closeOverview();
+      this.focus();
+      return;
+    }
+    this.finishTyping();
+    this.container.classList.add(OVERVIEW_CLASS);
+    this.overview.open();
+  }
+
+  private closeOverview(): void {
+    this.overview.close();
+    this.container.classList.remove(OVERVIEW_CLASS);
+  }
+
   addCard(): void {
+    this.closeOverview();
     this.finishTyping();
     const selected = this.model.indexOf(this.selectedId);
     this.insertCard(
@@ -257,13 +287,14 @@ export class BeatBoard {
 
   focus(): void {
     if (!this.container.contains(this.container.ownerDocument.activeElement)) {
-      this.board.focus({ preventScroll: true });
+      if (this.overview.isOpen) this.overview.focus();
+      else this.board.focus({ preventScroll: true });
     }
   }
 
   destroy(): void {
     this.resizeObserver.disconnect();
-    this.drag.abort();
+    this.abortDrag();
   }
 
   private showCommitted(): void {
@@ -374,6 +405,7 @@ export class BeatBoard {
   }
 
   flipAllCards(): void {
+    this.closeOverview();
     if (this.elements.size === 0) return;
     const { typingId } = this.model;
     if (typingId !== null) {
@@ -476,6 +508,7 @@ export class BeatBoard {
     this.arrange();
     this.orderElements();
     fitCards(changed);
+    this.overview.render();
   }
 
   private showFronts(): void {
@@ -519,6 +552,7 @@ export class BeatBoard {
   }
 
   private onResize(): void {
+    this.overview.fitColumns();
     const width = this.layout.cardWidth;
     this.arrange();
     if (this.layout.cardWidth !== width) fitCards([...this.elements.values()]);
@@ -620,6 +654,7 @@ export class BeatBoard {
   private abortDrag(): void {
     this.drag.abort();
     this.preview.finish();
+    this.overview.abortDrag();
   }
 
   private onClick(event: MouseEvent): void {
@@ -727,6 +762,10 @@ export class BeatBoard {
 
   private onKeyDown(event: KeyboardEvent): void {
     if (event.isComposing) return;
+    if (this.overview.isOpen) {
+      this.onOverviewKey(event);
+      return;
+    }
     if (this.isDragging) {
       if (event.key === "Escape") this.drag.cancel();
       return;
@@ -740,6 +779,13 @@ export class BeatBoard {
     const { typingId } = this.model;
     if (typingId !== null) this.onTypingKey(event, typingId);
     else this.onBoardKey(event);
+  }
+
+  private onOverviewKey(event: KeyboardEvent): void {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    if (this.overview.isDragging) this.overview.cancelDrag();
+    else this.toggleOverview();
   }
 
   private onTypingKey(event: KeyboardEvent, id: string): void {
