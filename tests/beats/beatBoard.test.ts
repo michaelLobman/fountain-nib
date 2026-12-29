@@ -401,7 +401,10 @@ describe("BeatBoard", () => {
       if (!(scroller instanceof HTMLElement)) throw new Error("No scroller");
       Object.defineProperty(scroller, "clientHeight", { value: 200 });
       press(selectCard("Two"), "ArrowDown");
-      const third = cardPosition(layoutFor(1000, [3]), { column: 0, index: 2 });
+      const third = cardPosition(layoutFor({ width: 1000, height: 800 }, [3]), {
+        column: 0,
+        index: 2,
+      });
       expect(scroller.scrollTop).toBe(third.y - CARDS_TOP);
     });
 
@@ -800,10 +803,13 @@ describe("BeatBoard", () => {
   });
 
   describe("dragging", () => {
-    const thirdPlace = cardPosition(layoutFor(1000, [3]), {
-      column: 0,
-      index: 2,
-    }).y;
+    const thirdPlace = cardPosition(
+      layoutFor({ width: 1000, height: 800 }, [3]),
+      {
+        column: 0,
+        index: 2,
+      },
+    ).y;
 
     function pointer(
       type: string,

@@ -8,7 +8,7 @@ import {
 } from "../../src/beats/columnLayout";
 
 describe("columns side by side", () => {
-  const layout = layoutFor(1000, [2, 0, 3]);
+  const layout = layoutFor({ width: 1000, height: 800 }, [2, 0, 3]);
 
   it("gives every column the same fixed width, 20 apart", () => {
     expect(layout.cardWidth).toBe(300);
@@ -27,10 +27,17 @@ describe("columns side by side", () => {
   });
 
   it("puts Add column after the last column and Add card after each one's cards", () => {
-    expect(layout.addColumn).toEqual({ x: 980, y: 52 });
+    expect(layout.addColumn).toEqual({ x: 980, y: 52, height: 400 });
     expect(layout.columns.map(({ cardsEnd }) => cardsEnd)).toEqual([
       452, 52, 652,
     ]);
+  });
+
+  it("makes Add column half the pane's height, never shorter than a card", () => {
+    const heightIn = (height: number) =>
+      layoutFor({ width: 1000, height }, [1]).addColumn.height;
+    expect(heightIn(901)).toBe(451);
+    expect(heightIn(200)).toBe(180);
   });
 
   it("stacks a column's cards under its header", () => {
@@ -46,11 +53,11 @@ describe("columns side by side", () => {
 });
 
 describe("columns stacked on a phone", () => {
-  const layout = layoutFor(390, [2, 0, 1]);
+  const layout = layoutFor({ width: 390, height: 800 }, [2, 0, 1]);
 
   it("stacks columns in a pane narrower than 600", () => {
-    expect(layoutFor(599, [1]).stacked).toBe(true);
-    expect(layoutFor(600, [1]).stacked).toBe(false);
+    expect(layoutFor({ width: 599, height: 800 }, [1]).stacked).toBe(true);
+    expect(layoutFor({ width: 600, height: 800 }, [1]).stacked).toBe(false);
   });
 
   it("uses full-width cards 140 high", () => {
@@ -71,8 +78,8 @@ describe("columns stacked on a phone", () => {
   });
 
   it("puts Add column under the last column, with room below", () => {
-    expect(layout.addColumn).toEqual({ x: 16, y: 788 });
-    expect(layout.height).toBe(788 + 44 + 150);
+    expect(layout.addColumn).toEqual({ x: 16, y: 788, height: 140 });
+    expect(layout.height).toBe(788 + 140 + 150);
   });
 
   const from = { column: 0, index: 0 };
@@ -114,7 +121,12 @@ describe("columns stacked on a phone", () => {
         const counts = place.column === 3 ? [...others, 0] : others;
         const shown = counts.map((n, i) => n + Number(i === place.column));
         const from = place;
-        place = placeAt(layoutFor(390, shown), { x: 16, y }, from, 3);
+        place = placeAt(
+          layoutFor({ width: 390, height: 800 }, shown),
+          { x: 16, y },
+          from,
+          3,
+        );
         return place.column !== from.column || place.index !== from.index;
       };
       let steps = 0;
@@ -125,7 +137,7 @@ describe("columns stacked on a phone", () => {
 });
 
 describe("placeAt", () => {
-  const layout = layoutFor(1000, [2, 0, 3]);
+  const layout = layoutFor({ width: 1000, height: 800 }, [2, 0, 3]);
   const from = { column: 0, index: 0 };
 
   it.each([

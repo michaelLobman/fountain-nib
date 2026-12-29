@@ -126,7 +126,7 @@ export class BeatBoard {
   private dragOrder: readonly BoardEntry[] | null = null;
   private nextId = 0;
   private unnamedId = this.newId();
-  private layout: BoardLayout = layoutFor(0, []);
+  private layout: BoardLayout = layoutFor({ width: 0, height: 0 }, []);
   private readonly container: HTMLElement;
   private readonly scroller: HTMLElement;
   private readonly board: HTMLElement;
@@ -678,7 +678,7 @@ export class BeatBoard {
   private arrange(): void {
     const columns = this.columnsIn(this.dragOrder ?? this.entries);
     this.layout = layoutFor(
-      this.scroller.clientWidth,
+      { width: this.scroller.clientWidth, height: this.scroller.clientHeight },
       columns.map(({ cards }) => cards.length),
     );
     this.columns.show(columns);

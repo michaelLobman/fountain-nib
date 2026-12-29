@@ -903,8 +903,11 @@ plugin:_ one install, and it shares the colors and how properties are read.
   card, clashes with the transforms that place and drag cards, and iOS
   renders text badly during it.
 - At the bottom of every column a muted plus in a muted dashed outline adds a
-  card there (**Add card**), and after the last column a faint dashed **Add column** slot adds an empty
-  column. An empty board is one empty column with both, so it needs no hint.
+  card there (**Add card**). After the last column the same plus in an
+  outline as wide as a column and half the pane tall (on a phone, the size
+  of a card) adds an empty column (**Add column**). _Why so tall:_ its shape
+  says it adds a column, not a card. An empty board is one empty column with
+  both, so it needs no hint.
 - Nothing else is on the board: no arrows, resizing, or zoom.
 
 ### Using it
@@ -943,7 +946,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   flips to the description and Enter in the description starts a new line.
   Tab, or the flip button, flips the card and moves to the other field. A
   title is one line in the note, so it can't hold a line break: pasted ones
-  become spaces.
+  become spaces. A title too long for the card scrolls while you type in it,
+  with no scroll bar.
 - **Arrows:** Up and Down stay in the column. Left and Right select the card
   at the same height in the next column that has cards, or its last card.
   `Alt/Option` + arrows move the selected card the same way, but into the

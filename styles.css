@@ -539,6 +539,11 @@ body.is-phone .fn-script-view {
 
 .fn-beat-board .fn-card.fn-card-typing .fn-card-title {
   overflow: auto;
+  scrollbar-width: none;
+}
+
+.fn-card-title::-webkit-scrollbar {
+  display: none;
 }
 
 .fn-beat-board .fn-card .fn-card-description {
@@ -609,7 +614,6 @@ body.is-phone .fn-script-view {
   height: 44px;
   border: 2px dashed #8888;
   border-radius: 4px;
-  font: inherit;
 }
 
 .fn-beat-board .fn-card .fn-card-edit[aria-pressed="true"] {

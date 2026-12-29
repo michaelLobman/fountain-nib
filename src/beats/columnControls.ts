@@ -32,18 +32,17 @@ const UNNAMED_CLASS = "fn-column-unnamed";
 
 export class ColumnControls {
   private readonly elements = new Map<string, ColumnElement>();
-  readonly addColumn: HTMLElement;
+  readonly addColumn: HTMLButtonElement;
 
   constructor(
     private readonly board: HTMLElement,
     private readonly host: ColumnHost,
   ) {
-    this.addColumn = createElement(
+    this.addColumn = createPlusButton(
       board.ownerDocument,
-      "button",
       "fn-add-column",
+      "Add column",
     );
-    this.addColumn.textContent = "Add column";
     onPress(this.addColumn, host.addColumn);
     board.append(this.addColumn);
   }
@@ -79,6 +78,7 @@ export class ColumnControls {
     const { style } = this.addColumn;
     style.left = pixels(layout.addColumn.x);
     style.top = pixels(layout.addColumn.y);
+    style.height = pixels(layout.addColumn.height);
     style.width = pixels(layout.cardWidth);
   }
 
@@ -105,9 +105,7 @@ export class ColumnControls {
     onPress(trash, () => {
       this.host.removeColumn(id);
     });
-    const addCard = createButton(doc, "fn-add-card", "Add card");
-    addCard.tabIndex = 0;
-    addCard.append(createIcon(doc, 20, PLUS_PATH, 1.8));
+    const addCard = createPlusButton(doc, "fn-add-card", "Add card");
     onPress(addCard, () => {
       this.host.addCardTo(id);
     });
@@ -141,4 +139,15 @@ export class ColumnControls {
     });
     return name;
   }
+}
+
+function createPlusButton(
+  doc: Document,
+  className: string,
+  label: string,
+): HTMLButtonElement {
+  const plus = createButton(doc, className, label);
+  plus.tabIndex = 0;
+  plus.append(createIcon(doc, 20, PLUS_PATH, 1.8));
+  return plus;
 }

@@ -16,6 +16,15 @@ export interface ColumnBox extends Point {
   readonly cardsEnd: number;
 }
 
+export interface PaneSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface AddColumnBox extends Point {
+  readonly height: number;
+}
+
 export interface BoardLayout {
   readonly stacked: boolean;
   readonly cardWidth: number;
@@ -23,7 +32,7 @@ export interface BoardLayout {
   readonly width: number;
   readonly height: number;
   readonly columns: readonly ColumnBox[];
-  readonly addColumn: Point;
+  readonly addColumn: AddColumnBox;
 }
 
 const COLUMN_WIDTH = 300;
@@ -38,15 +47,18 @@ export const CARDS_TOP = 52;
 export const ROOM_BELOW = 150;
 
 export function layoutFor(
-  paneWidth: number,
+  pane: PaneSize,
   counts: readonly number[],
 ): BoardLayout {
-  return paneWidth < PHONE_WIDTH
-    ? stackedLayout(paneWidth, counts)
-    : sideBySideLayout(counts);
+  return pane.width < PHONE_WIDTH
+    ? stackedLayout(pane.width, counts)
+    : sideBySideLayout(pane.height, counts);
 }
 
-function sideBySideLayout(counts: readonly number[]): BoardLayout {
+function sideBySideLayout(
+  paneHeight: number,
+  counts: readonly number[],
+): BoardLayout {
   const height =
     cardsEnd(Math.max(0, ...counts), CARD_HEIGHT) +
     ADD_LINE_HEIGHT +
@@ -65,7 +77,11 @@ function sideBySideLayout(counts: readonly number[]): BoardLayout {
       count,
       cardsEnd: cardsEnd(count, CARD_HEIGHT),
     })),
-    addColumn: { x: MARGIN + counts.length * stepX, y: CARDS_TOP },
+    addColumn: {
+      x: MARGIN + counts.length * stepX,
+      y: CARDS_TOP,
+      height: Math.max(CARD_HEIGHT, Math.round(paneHeight / 2)),
+    },
   };
 }
 
@@ -86,9 +102,9 @@ function stackedLayout(
     cardWidth: Math.max(0, paneWidth - 2 * PHONE_MARGIN),
     cardHeight: PHONE_CARD_HEIGHT,
     width: paneWidth,
-    height: end + GAP + ADD_LINE_HEIGHT + ROOM_BELOW,
+    height: end + GAP + PHONE_CARD_HEIGHT + ROOM_BELOW,
     columns,
-    addColumn: { x: PHONE_MARGIN, y: end + GAP },
+    addColumn: { x: PHONE_MARGIN, y: end + GAP, height: PHONE_CARD_HEIGHT },
   };
 }
 
