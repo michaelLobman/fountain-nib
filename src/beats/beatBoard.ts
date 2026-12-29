@@ -132,7 +132,7 @@ export class BeatBoard {
   private dragOrder: readonly BoardEntry[] | null = null;
   private nextId = 0;
   private unnamedId = this.newId();
-  private layout: BoardLayout = layoutFor([]);
+  private layout: BoardLayout = layoutFor(0, []);
   private readonly container: HTMLElement;
   private readonly scroller: HTMLElement;
   private readonly board: HTMLElement;
@@ -642,6 +642,7 @@ export class BeatBoard {
     if (this.layout.cardWidth !== width) fitCards([...this.elements.values()]);
     if (!this.typing) return;
     const { id } = this.typing;
+    this.columns.headerOf(id)?.scrollIntoView({ block: "nearest" });
     const title = this.elements.get(id)?.title;
     if (title && this.sideOf(id) === "front") fitTitleField(title);
     this.reveal(id);
@@ -654,7 +655,10 @@ export class BeatBoard {
 
   private arrange(): void {
     const columns = this.columnsIn(this.dragOrder ?? this.entries);
-    this.layout = layoutFor(columns.map(({ cards }) => cards.length));
+    this.layout = layoutFor(
+      this.scroller.clientWidth,
+      columns.map(({ cards }) => cards.length),
+    );
     this.columns.show(columns);
     this.columns.place(this.layout);
     setStyle(this.board, "width", pixels(this.layout.width));

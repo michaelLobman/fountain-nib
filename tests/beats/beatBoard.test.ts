@@ -28,6 +28,7 @@ let onChange: ReturnType<typeof vi.fn<() => void>>;
 let onDelete: ReturnType<typeof vi.fn<BeatBoardOptions["onDelete"]>>;
 
 beforeEach(() => {
+  showPaneAt(1000);
   document.body.innerHTML = "";
   container = document.createElement("div");
   document.body.append(container);
@@ -39,7 +40,12 @@ beforeEach(() => {
 
 afterEach(() => {
   board.destroy();
+  vi.restoreAllMocks();
 });
+
+function showPaneAt(width: number): void {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+}
 
 function cardElements(): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(".fn-card")];
@@ -395,7 +401,7 @@ describe("BeatBoard", () => {
       if (!(scroller instanceof HTMLElement)) throw new Error("No scroller");
       Object.defineProperty(scroller, "clientHeight", { value: 200 });
       press(selectCard("Two"), "ArrowDown");
-      const third = cardPosition(layoutFor([3]), { column: 0, index: 2 });
+      const third = cardPosition(layoutFor(1000, [3]), { column: 0, index: 2 });
       expect(scroller.scrollTop).toBe(third.y - CARDS_TOP);
     });
 
@@ -628,6 +634,15 @@ describe("BeatBoard", () => {
       expect(headers()[1]).toBe("Act One: 3");
     });
 
+    it("stacks the columns in a phone's width, in the same order", () => {
+      showPaneAt(390);
+      board.load(parseBoard(COLUMNS));
+      const tops = [0, 1, 2, 3].map((i) => parseFloat(column(i).style.top));
+      expect(tops).toEqual([0, 256, 672, 768]);
+      expect(cardElement("A").style.transform).toBe("translate(16px, 308px)");
+      expect(cardElement("A").style.width).toBe("358px");
+    });
+
     it("keeps an emptied unnamed column in place until its card is dropped", () => {
       const card = cardElement("Loose");
       const move = (type: string, target: EventTarget, x: number) =>
@@ -655,7 +670,10 @@ describe("BeatBoard", () => {
   });
 
   describe("dragging", () => {
-    const thirdPlace = cardPosition(layoutFor([3]), { column: 0, index: 2 }).y;
+    const thirdPlace = cardPosition(layoutFor(1000, [3]), {
+      column: 0,
+      index: 2,
+    }).y;
 
     function pointer(
       type: string,

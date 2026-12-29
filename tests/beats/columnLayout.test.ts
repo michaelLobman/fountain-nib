@@ -8,7 +8,7 @@ import {
 } from "../../src/beats/columnLayout";
 
 describe("columns side by side", () => {
-  const layout = layoutFor([2, 0, 3]);
+  const layout = layoutFor(1000, [2, 0, 3]);
 
   it("gives every column the same fixed width, 20 apart", () => {
     expect(layout.cardWidth).toBe(300);
@@ -45,8 +45,88 @@ describe("columns side by side", () => {
   });
 });
 
+describe("columns stacked on a phone", () => {
+  const layout = layoutFor(390, [2, 0, 1]);
+
+  it("stacks columns in a pane narrower than 600", () => {
+    expect(layoutFor(599, [1]).stacked).toBe(true);
+    expect(layoutFor(600, [1]).stacked).toBe(false);
+  });
+
+  it("uses full-width cards 140 high", () => {
+    expect(layout).toMatchObject({ cardWidth: 358, cardHeight: 140 });
+    expect(layout.width).toBe(390);
+  });
+
+  it("starts each column where the one before ends, so its divider lets go there", () => {
+    expect(layout.columns.map(({ y, height }) => [y, height])).toEqual([
+      [0, 416],
+      [416, 96],
+      [512, 256],
+    ]);
+    expect(cardPosition(layout, { column: 2, index: 0 })).toEqual({
+      x: 16,
+      y: 564,
+    });
+  });
+
+  it("puts Add column under the last column, with room below", () => {
+    expect(layout.addColumn).toEqual({ x: 16, y: 788 });
+    expect(layout.height).toBe(788 + 44 + 150);
+  });
+
+  const from = { column: 0, index: 0 };
+
+  it.each([
+    [
+      { x: 300, y: -200 },
+      { column: 0, index: 0 },
+    ],
+    [
+      { x: 16, y: 200 },
+      { column: 0, index: 1 },
+    ],
+    [
+      { x: 16, y: 380 },
+      { column: 1, index: 0 },
+    ],
+    [
+      { x: 16, y: 560 },
+      { column: 2, index: 0 },
+    ],
+    [
+      { x: 16, y: 5000 },
+      { column: 2, index: 1 },
+    ],
+  ])("finds the place for a card dragged to %j", (point, place) => {
+    expect(placeAt(layout, point, from)).toEqual(place);
+  });
+
+  it("keeps a card where it lands once the columns shift around it", () => {
+    for (let y = -100; y < 900; y += 5) {
+      const point = { x: 16, y };
+      let counts = [2, 0, 1];
+      let place = { column: 0, index: 0 };
+      const step = () => {
+        const next = placeAt(layoutFor(390, counts), point, place);
+        counts = counts.map(
+          (count, i) =>
+            count - Number(i === place.column) + Number(i === next.column),
+        );
+        const moved =
+          next.column !== place.column || next.index !== place.index;
+        place = next;
+        return moved;
+      };
+      let steps = 0;
+      while (step() && steps < 5) steps++;
+      expect([y, steps < 5]).toEqual([y, true]);
+    }
+  });
+});
+
 describe("placeAt", () => {
-  const layout = layoutFor([2, 0, 3]);
+  const layout = layoutFor(1000, [2, 0, 3]);
   const from = { column: 0, index: 0 };
 
   it.each([

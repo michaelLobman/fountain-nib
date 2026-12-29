@@ -866,12 +866,16 @@ plugin:_ one install, and it shares the colors and how properties are read.
 ### Layout
 
 - Cards stack in **columns**, side by side in story order: down the first
-  column, then down the next. Columns are always 300 wide and cards 180
-  high. The whole board scrolls both ways as one, and the column headers
-  stick to the top. There is one layout: a note with no `#` is one unnamed
-  column. _Why not columns that stretch, wrap, or scroll on their own:_ a
-  card stays where you left it whatever the pane's width, and one board
-  with one scroll is easier to follow.
+  column, then down the next. On a computer columns are always 300 wide and
+  cards 180 high. The whole board scrolls both ways as one, and the column
+  headers stick to the top. There is one layout: a note with no `#` is one
+  unnamed column. _Why not columns that stretch, wrap, or scroll on their
+  own:_ a card stays where you left it whatever the pane's width, and one
+  board with one scroll is easier to follow.
+- In a pane narrower than 600px (a phone) the columns stack into one list of
+  full-width cards, 140 high so more fit on screen. Each column's header is
+  a divider that sticks to the top until the next one reaches it, and
+  **Add column** is at the end.
 - A column's header shows its name and, muted at the right, how many cards
   it has. A long name ends in "…".
 - The unnamed first column exists only while it holds cards (or the note has
@@ -1144,10 +1148,11 @@ src/
   fountain/     Pure logic, no Obsidian or DOM imports: the classifier and its
                 incremental update, Markdown regions, inline text and emphasis,
                 the title page, capitals, and the script-note rule.
-  beats/        The beat board, no Obsidian imports: reading and writing
-                cards and columns, the column layout, undo history, which view a pane should switch to
-                (`paneSwitch`), and the board itself (DOM only), with the column headers and
-                the Add card and Add column controls in `columnControls`.
+  beats/        The beat board, no Obsidian imports: reading and writing cards and
+                columns, the column layout, undo history, which view a pane should
+                switch to (`paneSwitch`), and the board itself (DOM only), with the
+                column headers and the Add card and Add column controls in
+                `columnControls`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.
   reading/      DOM and Obsidian's DOM helpers (createSpan, setCssProps), no other

@@ -17,6 +17,7 @@ export interface ColumnBox extends Point {
 }
 
 export interface BoardLayout {
+  readonly stacked: boolean;
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly width: number;
@@ -27,17 +28,32 @@ export interface BoardLayout {
 
 const COLUMN_WIDTH = 300;
 const CARD_HEIGHT = 180;
+const PHONE_CARD_HEIGHT = 140;
+const PHONE_WIDTH = 600;
 const GAP = 20;
-const ADD_CARD_HEIGHT = 44;
+const PHONE_MARGIN = 16;
+const ADD_LINE_HEIGHT = 44;
 export const MARGIN = 20;
 export const CARDS_TOP = 52;
 export const ROOM_BELOW = 150;
 
-export function layoutFor(counts: readonly number[]): BoardLayout {
+export function layoutFor(
+  paneWidth: number,
+  counts: readonly number[],
+): BoardLayout {
+  return paneWidth < PHONE_WIDTH
+    ? stackedLayout(paneWidth, counts)
+    : sideBySideLayout(counts);
+}
+
+function sideBySideLayout(counts: readonly number[]): BoardLayout {
   const height =
-    cardsEnd(Math.max(0, ...counts)) + ADD_CARD_HEIGHT + ROOM_BELOW;
+    cardsEnd(Math.max(0, ...counts), CARD_HEIGHT) +
+    ADD_LINE_HEIGHT +
+    ROOM_BELOW;
   const stepX = COLUMN_WIDTH + GAP;
   return {
+    stacked: false,
     cardWidth: COLUMN_WIDTH,
     cardHeight: CARD_HEIGHT,
     width: MARGIN + (counts.length + 1) * stepX,
@@ -47,14 +63,37 @@ export function layoutFor(counts: readonly number[]): BoardLayout {
       y: 0,
       height,
       count,
-      cardsEnd: cardsEnd(count),
+      cardsEnd: cardsEnd(count, CARD_HEIGHT),
     })),
     addColumn: { x: MARGIN + counts.length * stepX, y: CARDS_TOP },
   };
 }
 
-function cardsEnd(count: number): number {
-  return CARDS_TOP + count * (CARD_HEIGHT + GAP);
+function stackedLayout(
+  paneWidth: number,
+  counts: readonly number[],
+): BoardLayout {
+  let end = 0;
+  const columns = counts.map((count) => {
+    const y = end;
+    const cards = cardsEnd(count, PHONE_CARD_HEIGHT);
+    const height = cards + ADD_LINE_HEIGHT;
+    end += height;
+    return { x: PHONE_MARGIN, y, height, count, cardsEnd: cards };
+  });
+  return {
+    stacked: true,
+    cardWidth: Math.max(0, paneWidth - 2 * PHONE_MARGIN),
+    cardHeight: PHONE_CARD_HEIGHT,
+    width: paneWidth,
+    height: end + GAP + ADD_LINE_HEIGHT + ROOM_BELOW,
+    columns,
+    addColumn: { x: PHONE_MARGIN, y: end + GAP },
+  };
+}
+
+function cardsEnd(count: number, cardHeight: number): number {
+  return CARDS_TOP + count * (cardHeight + GAP);
 }
 
 export function cardPosition(layout: BoardLayout, place: Place): Point {
@@ -67,17 +106,22 @@ export function placeAt(
   cardTopLeft: Point,
   from: Place,
 ): Place {
-  const column = clamp(
-    Math.round((cardTopLeft.x - MARGIN) / (layout.cardWidth + GAP)),
-    0,
-    layout.columns.length - 1,
-  );
+  const column = columnAt(layout, cardTopLeft);
   const { y, count } = layout.columns[column] ?? { y: 0, count: 0 };
   const others = column === from.column ? count - 1 : count;
   const index = Math.round(
     (cardTopLeft.y - y - CARDS_TOP) / (layout.cardHeight + GAP),
   );
   return { column, index: clamp(index, 0, others) };
+}
+
+function columnAt(layout: BoardLayout, cardTopLeft: Point): number {
+  const { stacked, cardWidth, cardHeight, columns } = layout;
+  const middle = cardTopLeft.y + cardHeight / 2;
+  const nearest = stacked
+    ? columns.filter(({ y }) => y <= middle).length - 1
+    : Math.round((cardTopLeft.x - MARGIN) / (cardWidth + GAP));
+  return clamp(nearest, 0, columns.length - 1);
 }
 
 export function placeToSelect(
