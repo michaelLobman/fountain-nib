@@ -346,6 +346,7 @@ body.is-phone .fn-script-view {
   box-shadow: none;
   outline: none;
   font: inherit;
+  font-size: 1.3em;
   font-weight: var(--bold-weight, 700);
   color: inherit;
   caret-color: var(--fn-caret-color);

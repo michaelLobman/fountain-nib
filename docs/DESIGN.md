@@ -878,7 +878,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   a divider that sticks to the top until the next one reaches it, and
   **Add column** is at the end.
 - A column's header shows its name and, muted at the right, how many cards
-  it has. A long name ends in "…".
+  it has. A long name ends in "…". Names are 1.3em against the cards' 1.1em
+  titles, so a column reads as the level above its cards.
 - The unnamed first column exists only while it holds cards (or the note has
   no `#`). While its last card is being dragged it stays, so the other
   columns don't shift under the card.
