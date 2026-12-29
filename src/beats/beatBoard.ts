@@ -50,7 +50,7 @@ import {
 import type { CardElement, Side } from "./cardElement";
 import { CardDrag } from "./cardDrag";
 import type { PressedCard } from "./cardDrag";
-import { isDomElement, pixels } from "./domElements";
+import { isDomElement, onPress, pixels } from "./domElements";
 import { ColumnControls } from "./columnControls";
 import {
   CARDS_TOP,
@@ -195,15 +195,10 @@ export class BeatBoard {
         this.drop(id, cancelled);
       },
     });
-    for (const button of [add, this.flipAll]) {
-      button.addEventListener("mousedown", (event) => {
-        event.preventDefault();
-      });
-    }
-    add.addEventListener("click", () => {
+    onPress(add, () => {
       this.addCard();
     });
-    this.flipAll.addEventListener("click", () => {
+    onPress(this.flipAll, () => {
       this.flipAllCards();
     });
     this.board.addEventListener("click", (event) => {
@@ -412,9 +407,13 @@ export class BeatBoard {
 
   private startNaming(id: string): void {
     if (this.typing?.id === id) return;
+    this.startTyping(id);
+    this.select(null, false);
+  }
+
+  private startTyping(id: string): void {
     this.finishTyping();
     this.typing = { id, before: this.snapshot(), saved: [] };
-    this.select(null, false);
   }
 
   private stopNaming(): void {
@@ -465,10 +464,7 @@ export class BeatBoard {
   private edit(id: string, field: Field): void {
     const element = this.elements.get(id);
     if (!element) return;
-    if (this.typing?.id !== id) {
-      this.finishTyping();
-      this.typing = { id, before: this.snapshot(), saved: [] };
-    }
+    if (this.typing?.id !== id) this.startTyping(id);
     this.flippedId = FIELD_ON[this.boardSide] === field ? null : id;
     this.select(id, false);
     this.reveal(id);
@@ -686,7 +682,7 @@ export class BeatBoard {
       columns.map(({ cards }) => cards.length),
     );
     this.columns.show(columns);
-    this.columns.place(this.layout);
+    this.columns.place(columns, this.layout);
     setStyle(this.board, "width", pixels(this.layout.width));
     setStyle(this.board, "height", pixels(this.layout.height));
     columns.forEach(({ cards }, column) => {

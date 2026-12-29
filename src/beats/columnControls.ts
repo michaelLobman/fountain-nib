@@ -1,6 +1,11 @@
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
-import { createElement, createTrashButton, pixels } from "./domElements";
+import {
+  createElement,
+  createTrashButton,
+  onPress,
+  pixels,
+} from "./domElements";
 
 export interface ColumnHost {
   readonly startNaming: (id: string) => void;
@@ -24,7 +29,6 @@ const UNNAMED_CLASS = "fn-column-unnamed";
 export class ColumnControls {
   private readonly elements = new Map<string, ColumnElement>();
   readonly addColumn: HTMLButtonElement;
-  private ids: readonly string[] = [];
 
   constructor(
     private readonly board: HTMLElement,
@@ -40,9 +44,9 @@ export class ColumnControls {
   }
 
   show(columns: readonly BoardColumn[]): void {
-    this.ids = columns.map(({ id }) => id);
+    const ids = new Set(columns.map(({ id }) => id));
     for (const [id, { root }] of this.elements) {
-      if (this.ids.includes(id)) continue;
+      if (ids.has(id)) continue;
       this.elements.delete(id);
       root.remove();
     }
@@ -55,9 +59,9 @@ export class ColumnControls {
     }
   }
 
-  place(layout: BoardLayout): void {
+  place(columns: readonly BoardColumn[], layout: BoardLayout): void {
     layout.columns.forEach(({ x, y, height, cardsEnd }, i) => {
-      const element = this.elements.get(this.ids[i] ?? "");
+      const element = this.elements.get(columns[i]?.id ?? "");
       if (!element) return;
       const { style } = element.root;
       style.left = pixels(x);
@@ -143,14 +147,4 @@ function addButton(
   add.textContent = label;
   onPress(add, press);
   return add;
-}
-
-function onPress(button: HTMLButtonElement, press: () => void): void {
-  button.addEventListener("mousedown", (event) => {
-    event.preventDefault();
-  });
-  button.addEventListener("click", (event) => {
-    event.stopPropagation();
-    press();
-  });
 }

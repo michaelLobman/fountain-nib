@@ -70,3 +70,13 @@ export function createIcon(
   svg.append(line);
   return svg;
 }
+
+export function onPress(button: HTMLButtonElement, press: () => void): void {
+  button.addEventListener("mousedown", (event) => {
+    event.preventDefault();
+  });
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    press();
+  });
+}

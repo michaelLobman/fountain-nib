@@ -233,26 +233,20 @@ function descriptionFrom(lines: readonly string[]): string {
 }
 
 function itemText(item: BoardItem): string {
+  const { source } = item;
+  if (source !== undefined) {
+    const lines = linesOf(source);
+    const original = isColumn(item) ? columnFrom(lines) : cardFrom(lines);
+    if (sameItem(original, item)) return source;
+  }
   return isColumn(item) ? columnText(item) : cardText(item);
 }
 
-function columnText(column: Column): string {
-  if (
-    column.source !== undefined &&
-    sameItem(columnFrom(linesOf(column.source)), column)
-  ) {
-    return column.source;
-  }
-  return `${column.name === "" ? "#" : `# ${column.name}`}\n${column.hidden}`;
+function columnText({ name, hidden }: Column): string {
+  return `${name === "" ? "#" : `# ${name}`}\n${hidden}`;
 }
 
 function cardText(card: Card): string {
-  if (
-    card.source !== undefined &&
-    sameCard(cardFrom(linesOf(card.source)), card)
-  ) {
-    return card.source;
-  }
   const description = card.description === "" ? "" : `\n${card.description}\n`;
   return `${headingLine(card)}\n${description}\n`;
 }
