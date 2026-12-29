@@ -14,7 +14,7 @@ const SAMPLE: Card[] = [
 const EMPTY: Card = { title: "", description: "", color: "sky" };
 
 function boardOf(cards: readonly Card[], preamble = ""): Board {
-  return { preamble, cards };
+  return { preamble, items: cards };
 }
 
 let container: HTMLElement;
@@ -879,7 +879,7 @@ describe("BeatBoard", () => {
       const onDisk = parseBoard(
         writeBoard({
           preamble: "---\nupdated: now\n---\n",
-          cards: board.cards(),
+          items: board.cards(),
         }),
       );
       board.show(

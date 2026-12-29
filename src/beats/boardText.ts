@@ -25,9 +25,22 @@ export interface Card {
   readonly source?: string;
 }
 
+export interface Column {
+  readonly name: string;
+  readonly hidden: string;
+  readonly source?: string;
+}
+
+export type BoardItem = Card | Column;
+
 export interface Board {
   readonly preamble: string;
-  readonly cards: readonly Card[];
+  readonly items: readonly BoardItem[];
+}
+
+interface Heading {
+  readonly line: number;
+  readonly kind: "column" | "card";
 }
 
 export interface CardHeading {
@@ -41,6 +54,7 @@ export const EMPTY_CARD: Card = {
   color: DEFAULT_CARD_COLOR,
 };
 
+const COLUMN_HEADING = /^ {0,3}#(?:[ \t]+(.*?))?[ \t]*\r?$/;
 const CARD_HEADING = /^ {0,3}##(?:[ \t]+(.*?))?[ \t]*\r?$/;
 const COLOR_MARKER = /(?:^|[ \t]+)%%([a-z]+)%%$/i;
 const COMMENT_MARK = "%%";
@@ -51,20 +65,20 @@ const LINE_BREAKS = /[ \t]*[\r\n]+[ \t]*/g;
 
 export function parseBoard(text: string): Board {
   const lines = linesOf(text);
-  const starts = findCardHeadings(lines.map(withoutEnding));
-  const preambleEnd = starts[0] ?? lines.length;
+  const headings = findHeadings(lines.map(withoutEnding));
   return {
-    preamble: lines.slice(0, preambleEnd).join(""),
-    cards: starts.map((start, i) =>
-      cardFrom(lines.slice(start, starts[i + 1] ?? lines.length)),
-    ),
+    preamble: lines.slice(0, headings[0]?.line ?? lines.length).join(""),
+    items: headings.map(({ line, kind }, i) => {
+      const own = lines.slice(line, headings[i + 1]?.line ?? lines.length);
+      return kind === "column" ? columnFrom(own) : cardFrom(own);
+    }),
   };
 }
 
 export function writeBoard(board: Board): string {
   const pieces: string[] = [];
   let endsLine = true;
-  for (const piece of [board.preamble, ...board.cards.map(cardText)]) {
+  for (const piece of [board.preamble, ...board.items.map(itemText)]) {
     if (piece === "") continue;
     if (!endsLine) pieces.push("\n");
     pieces.push(piece);
@@ -78,10 +92,20 @@ export function normalizeBoard(board: Board): Board {
 }
 
 export function cardHeadings(lines: readonly string[]): CardHeading[] {
-  return findCardHeadings(lines).map((line) => ({
-    line,
-    color: headingParts(lines[line] ?? "").color,
-  }));
+  return findHeadings(lines)
+    .filter(({ kind }) => kind === "card")
+    .map(({ line }) => ({
+      line,
+      color: headingParts(lines[line] ?? "").color,
+    }));
+}
+
+export function isColumn(item: BoardItem): item is Column {
+  return "name" in item;
+}
+
+export function isCard(item: BoardItem): item is Card {
+  return !isColumn(item);
 }
 
 export function singleLineTitle(title: string): string {
@@ -104,24 +128,31 @@ export function changedCard(
   };
 }
 
-export function savedForm(card: Card): Card {
-  const plain = changedCard(card, {});
-  return (
-    parseBoard(writeBoard({ preamble: "", cards: [plain] })).cards[0] ?? plain
-  );
+export function savedForm(item: BoardItem): BoardItem {
+  return parseBoard(itemText(item)).items[0] ?? item;
 }
 
-export function sameCards(a: readonly Card[], b: readonly Card[]): boolean {
+export function sameItems(
+  a: readonly BoardItem[],
+  b: readonly BoardItem[],
+): boolean {
   return (
     a.length === b.length &&
-    a.every((card, i) => {
+    a.every((item, i) => {
       const other = b[i];
-      return other !== undefined && sameCard(card, other);
+      return other !== undefined && sameItem(item, other);
     })
   );
 }
 
-export function sameCard(a: Card, b: Card): boolean {
+export function sameItem(a: BoardItem, b: BoardItem): boolean {
+  if (isColumn(a)) {
+    return isColumn(b) && a.name === b.name && a.hidden === b.hidden;
+  }
+  return isCard(b) && sameCard(a, b);
+}
+
+function sameCard(a: Card, b: Card): boolean {
   return (
     a.title === b.title &&
     a.description === b.description &&
@@ -129,8 +160,8 @@ export function sameCard(a: Card, b: Card): boolean {
   );
 }
 
-function findCardHeadings(lines: readonly string[]): number[] {
-  const headings: number[] = [];
+function findHeadings(lines: readonly string[]): Heading[] {
+  const headings: Heading[] = [];
   let fence: OpenFence | null = null;
   let inComment = false;
   for (let i = findFrontmatterEnd(lines) + 1; i < lines.length; i++) {
@@ -142,7 +173,10 @@ function findCardHeadings(lines: readonly string[]): number[] {
     if (!inComment) {
       fence = parseFenceOpening(line);
       if (fence) continue;
-      if (CARD_HEADING.test(line)) headings.push(i);
+      if (CARD_HEADING.test(line)) headings.push({ line: i, kind: "card" });
+      else if (COLUMN_HEADING.test(line)) {
+        headings.push({ line: i, kind: "column" });
+      }
     }
     if (commentMarks(line) % 2 === 1) inComment = !inComment;
   }
@@ -154,6 +188,15 @@ function commentMarks(line: string): number {
     " ".repeat(code.length),
   );
   return outsideCode.split(COMMENT_MARK).length - 1;
+}
+
+function columnFrom(lines: readonly string[]): Column {
+  const [heading = "", ...hidden] = lines;
+  return {
+    name: (COLUMN_HEADING.exec(withoutEnding(heading))?.[1] ?? "").trim(),
+    hidden: hidden.join(""),
+    source: lines.join(""),
+  };
 }
 
 function cardFrom(lines: readonly string[]): Card {
@@ -181,6 +224,20 @@ function descriptionFrom(lines: readonly string[]): string {
   while (start < end && BLANK.test(lines[start] ?? "")) start++;
   while (end > start && BLANK.test(lines[end - 1] ?? "")) end--;
   return lines.slice(start, end).join("\n");
+}
+
+function itemText(item: BoardItem): string {
+  return isColumn(item) ? columnText(item) : cardText(item);
+}
+
+function columnText(column: Column): string {
+  if (
+    column.source !== undefined &&
+    sameItem(columnFrom(linesOf(column.source)), column)
+  ) {
+    return column.source;
+  }
+  return `${column.name === "" ? "#" : `# ${column.name}`}\n${column.hidden}`;
 }
 
 function cardText(card: Card): string {

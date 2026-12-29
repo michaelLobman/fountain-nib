@@ -1025,30 +1025,45 @@ it's still readable without the plugin.
 beats: true
 ---
 
+# Act One
+
 ## Mike hates his software
 
 He loses a page to autoformatting.
 
+# Act Two
+
 ## He builds his own %%orange%%
 ```
 
+- Each `#` line starts a column, and its text is the column's name; a bare
+  `#` is a column with no name. The cards under it, up to the next `#`, are
+  the column's. Cards above the first `#` form a first column with no name,
+  so a note with no `#` is one unnamed column. _Why `#`:_ cards stay `##`,
+  so boards made before columns still work, and Obsidian shows a note's
+  file name as its title, never a `#` line. `##` columns with `###` cards
+  were rejected because they would break those boards.
+- Text between a `#` line and its first card is kept in the note and not
+  shown on the board. Renaming a column rewrites only its `#` line.
+
 - Each `##` heading (up to three spaces in, as in Markdown) is a card's
-  title. A card owns everything up to the next `##`: its description is
-  that text, raw, shown and edited as plain text on the card, `#` and `###`
+  title. A card owns everything up to the next `#` or `##`: its description
+  is that text, raw, shown and edited as plain text on the card, `###`
   lines, lists, and embeds included. Blank lines around it aren't shown.
   Moving a card moves all of its text.
 - A heading inside a fenced code block, a `%% %%` comment, or the
-  frontmatter isn't a card. Setext headings (a line underlined with `---`)
+  frontmatter isn't a card or a column. Setext headings (a line underlined with `---`)
   are description text.
-- **Nothing is lost:** frontmatter and anything above the first card are the
-  only text the board doesn't show, and they're written back exactly. A
-  card the board didn't change keeps its exact text (`parseBoard` keeps each
-  card's `source`), so opening a board without changing it doesn't change
+- **Nothing is lost:** frontmatter, anything above the first card or
+  column, and the text under a `#` line are the only text the board doesn't
+  show, and they're written back exactly. A card or column the board didn't
+  change keeps its exact text (`parseBoard` keeps each one's `source`), so opening a board without changing it doesn't change
   the file, and moving a card doesn't reformat it. A card that was edited
   is written in the usual form: `## Title`, a blank line, the description,
   a blank line. No positions or IDs are written.
-- **A typed `## ` line splits the card:** once typing stops, the board
-  reads its cards back from the text it would write (`normalizeBoard`), so
+- **A typed `## ` line splits the card,** and a typed `# ` line starts a
+  column there: once typing stops, the board
+  reads itself back from the text it would write (`normalizeBoard`), so
   the board always matches the file. The same goes for a code fence or
   comment opened in a description: the cards after it become part of it,
   as they are in the note, and undo brings them back. There is no escaping.
@@ -1090,12 +1105,13 @@ He loses a page to autoformatting.
 - **Command:** **Make this note a beat board** adds `beats: true` and shows
   the board. It's offered only for Markdown notes that aren't scripts or
   boards already. Text already in the note with no `##` headings stays as
-  it is, above the first card, so the board starts empty.
+  it is, above the first card, so the board starts with no cards. A `#`
+  line already in the note becomes a column.
 - Clicks and keys are checked with a duck-typed element test
   (`beats/domElements.ts`) rather than `instanceof`, because a board in a
   popout window has that window's element classes.
-- Not in this version: act headings of any kind (a `#` line is description
-  text), reordering a script's scenes from cards, free placement, links
+- Not in this version: reordering columns, column colors or
+  descriptions, reordering a script's scenes from cards, free placement, links
   between cards, and turning beats into scenes.
 
 ## Architecture
@@ -1106,8 +1122,8 @@ src/
   fountain/     Pure logic, no Obsidian or DOM imports: the classifier and its
                 incremental update, Markdown regions, inline text and emphasis,
                 the title page, capitals, and the script-note rule.
-  beats/        The beat board, no Obsidian imports: reading and writing cards,
-                the grid, undo history, which view a pane should switch to
+  beats/        The beat board, no Obsidian imports: reading and writing
+                cards and columns, the grid, undo history, which view a pane should switch to
                 (`paneSwitch`), and the board itself (DOM only).
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.

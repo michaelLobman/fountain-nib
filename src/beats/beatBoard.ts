@@ -4,21 +4,22 @@ import {
   cardColorNamed,
   changedCard,
   normalizeBoard,
-  sameCards,
+  sameItems,
   savedForm,
   singleLineTitle,
 } from "./boardText";
-import type { Board, Card, CardColor } from "./boardText";
+import type { Board, BoardItem, Card, CardColor } from "./boardText";
 import {
   inserted,
+  isCardEntry,
   matchEntries,
   moved,
   nearestMatch,
   sameEntries,
-  withCard,
+  withItem,
   withIdAt,
 } from "./boardEntries";
-import type { BoardEntry } from "./boardEntries";
+import type { BoardEntry, CardEntry } from "./boardEntries";
 import {
   CARD_CLASS,
   COLOR_BUTTON_CLASS,
@@ -70,13 +71,13 @@ interface Snapshot {
 interface KeptTyping {
   readonly id: string;
   readonly index: number;
-  readonly card: Card;
+  readonly item: BoardItem;
 }
 
 interface Typing {
   readonly id: string;
   readonly before: Snapshot;
-  readonly saved: readonly Card[];
+  readonly saved: readonly BoardItem[];
 }
 
 const SELECTED_CLASS = "fn-card-selected";
@@ -213,12 +214,12 @@ export class BeatBoard {
     return this.history.canUndo;
   }
   contents(): Board {
-    return { preamble: this.preamble, cards: this.cards() };
+    return { preamble: this.preamble, items: this.items() };
   }
 
   markSaved(): void {
     if (!this.typing) return;
-    const typed = this.entries[this.indexOf(this.typing.id)]?.card;
+    const typed = this.entries[this.indexOf(this.typing.id)]?.item;
     if (!typed) return;
     const latest = this.typing.saved.at(-1);
     this.typing = {
@@ -228,7 +229,15 @@ export class BeatBoard {
   }
 
   cards(): Card[] {
-    return this.entries.map((entry) => entry.card);
+    return this.cardEntries().map((entry) => entry.item);
+  }
+
+  private items(): BoardItem[] {
+    return this.entries.map((entry) => entry.item);
+  }
+
+  private cardEntries(entries = this.entries): CardEntry[] {
+    return entries.filter(isCardEntry);
   }
 
   load(board: Board): void {
@@ -239,28 +248,28 @@ export class BeatBoard {
 
   show(board: Board): void {
     this.abortDrag();
-    const kept = this.typing ? this.keptTyping(this.typing, board.cards) : null;
+    const kept = this.typing ? this.keptTyping(this.typing, board.items) : null;
     if (!kept) this.stopTypingForLoad();
     const typing = this.typing;
-    const cardsUnchanged = sameCards(
-      this.cards(),
-      kept ? withTypedCard(board.cards, kept) : board.cards,
+    const itemsUnchanged = sameItems(
+      this.items(),
+      kept ? withTypedItem(board.items, kept) : board.items,
     );
     const carry = (snapshot: Snapshot): Snapshot =>
       withPreamble(snapshot, this.preamble, board.preamble);
-    if (cardsUnchanged) this.history.update(carry);
+    if (itemsUnchanged) this.history.update(carry);
     else this.history.clear();
     this.preamble = board.preamble;
-    this.entries = this.matched(board.cards);
+    this.entries = this.matched(board.items);
     if (kept) {
       this.entries = withIdAt(this.entries, kept.index, kept.id, () =>
         this.newId(),
       );
       this.typing =
-        cardsUnchanged && typing
+        itemsUnchanged && typing
           ? { ...typing, before: carry(typing.before) }
           : { id: kept.id, before: this.snapshot(), saved: [] };
-      this.entries = withCard(this.entries, kept.id, kept.card);
+      this.entries = withItem(this.entries, kept.id, kept.item);
     }
     this.render();
     if (kept) this.options.onChange();
@@ -287,7 +296,7 @@ export class BeatBoard {
 
   addCard(): void {
     this.finishTyping();
-    const entry = { id: this.newId(), card: EMPTY_CARD };
+    const entry = { id: this.newId(), item: EMPTY_CARD };
     const selected = this.indexOf(this.selectedId);
     const at = selected === -1 ? this.entries.length : selected + 1;
     this.commit(inserted(this.entries, at, entry));
@@ -319,12 +328,13 @@ export class BeatBoard {
 
   private removeCard(id: string): void {
     this.finishTyping();
-    const index = this.indexOf(id);
-    const title = this.entries[index]?.card.title;
+    const index = this.cardIndexOf(id);
+    const title = this.cardWithId(id)?.title;
     if (title === undefined) return;
     this.commit(this.entries.filter((entry) => entry.id !== id));
     const afterDelete = this.entries;
-    const next = this.entries[Math.min(index, this.entries.length - 1)];
+    const cards = this.cardEntries();
+    const next = cards[Math.min(index, cards.length - 1)];
     this.select(next?.id ?? null, true);
     if (!next) this.board.focus();
     this.options.onDelete(title, () => {
@@ -334,19 +344,18 @@ export class BeatBoard {
 
   private paint(id: string, color: CardColor): void {
     this.pickingId = null;
-    const entry = this.entries[this.indexOf(id)];
-    if (!entry || entry.card.color === color) {
+    const card = this.cardWithId(id);
+    if (!card || card.color === color) {
       this.updateClasses();
       return;
     }
     if (this.typing) this.recordTypingStep(this.typing);
-    this.commit(withCard(this.entries, id, changedCard(entry.card, { color })));
+    this.commit(withItem(this.entries, id, changedCard(card, { color })));
     if (this.typing) this.typing = { ...this.typing, before: this.snapshot() };
   }
 
-  private moveCard(from: number, to: number): void {
-    const id = this.entries[from]?.id ?? null;
-    this.commit(moved(this.entries, from, to));
+  private moveCard(id: string, to: number): void {
+    this.commit(this.movedCard(this.entries, id, to));
     this.select(id, true);
   }
 
@@ -378,7 +387,7 @@ export class BeatBoard {
   }
 
   flipAllCards(): void {
-    if (this.entries.length === 0) return;
+    if (this.elements.size === 0) return;
     if (this.typing) this.selectWithoutTyping(this.typing.id);
     this.pickingId = null;
     this.boardSide = opposite(this.boardSide);
@@ -397,12 +406,9 @@ export class BeatBoard {
     this.flippedId = null;
     const element = this.elements.get(typing.id);
     if (element) element.description.scrollTop = 0;
-    const normalized = normalizeBoard({
-      preamble: this.preamble,
-      cards: this.cards(),
-    });
+    const normalized = normalizeBoard(this.contents());
     this.preamble = normalized.preamble;
-    this.entries = this.matched(normalized.cards);
+    this.entries = this.matched(normalized.items);
     this.recordTypingStep(typing);
     this.render();
     if (element) fitCards([element]);
@@ -420,16 +426,16 @@ export class BeatBoard {
 
   private keptTyping(
     typing: Typing,
-    cards: readonly Card[],
+    items: readonly BoardItem[],
   ): KeptTyping | null {
     const position = this.indexOf(typing.id);
-    const typed = this.entries[position]?.card;
+    const typed = this.entries[position]?.item;
     const before = typing.before.entries.find(
       (entry) => entry.id === typing.id,
-    )?.card;
+    )?.item;
     if (!typed || !before) return null;
-    const index = nearestMatch(cards, [before, ...typing.saved], position);
-    return index === -1 ? null : { id: typing.id, index, card: typed };
+    const index = nearestMatch(items, [before, ...typing.saved], position);
+    return index === -1 ? null : { id: typing.id, index, item: typed };
   }
 
   private stopTypingForLoad(): void {
@@ -471,21 +477,22 @@ export class BeatBoard {
   }
 
   private render(): void {
-    const ids = new Set(this.entries.map((entry) => entry.id));
+    const cards = this.cardEntries();
+    const ids = new Set(cards.map((entry) => entry.id));
     for (const [id, element] of this.elements) {
       if (ids.has(id)) continue;
       element.root.remove();
       this.elements.delete(id);
     }
     const changed: CardElement[] = [];
-    for (const { id, card } of this.entries) {
+    for (const { id, item } of cards) {
       let element = this.elements.get(id);
       if (!element) {
         element = createCardElement(this.board.ownerDocument, id);
         this.board.append(element.root);
         this.elements.set(id, element);
       }
-      if (showCard(element, card)) changed.push(element);
+      if (showCard(element, item)) changed.push(element);
     }
     this.orderElements();
     if (this.selectedId !== null && !ids.has(this.selectedId)) {
@@ -495,9 +502,9 @@ export class BeatBoard {
       this.pickingId = null;
     }
     this.updateClasses();
-    this.emptyHint.hidden = this.entries.length > 0;
-    if (this.entries.length === 0) this.resetEmptyBoard();
-    this.flipAll.hidden = this.entries.length === 0;
+    this.emptyHint.hidden = cards.length > 0;
+    if (cards.length === 0) this.resetEmptyBoard();
+    this.flipAll.hidden = cards.length === 0;
     this.layout();
     fitCards(changed);
   }
@@ -556,7 +563,7 @@ export class BeatBoard {
   private placeCards(): void {
     const { cardWidth, cardHeight } = this.grid;
     const dragging = this.drag.cardId;
-    const shown = this.dragOrder ?? this.entries;
+    const shown = this.cardEntries(this.dragOrder ?? this.entries);
     setStyle(
       this.board,
       "height",
@@ -582,7 +589,7 @@ export class BeatBoard {
   }
 
   private reveal(id: string | null): void {
-    const index = this.indexOf(id);
+    const index = this.cardIndexOf(id);
     if (index === -1) return;
     const { y } = cardPosition(this.grid, index);
     const top = y - this.grid.top;
@@ -614,12 +621,14 @@ export class BeatBoard {
   private dragTo(id: string, point: Point): void {
     const root = this.elements.get(id)?.root;
     const order = this.dragOrder;
-    const from = order?.findIndex((entry) => entry.id === id) ?? -1;
-    if (!root || !order || from === -1) return;
+    if (!root || !order) return;
+    const cards = this.cardEntries(order);
+    const from = cards.findIndex((entry) => entry.id === id);
+    if (from === -1) return;
     root.style.transform = `${translate(point)} ${DRAG_TILT}`;
-    const to = indexAt(this.grid, point, order.length);
+    const to = indexAt(this.grid, point, cards.length);
     if (to !== from) {
-      this.dragOrder = moved(order, from, to);
+      this.dragOrder = this.movedCard(order, id, to);
       this.placeCards();
     }
     this.slot.style.width = pixels(this.grid.cardWidth);
@@ -694,18 +703,18 @@ export class BeatBoard {
   private onInput(event: Event): void {
     const id = this.cardAt(event.target)?.id;
     const element = id ? this.elements.get(id) : undefined;
-    const entry = this.entries[this.indexOf(id ?? null)];
-    if (!id || !element || !entry || this.typing?.id !== id) return;
+    const card = this.cardWithId(id ?? null);
+    if (!id || !element || !card || this.typing?.id !== id) return;
     const title = singleLineTitle(element.title.value);
     if (title !== element.title.value) element.title.value = title;
     showTitleText(element);
     showHasDescription(element);
     if (event.target === element.title) fitTitleField(element.title);
     else fitCards([element]);
-    this.entries = withCard(
+    this.entries = withItem(
       this.entries,
       id,
-      changedCard(entry.card, {
+      changedCard(card, {
         title,
         description: element.description.value,
       }),
@@ -812,7 +821,7 @@ export class BeatBoard {
       return;
     }
     const id = this.selectedId;
-    const index = this.indexOf(id);
+    const index = this.cardIndexOf(id);
     if (!id || index === -1) return;
     const color = COLOR_KEYS.get(event.key);
     const direction = ARROWS[event.key];
@@ -839,15 +848,25 @@ export class BeatBoard {
   }
 
   private onArrow(index: number, direction: Direction, move: boolean): void {
-    const to = neighborIndex(
-      index,
-      direction,
-      this.grid.columns,
-      this.entries.length,
+    const cards = this.cardEntries();
+    const id = cards[index]?.id;
+    const to = neighborIndex(index, direction, this.grid.columns, cards.length);
+    if (to === null || !id) return;
+    if (move) this.moveCard(id, to);
+    else this.select(cards[to]?.id ?? null, true);
+  }
+
+  private movedCard(
+    entries: readonly BoardEntry[],
+    id: string,
+    to: number,
+  ): BoardEntry[] {
+    const target = this.cardEntries(entries)[to]?.id;
+    return moved(
+      entries,
+      entries.findIndex((entry) => entry.id === id),
+      entries.findIndex((entry) => entry.id === target),
     );
-    if (to === null) return;
-    if (move) this.moveCard(index, to);
-    else this.select(this.entries[to]?.id ?? null, true);
   }
 
   private isBoardTarget(target: EventTarget | null): boolean {
@@ -869,18 +888,29 @@ export class BeatBoard {
       : this.entries.findIndex((entry) => entry.id === id);
   }
 
-  private matched(cards: readonly Card[]): BoardEntry[] {
-    return matchEntries(this.entries, cards, () => this.newId());
+  private cardIndexOf(id: string | null): number {
+    return this.cardEntries().findIndex((entry) => entry.id === id);
+  }
+
+  private cardWithId(id: string | null): Card | undefined {
+    return this.cardEntries().find((entry) => entry.id === id)?.item;
+  }
+
+  private matched(items: readonly BoardItem[]): BoardEntry[] {
+    return matchEntries(this.entries, items, () => this.newId());
   }
 
   private newId(): string {
     this.nextId += 1;
-    return `card-${String(this.nextId)}`;
+    return `item-${String(this.nextId)}`;
   }
 }
 
-function withTypedCard(cards: readonly Card[], kept: KeptTyping): Card[] {
-  return cards.map((card, i) => (i === kept.index ? kept.card : card));
+function withTypedItem(
+  items: readonly BoardItem[],
+  kept: KeptTyping,
+): BoardItem[] {
+  return items.map((item, i) => (i === kept.index ? kept.item : item));
 }
 
 function withPreamble(

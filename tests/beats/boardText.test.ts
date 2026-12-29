@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   cardHeadings,
+  isCard,
+  isColumn,
   normalizeBoard,
   parseBoard,
   singleLineTitle,
   writeBoard,
 } from "../../src/beats/boardText";
-import type { Card } from "../../src/beats/boardText";
+import type { Board, BoardItem, Card, Column } from "../../src/beats/boardText";
 import { seededRandom } from "../support/randomEdits";
 
 const NOTE = `---
@@ -20,19 +22,38 @@ He loses a page to autoformatting.
 ## He builds his own %%orange%%
 `;
 
+function cardsIn(board: Board): Card[] {
+  return board.items.filter(isCard);
+}
+
+function columnsOf(text: string): Pick<Column, "name" | "hidden">[] {
+  return parseBoard(text)
+    .items.filter(isColumn)
+    .map(({ name, hidden }) => ({ name, hidden }));
+}
+
+function outlineOf(text: string): string[] {
+  return parseBoard(text).items.map((item) =>
+    isColumn(item) ? `# ${item.name}` : item.title,
+  );
+}
+
 function cardsOf(
   text: string,
 ): Pick<Card, "title" | "description" | "color">[] {
-  return parseBoard(text).cards.map(({ title, description, color }) => ({
+  return cardsIn(parseBoard(text)).map(({ title, description, color }) => ({
     title,
     description,
     color,
   }));
 }
 
-function edited(text: string, change: (cards: Card[]) => Card[]): string {
+function edited(
+  text: string,
+  change: (items: BoardItem[]) => BoardItem[],
+): string {
   const board = parseBoard(text);
-  return writeBoard({ ...board, cards: change([...board.cards]) });
+  return writeBoard({ ...board, items: change([...board.items]) });
 }
 
 describe("parseBoard", () => {
@@ -54,15 +75,15 @@ describe("parseBoard", () => {
     );
   });
 
-  it("reads a note with no ## headings as an empty board", () => {
-    const text = "---\nbeats: true\n---\n# Outline\n\nIdeas.\n";
-    expect(parseBoard(text)).toEqual({ preamble: text, cards: [] });
+  it("reads a note with no headings as an empty board", () => {
+    const text = "---\nbeats: true\n---\nOutline\n\nIdeas.\n";
+    expect(parseBoard(text)).toEqual({ preamble: text, items: [] });
   });
 
-  it("gives a card everything up to the next ##, other headings included", () => {
-    const text = "## One\n# Act\n### Beat\n- a list\n![[image.png]]\n## Two\n";
+  it("gives a card everything up to the next # or ##, smaller headings included", () => {
+    const text = "## One\n### Beat\n- a list\n![[image.png]]\n## Two\n";
     expect(cardsOf(text)[0]?.description).toBe(
-      "# Act\n### Beat\n- a list\n![[image.png]]",
+      "### Beat\n- a list\n![[image.png]]",
     );
   });
 
@@ -111,7 +132,7 @@ describe("parseBoard", () => {
     ]);
   });
 
-  it.each(["#", "###", "##x", "    ## indented code"])(
+  it.each(["###", "#tag", "##x", "    ## indented code"])(
     "doesn't read %j as a card",
     (line) => {
       expect(cardsOf(`${line}\n`)).toEqual([]);
@@ -126,6 +147,73 @@ describe("parseBoard", () => {
   });
 });
 
+describe("columns", () => {
+  it("starts a column at each # line, before the cards under it", () => {
+    expect(outlineOf("# Act One\n## A\n## B\n# Act Two\n## C\n")).toEqual([
+      "# Act One",
+      "A",
+      "B",
+      "# Act Two",
+      "C",
+    ]);
+  });
+
+  it("keeps cards above the first # line first, outside any named column", () => {
+    expect(outlineOf("## A\n# Act One\n## B\n")).toEqual([
+      "A",
+      "# Act One",
+      "B",
+    ]);
+  });
+
+  it.each([
+    ["#", ""],
+    ["#   ", ""],
+    ["  #  Act One  ", "Act One"],
+    ["# Act One %%orange%%", "Act One %%orange%%"],
+  ])("reads %j as a column named %j", (line, name) => {
+    expect(columnsOf(`${line}\n`)).toEqual([{ name, hidden: "" }]);
+  });
+
+  it("keeps the text between a # line and its first card as hidden text", () => {
+    expect(columnsOf("# Act One\n\nThe setup.\n### Why\n## A\n")).toEqual([
+      { name: "Act One", hidden: "\nThe setup.\n### Why\n" },
+    ]);
+  });
+
+  it.each([["```\n# Not a column\n```"], ["%%\n# Not a column\n%%"]])(
+    "doesn't read a # line inside %j as a column",
+    (block) => {
+      expect(outlineOf(`## Card\n${block}\n`)).toEqual(["Card"]);
+    },
+  );
+
+  it("renames a column, keeping its hidden text and its cards as they were", () => {
+    const text = "#  Act \nThe setup.\n\n##  A\nOne\n";
+    expect(
+      edited(text, (items) =>
+        items.map((item) =>
+          isColumn(item) ? { ...item, name: "Act One" } : item,
+        ),
+      ),
+    ).toBe("# Act One\nThe setup.\n\n##  A\nOne\n");
+  });
+
+  it("writes a column with no name as a bare #", () => {
+    expect(
+      writeBoard({ preamble: "", items: [{ name: "", hidden: "\n" }] }),
+    ).toBe("#\n\n");
+  });
+
+  it("starts a column where a description gets a # line", () => {
+    const board = normalizeBoard({
+      preamble: "",
+      items: [{ title: "One", description: "First\n# Act Two", color: "sky" }],
+    });
+    expect(outlineOf(writeBoard(board))).toEqual(["One", "# Act Two"]);
+  });
+});
+
 describe("writeBoard", () => {
   it.each([
     ["the sample note", NOTE],
@@ -135,6 +223,8 @@ describe("writeBoard", () => {
     ["headings without blank lines", "## A\nOne\n## B\nTwo\n"],
     ["extra blank lines and spaces", "##  A  \n\n\n  Text  \n\n\n\n## B ##\n"],
     ["Windows line endings", "## One\r\n\r\nText\r\n"],
+    ["columns", "# Act  One \n\nSetup.\n## A\n#\n\n# Act Two\n## B"],
+    ["cards above the first column", "Notes\n## A\n\n# Act One\n## B\n"],
     ["fences and comments", "## A\n```\n## x\n```\n%%\n## y\n%%\n"],
   ])("writes %s back exactly as it was", (_name, text) => {
     expect(writeBoard(parseBoard(text))).toBe(text);
@@ -152,6 +242,7 @@ describe("writeBoard", () => {
       "```",
       "%%",
       "# Act",
+      "#",
       "---",
       "beats: true",
       "`%%`",
@@ -168,14 +259,14 @@ describe("writeBoard", () => {
 
   it("moves a card with all of its text", () => {
     const text = "## A\nOne\n\n## B\nTwo\n";
-    expect(edited(text, (cards) => cards.reverse())).toBe(
+    expect(edited(text, (items) => items.reverse())).toBe(
       "## B\nTwo\n## A\nOne\n\n",
     );
   });
 
   it("ends a moved last card's text before the next card", () => {
     const text = "## A\n\n## B\nNo final newline";
-    expect(edited(text, (cards) => cards.reverse())).toBe(
+    expect(edited(text, (items) => items.reverse())).toBe(
       "## B\nNo final newline\n## A\n\n",
     );
   });
@@ -190,9 +281,9 @@ describe("writeBoard", () => {
   it("writes an edited card in the usual form, keeping the others as they were", () => {
     const text = "##   A  \nOne\n##  B\nTwo\n";
     expect(
-      edited(text, (cards) =>
-        cards.map((card, i) =>
-          i === 0 ? { ...card, description: "Changed" } : card,
+      edited(text, (items) =>
+        items.map((item, i) =>
+          i === 0 ? { ...item, description: "Changed" } : item,
         ),
       ),
     ).toBe("## A\n\nChanged\n\n##  B\nTwo\n");
@@ -205,7 +296,7 @@ describe("writeBoard", () => {
     [{ title: "", color: "purple" }, "## %%purple%%"],
   ] as const)("writes %j as %j", (card, heading) => {
     expect(
-      writeBoard({ preamble: "", cards: [{ ...card, description: "" }] }),
+      writeBoard({ preamble: "", items: [{ ...card, description: "" }] }),
     ).toBe(`${heading}\n\n`);
   });
 
@@ -213,7 +304,7 @@ describe("writeBoard", () => {
     expect(
       writeBoard({
         preamble: "",
-        cards: [
+        items: [
           { title: "Beat", description: "Line one\nLine two", color: "sky" },
         ],
       }),
@@ -225,7 +316,7 @@ describe("normalizeBoard", () => {
   it("splits a card where its description gets a ## line", () => {
     const board = normalizeBoard({
       preamble: "",
-      cards: [
+      items: [
         {
           title: "One",
           description: "First\n## Two %%green%%\nSecond",
@@ -233,20 +324,20 @@ describe("normalizeBoard", () => {
         },
       ],
     });
-    expect(board.cards.map(({ title, color }) => [title, color])).toEqual([
+    expect(cardsIn(board).map(({ title, color }) => [title, color])).toEqual([
       ["One", "sky"],
       ["Two", "green"],
     ]);
-    expect(board.cards[1]?.description).toBe("Second");
+    expect(cardsIn(board)[1]?.description).toBe("Second");
   });
 
   it("leaves a ## line inside a code block alone", () => {
     const description = "```\n## code\n```";
     const board = normalizeBoard({
       preamble: "",
-      cards: [{ title: "One", description, color: "sky" }],
+      items: [{ title: "One", description, color: "sky" }],
     });
-    expect(board.cards).toHaveLength(1);
+    expect(board.items).toHaveLength(1);
   });
 });
 
@@ -260,9 +351,9 @@ describe("normalizeBoard with an open preamble", () => {
       const preamble = `---\nbeats: true\n---\n${open}`;
       const board = normalizeBoard({
         preamble,
-        cards: [{ title: "Opening", description: "", color: "sky" }],
+        items: [{ title: "Opening", description: "", color: "sky" }],
       });
-      expect(board.cards).toEqual([]);
+      expect(board.items).toEqual([]);
       expect(board.preamble).toBe(`${preamble}## Opening\n\n`);
     },
   );

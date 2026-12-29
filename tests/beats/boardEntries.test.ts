@@ -13,7 +13,7 @@ function card(title: string): Card {
 }
 
 function entries(...titles: string[]): BoardEntry[] {
-  return titles.map((title) => ({ id: title, card: card(title) }));
+  return titles.map((title) => ({ id: title, item: card(title) }));
 }
 
 function idsFor(current: BoardEntry[], ...titles: string[]): string[] {
@@ -47,8 +47,8 @@ describe("matchEntries", () => {
 
   it("gives identical cards distinct ids", () => {
     const current = [
-      { id: "first", card: card("A") },
-      { id: "second", card: card("A") },
+      { id: "first", item: card("A") },
+      { id: "second", item: card("A") },
     ];
     const ids = idsFor(current, "A", "A", "A");
     expect(new Set(ids).size).toBe(3);
@@ -78,7 +78,7 @@ describe("sameEntries", () => {
   it("compares ids and card text", () => {
     expect(sameEntries(entries("A"), entries("A"))).toBe(true);
     expect(sameEntries(entries("A"), entries("B"))).toBe(false);
-    expect(sameEntries(entries("A"), [{ id: "other", card: card("A") }])).toBe(
+    expect(sameEntries(entries("A"), [{ id: "other", item: card("A") }])).toBe(
       false,
     );
   });
