@@ -922,7 +922,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   once when the device is set to reduce motion.
 - **Columns:** a column's name is plain text: tap it to type, and Enter, Esc,
   or a tap elsewhere stops. A column with no name is called
-  **Column 1**, **Column 2**, and so on, by its place on the board. That
+  **Group 1**, **Group 2**, and so on, by its place on the board (**Column 1**
+  was the name until 2026-12-29, and described the layout, not the story). That
   name isn't written in the note, so opening a board never changes it, and
   the numbers stay in order when a column is added or deleted. Naming the first column of cards that have no `#` above them
   writes one there; clearing that name before you stop typing takes it out
