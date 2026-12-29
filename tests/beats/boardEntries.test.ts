@@ -6,6 +6,7 @@ import {
   movedTo,
   placeOf,
   sameEntries,
+  withoutColumn,
 } from "../../src/beats/boardEntries";
 import type { BoardEntry } from "../../src/beats/boardEntries";
 import type { Card } from "../../src/beats/boardText";
@@ -146,6 +147,20 @@ describe("movedTo", () => {
     expect(idsAfter("A", { column: 9, index: 0 })).toEqual(
       list.map((entry) => entry.id),
     );
+  });
+});
+
+describe("withoutColumn", () => {
+  const list = [column("One"), ...entries("A"), column("Two"), ...entries("B")];
+  const idsWithout = (id: string) =>
+    withoutColumn(list, id).map((entry) => entry.id);
+
+  it("leaves the cards to the column before", () => {
+    expect(idsWithout("# Two")).toEqual(["# One", "A", "B"]);
+  });
+
+  it("gives the first column's cards to the next, in story order", () => {
+    expect(idsWithout("# One")).toEqual(["# Two", "A", "B"]);
   });
 });
 

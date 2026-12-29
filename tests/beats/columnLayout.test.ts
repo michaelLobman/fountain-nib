@@ -13,17 +13,24 @@ describe("columns side by side", () => {
   it("gives every column the same fixed width, 20 apart", () => {
     expect(layout.cardWidth).toBe(300);
     expect(layout.columns.map(({ x }) => x)).toEqual([20, 340, 660]);
-    expect(layout.width).toBe(980);
+    expect(layout.width).toBe(1300);
   });
 
   it("is as tall as its longest column, with room for the add button", () => {
-    expect(layout.height).toBe(52 + 3 * 200 + 150);
+    expect(layout.height).toBe(52 + 3 * 200 + 44 + 150);
   });
 
   it("makes every column as tall as the board, so its header stays in view", () => {
     for (const { y, height } of layout.columns) {
       expect([y, height]).toEqual([0, layout.height]);
     }
+  });
+
+  it("puts Add column after the last column and Add card after each one's cards", () => {
+    expect(layout.addColumn).toEqual({ x: 980, y: 52 });
+    expect(layout.columns.map(({ cardsEnd }) => cardsEnd)).toEqual([
+      452, 52, 652,
+    ]);
   });
 
   it("stacks a column's cards under its header", () => {

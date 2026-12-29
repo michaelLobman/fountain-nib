@@ -13,6 +13,7 @@ export interface Place {
 export interface ColumnBox extends Point {
   readonly height: number;
   readonly count: number;
+  readonly cardsEnd: number;
 }
 
 export interface BoardLayout {
@@ -21,31 +22,39 @@ export interface BoardLayout {
   readonly width: number;
   readonly height: number;
   readonly columns: readonly ColumnBox[];
+  readonly addColumn: Point;
 }
 
 const COLUMN_WIDTH = 300;
 const CARD_HEIGHT = 180;
 const GAP = 20;
+const ADD_CARD_HEIGHT = 44;
 export const MARGIN = 20;
 export const CARDS_TOP = 52;
 export const ROOM_BELOW = 150;
 
 export function layoutFor(counts: readonly number[]): BoardLayout {
-  const longest = Math.max(0, ...counts);
-  const height = CARDS_TOP + longest * (CARD_HEIGHT + GAP) + ROOM_BELOW;
+  const height =
+    cardsEnd(Math.max(0, ...counts)) + ADD_CARD_HEIGHT + ROOM_BELOW;
   const stepX = COLUMN_WIDTH + GAP;
   return {
     cardWidth: COLUMN_WIDTH,
     cardHeight: CARD_HEIGHT,
-    width: MARGIN + counts.length * stepX,
+    width: MARGIN + (counts.length + 1) * stepX,
     height,
     columns: counts.map((count, i) => ({
       x: MARGIN + i * stepX,
       y: 0,
       height,
       count,
+      cardsEnd: cardsEnd(count),
     })),
+    addColumn: { x: MARGIN + counts.length * stepX, y: CARDS_TOP },
   };
+}
+
+function cardsEnd(count: number): number {
+  return CARDS_TOP + count * (CARD_HEIGHT + GAP);
 }
 
 export function cardPosition(layout: BoardLayout, place: Place): Point {

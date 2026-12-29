@@ -156,6 +156,15 @@ describe.each([
     ).toBeGreaterThan(3);
   });
 
+  it.each(["card-text-color", "card-placeholder-color"])(
+    "keeps column headers in %s at WCAG AA on the board",
+    (name) => {
+      expect(
+        wcagContrastRatio(color(name), color("board-background")),
+      ).toBeGreaterThan(4.5);
+    },
+  );
+
   it("draws every color's dot in its dark-mode shade", () => {
     const dark = fnColorsSetBy("body.theme-dark");
     for (const name of CARD_COLORS) {

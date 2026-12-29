@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BeatBoard } from "../../src/beats/beatBoard";
+import type { BeatBoardOptions } from "../../src/beats/beatBoard";
 import { parseBoard, writeBoard } from "../../src/beats/boardText";
 import type { Board, Card } from "../../src/beats/boardText";
 import {
@@ -24,16 +25,14 @@ function boardOf(cards: readonly Card[], preamble = ""): Board {
 let container: HTMLElement;
 let board: BeatBoard;
 let onChange: ReturnType<typeof vi.fn<() => void>>;
-let onDelete: ReturnType<
-  typeof vi.fn<(title: string, undo: () => void) => void>
->;
+let onDelete: ReturnType<typeof vi.fn<BeatBoardOptions["onDelete"]>>;
 
 beforeEach(() => {
   document.body.innerHTML = "";
   container = document.createElement("div");
   document.body.append(container);
   onChange = vi.fn<() => void>();
-  onDelete = vi.fn<(title: string, undo: () => void) => void>();
+  onDelete = vi.fn<BeatBoardOptions["onDelete"]>();
   board = new BeatBoard(container, { onChange, onDelete, mobile: false });
   board.show(boardOf(SAMPLE));
 });
@@ -117,11 +116,14 @@ describe("BeatBoard", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("shows a hint only while the board is empty", () => {
-    const hint = container.querySelector<HTMLElement>(".fn-board-empty");
-    expect(hint?.hidden).toBe(true);
+  it("shows an empty board as one unnamed column to add cards to", () => {
     board.show(boardOf([]));
-    expect(hint?.hidden).toBe(false);
+    expect(container.querySelectorAll(".fn-column")).toHaveLength(1);
+    const addCard = container.querySelector(".fn-add-card");
+    if (!addCard) throw new Error("No add card line");
+    click(addCard);
+    expect(titles()).toEqual([""]);
+    expect(board.isTyping).toBe(true);
   });
 
   describe("typing", () => {
@@ -325,15 +327,19 @@ describe("BeatBoard", () => {
 
     it("offers an undo for the delete, so phones can bring a card back", () => {
       press(selectCard("Two"), "Delete");
-      expect(onDelete).toHaveBeenCalledWith("Two", expect.any(Function));
-      onDelete.mock.calls[0]?.[1]();
+      expect(onDelete).toHaveBeenCalledWith(
+        "card",
+        "Two",
+        expect.any(Function),
+      );
+      onDelete.mock.calls[0]?.[2]();
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
 
     it("ignores the delete's undo once something else has changed", () => {
       press(selectCard("Two"), "Delete");
       press(selectCard("Three"), "2");
-      onDelete.mock.calls[0]?.[1]();
+      onDelete.mock.calls[0]?.[2]();
       expect(titles()).toEqual(["One", "Three"]);
       expect(board.cards()[1]?.color).toBe("orange");
     });
@@ -426,7 +432,7 @@ describe("BeatBoard", () => {
     function headers(): string[] {
       return [...container.querySelectorAll(".fn-column-header")].map(
         (header) =>
-          `${header.querySelector(".fn-column-name")?.textContent ?? ""}: ${header.querySelector(".fn-column-count")?.textContent ?? ""}`,
+          `${header.querySelector<HTMLInputElement>(".fn-column-name")?.value ?? ""}: ${header.querySelector(".fn-column-count")?.textContent ?? ""}`,
       );
     }
 
@@ -486,6 +492,140 @@ describe("BeatBoard", () => {
       expect(document.activeElement).toBe(cardElement("B"));
       press(cardElement("B"), "Delete");
       expect(document.activeElement).toBe(boardElement());
+    });
+
+    function column(index: number): HTMLElement {
+      const found =
+        container.querySelectorAll<HTMLElement>(".fn-column")[index];
+      if (!found) throw new Error(`No column ${String(index)}`);
+      return found;
+    }
+
+    function nameField(index: number): HTMLInputElement {
+      const name =
+        column(index).querySelector<HTMLInputElement>(".fn-column-name");
+      if (!name) throw new Error("No name field");
+      return name;
+    }
+
+    function rename(index: number, value: string): HTMLInputElement {
+      const name = nameField(index);
+      name.focus();
+      name.value = value;
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+      return name;
+    }
+
+    function pressButton(selector: string, within: Element = container): void {
+      const button = within.querySelector(selector);
+      if (!button) throw new Error(`No ${selector}`);
+      click(button);
+    }
+
+    it.each(["Enter", "Escape"])(
+      "renames a column until %s, as one undo step",
+      (key) => {
+        const name = rename(1, "Act 1");
+        rename(1, "Act 1, again");
+        press(name, key);
+        expect(board.isTyping).toBe(false);
+        expect(document.activeElement).toBe(boardElement());
+        expect(text()).toBe(COLUMNS.replace("Act One", "Act 1, again"));
+        board.undo();
+        expect(text()).toBe(COLUMNS);
+        expect(board.canUndo).toBe(false);
+      },
+    );
+
+    it("changes nothing when a name is tapped but not typed in", () => {
+      nameField(0).focus();
+      press(nameField(0), "Enter");
+      expect(text()).toBe(COLUMNS);
+      expect(board.canUndo).toBe(false);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("deselects the card when a column is named, so keys can't act on it", () => {
+      const card = selectCard("A");
+      nameField(1).focus();
+      expect(card.classList.contains("fn-card-selected")).toBe(false);
+    });
+
+    it("gives the unnamed column a # line once it's named, keeping the cursor", () => {
+      const name = rename(0, "Prologue");
+      expect(document.activeElement).toBe(name);
+      expect(text()).toBe(`# Prologue\n\n${COLUMNS}`);
+      press(name, "Enter");
+      expect(headers()[0]).toBe("Prologue: 1");
+      board.undo();
+      expect(text()).toBe(COLUMNS);
+    });
+
+    it("leaves no # line when the unnamed column's new name is cleared", () => {
+      rename(0, "P");
+      press(rename(0, ""), "Enter");
+      expect(text()).toBe(COLUMNS);
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("shows a new unnamed column above one that was just named", () => {
+      press(rename(0, "Prologue"), "Enter");
+      board.show(parseBoard(`## New\n${text()}`));
+      expect(headers().slice(0, 2)).toEqual([": 1", "Prologue: 1"]);
+    });
+
+    it("keeps the name being typed when only the text above the board changed", () => {
+      const name = rename(1, "Act 1");
+      board.markSaved();
+      board.show(parseBoard(`Stamped\n${text()}`));
+      expect(board.isTyping).toBe(true);
+      expect(document.activeElement).toBe(name);
+    });
+
+    it("deletes a column, joining its cards to the column before", () => {
+      nameField(1).focus();
+      pressButton(".fn-column-delete", column(1));
+      expect(text()).toBe(
+        "## Loose\n## A\n## B\n# Act Two\n# Act Three\n## C\n",
+      );
+      expect(board.isTyping).toBe(false);
+      expect(onDelete).toHaveBeenCalledWith(
+        "column",
+        "Act One",
+        expect.any(Function),
+      );
+      onDelete.mock.calls[0]?.[2]();
+      expect(text()).toBe(COLUMNS);
+    });
+
+    it("joins the first column's cards to the next one when it's deleted", () => {
+      board.load(parseBoard("# Act One\nHidden\n## A\n# Act Two\n## B\n"));
+      pressButton(".fn-column-delete", column(0));
+      expect(text()).toBe("# Act Two\n## A\n## B\n");
+    });
+
+    it("keeps the cards when the only column is deleted", () => {
+      board.load(parseBoard("# Act One\n## A\n"));
+      pressButton(".fn-column-delete", column(0));
+      expect(text()).toBe("## A\n");
+      expect(headers()).toEqual([": 1"]);
+    });
+
+    it("adds an empty column at the end, typing its name", () => {
+      pressButton(".fn-add-column");
+      expect(document.activeElement).toBe(nameField(4));
+      press(rename(4, "Act Four"), "Enter");
+      expect(text()).toBe(`${COLUMNS}# Act Four\n\n`);
+      board.undo();
+      board.undo();
+      expect(text()).toBe(COLUMNS);
+    });
+
+    it("adds a card at the end of the column whose Add card line is pressed", () => {
+      pressButton(".fn-add-card", column(1));
+      expect(text()).toBe(COLUMNS.replace("## B\n", "## B\n##\n\n"));
+      expect(board.isTyping).toBe(true);
+      expect(headers()[1]).toBe("Act One: 3");
     });
 
     it("keeps an emptied unnamed column in place until its card is dropped", () => {

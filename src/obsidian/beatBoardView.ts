@@ -1,6 +1,7 @@
 import { Notice, Platform, Scope, TextFileView } from "obsidian";
 import type { IconName, WorkspaceLeaf } from "obsidian";
 import { BeatBoard } from "../beats/beatBoard";
+import type { DeletedKind } from "../beats/beatBoard";
 import { parseBoard, writeBoard } from "../beats/boardText";
 import { NOTICE_DURATION_MS } from "./notices";
 
@@ -91,10 +92,14 @@ export class BeatBoardView extends TextFileView {
   }
 }
 
-function showDeletedNotice(title: string, undo: () => void): void {
+function showDeletedNotice(
+  kind: DeletedKind,
+  title: string,
+  undo: () => void,
+): void {
   const message = createFragment((fragment) => {
     fragment.appendText(
-      title === "" ? "Deleted a card." : `Deleted “${title}”.`,
+      title === "" ? `Deleted a ${kind}.` : `Deleted “${title}”.`,
     );
     fragment
       .createEl("button", { text: "Undo", cls: "fn-notice-undo" })

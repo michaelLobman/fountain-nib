@@ -1,3 +1,5 @@
+const TRASH_PATH =
+  "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export type DomElement = Element & HTMLOrSVGElement;
@@ -30,6 +32,16 @@ export function createButton(
   created.tabIndex = -1;
   created.setAttribute("aria-label", label);
   return created;
+}
+
+export function createTrashButton(
+  doc: Document,
+  className: string,
+  label: string,
+): HTMLButtonElement {
+  const trash = createButton(doc, className, label);
+  trash.append(createIcon(doc, 20, TRASH_PATH, 1.8));
+  return trash;
 }
 
 export function createIcon(

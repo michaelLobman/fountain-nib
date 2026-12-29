@@ -898,17 +898,29 @@ plugin:_ one install, and it shares the colors and how properties are read.
   to reduce motion). _Why not a 3D flip:_ it needs a wrapper around each
   card, clashes with the transforms that place and drag cards, and iOS
   renders text badly during it.
-- Nothing else is on the board: no arrows, resizing, or zoom. An empty board
-  says **Add a card with +.** (_Why not "Press":_ on a phone you tap,
-  and the + is in the header.)
+- At the bottom of every column a faint **Add card** line adds a card there,
+  and after the last column a faint dashed **Add column** slot adds an empty
+  column. An empty board is one empty column with both, so it needs no hint.
+- Nothing else is on the board: no arrows, resizing, or zoom.
 
 ### Using it
 
 - **New card:** **+** or `N` adds a sky card after the selected one, or
-  at the end if none is.
+  at the end of the last column if none is. **Add card** adds one at the end
+  of its column.
   You're typing its title at once, keyboard up: a card you touch is a card
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion.
+- **Columns:** a column's name is plain text: tap it to type, and Enter, Esc,
+  or a tap elsewhere stops. An unnamed column shows a faint **Column
+  name**. Naming the first column of cards that have no `#` above them
+  writes one there; clearing that name before you stop typing takes it out
+  again. **Add column** adds the column and starts typing its name. A trash
+  can shows only while you type a name, so there's nothing to select and no
+  toolbar; the unnamed first column has none, since it has no `#` line to
+  delete. Deleting a column removes its `#` line and the hidden text under
+  it, and its cards join the column before (the next one, for the first
+  column). Columns can't be reordered.
 - **Selecting:** one tap or click selects a card, with an orange outline
   (the caret's color) and its toolbar, and never brings up the keyboard.
   Tapping the empty board deselects. _Why:_ when every tap typed, a card
@@ -930,8 +942,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   at the same height in the next column that has cards, or its last card.
   `Alt/Option` + arrows move the selected card the same way, but into the
   very next column, empty or not.
-- **Selected card:** Enter types on the side shown, `F` flips it, Delete or Backspace
-  deletes it, `1` to `5` color it, and Esc deselects.
+- **Selected card:** Enter types on the side shown, `F` flips it, Delete or
+  Backspace deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both
   sides and on phones (never on hover), holds the pencil, the color dot,
   flip, and a red trash can at the far end. The pencil shows orange while
@@ -957,7 +969,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   cursor.
 - **Undo:** `Cmd/Ctrl+Z` while no card is being typed in undoes the last
   step: a typing session (from the first keystroke to Esc or leaving the
-  card), a new card, a deletion, a move, or a color. Each step keeps a
+  card or the column's name), a new card or column, a deletion, a move, or a
+  color. Each step keeps a
   snapshot of the whole board, up to 100. While typing, `Cmd/Ctrl+Z` is the
   text box's own undo. Any change to the cards from elsewhere (sync, another
   pane, the text view) clears the history, so undo can never overwrite it.
@@ -971,7 +984,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   It's routed through the view's keyboard scope, and only acts while focus
   is on the board (not, say, in the tab's title) and no card is being
   dragged.
-- **Deleting:** a deleted card goes at once, with no question, and a
+- **Deleting:** a deleted card or column goes at once, with no question, and a
   notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
   The button undoes the deletion only while it's still the last change
   to the board; after anything else, it does nothing. _Why:_ a phone has
@@ -1133,7 +1146,8 @@ src/
                 the title page, capitals, and the script-note rule.
   beats/        The beat board, no Obsidian imports: reading and writing
                 cards and columns, the column layout, undo history, which view a pane should switch to
-                (`paneSwitch`), and the board itself (DOM only).
+                (`paneSwitch`), and the board itself (DOM only), with the column headers and
+                the Add card and Add column controls in `columnControls`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.
   reading/      DOM and Obsidian's DOM helpers (createSpan, setCssProps), no other

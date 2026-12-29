@@ -54,6 +54,8 @@ export const EMPTY_CARD: Card = {
   color: DEFAULT_CARD_COLOR,
 };
 
+export const NEW_COLUMN: Column = { name: "", hidden: "\n" };
+
 const COLUMN_HEADING = /^ {0,3}#(?:[ \t]+(.*?))?[ \t]*\r?$/;
 const CARD_HEADING = /^ {0,3}##(?:[ \t]+(.*?))?[ \t]*\r?$/;
 const COLOR_MARKER = /(?:^|[ \t]+)%%([a-z]+)%%$/i;

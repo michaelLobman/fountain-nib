@@ -1,4 +1,4 @@
-import { isCard, isColumn, sameItem } from "./boardText";
+import { NEW_COLUMN, isCard, isColumn, sameItem } from "./boardText";
 import type { BoardItem, Card, Column } from "./boardText";
 import type { Place } from "./columnLayout";
 
@@ -136,6 +136,30 @@ export function movedTo(
   return start === undefined
     ? entries
     : inserted(others, start + to.index, entry);
+}
+
+export function withColumnName(
+  entries: readonly BoardEntry[],
+  id: string,
+  name: string,
+): BoardEntry[] {
+  const item = entries.find((entry) => entry.id === id)?.item;
+  if (!item) return [{ id, item: { ...NEW_COLUMN, name } }, ...entries];
+  return isColumn(item)
+    ? withItem(entries, id, { name, hidden: item.hidden })
+    : [...entries];
+}
+
+export function withoutColumn(
+  entries: readonly BoardEntry[],
+  id: string,
+): BoardEntry[] {
+  const others = entries.filter((entry) => entry.id !== id);
+  if (entries[0]?.id !== id) return others;
+  const next = others.findIndex((entry) => isColumn(entry.item));
+  const heading = others[next];
+  if (!heading) return others;
+  return [heading, ...others.filter((entry) => entry !== heading)];
 }
 
 function idsOfUnchangedItems(

@@ -1,8 +1,10 @@
 import {
   CARD_COLORS,
   EMPTY_CARD,
+  NEW_COLUMN,
   cardColorNamed,
   changedCard,
+  isColumn,
   normalizeBoard,
   sameItems,
   savedForm,
@@ -20,6 +22,8 @@ import {
   sameEntries,
   startsUnnamed,
   withItem,
+  withoutColumn,
+  withColumnName,
   withIdAt,
 } from "./boardEntries";
 import type { BoardColumn, BoardEntry, CardEntry } from "./boardEntries";
@@ -62,9 +66,15 @@ import {
 import type { BoardLayout, Direction, Place, Point } from "./columnLayout";
 import { UndoHistory } from "./undoHistory";
 
+export type DeletedKind = "card" | "column";
+
 export interface BeatBoardOptions {
   readonly onChange: () => void;
-  readonly onDelete: (title: string, undo: () => void) => void;
+  readonly onDelete: (
+    kind: DeletedKind,
+    title: string,
+    undo: () => void,
+  ) => void;
   readonly mobile: boolean;
 }
 
@@ -121,13 +131,12 @@ export class BeatBoard {
   private typing: Typing | null = null;
   private dragOrder: readonly BoardEntry[] | null = null;
   private nextId = 0;
-  private readonly unnamedId = this.newId();
+  private unnamedId = this.newId();
   private layout: BoardLayout = layoutFor([]);
   private readonly container: HTMLElement;
   private readonly scroller: HTMLElement;
   private readonly board: HTMLElement;
   private readonly slot: HTMLElement;
-  private readonly emptyHint: HTMLElement;
   private readonly flipAll: HTMLButtonElement;
   private readonly columns: ColumnControls;
   private readonly drag: CardDrag;
@@ -147,15 +156,32 @@ export class BeatBoard {
     this.slot = doc.createElement("div");
     this.slot.className = "fn-board-slot";
     this.slot.hidden = true;
-    this.emptyHint = doc.createElement("p");
-    this.emptyHint.className = "fn-board-empty";
-    this.emptyHint.textContent = "Add a card with +.";
     const add = createAddButton(doc);
     this.flipAll = createFlipAllButton(doc);
-    this.board.append(this.slot, this.emptyHint);
+    this.board.append(this.slot);
     this.scroller.append(this.board);
     container.append(this.scroller, this.flipAll, add);
-    this.columns = new ColumnControls(this.board);
+    this.columns = new ColumnControls(this.board, {
+      startNaming: (id) => {
+        this.startNaming(id);
+      },
+      rename: (id, name) => {
+        this.renameColumn(id, name);
+      },
+      stopNaming: () => {
+        this.finishTyping();
+        this.board.focus({ preventScroll: true });
+      },
+      removeColumn: (id) => {
+        this.removeColumn(id);
+      },
+      addColumn: () => {
+        this.addColumn();
+      },
+      addCardTo: (id) => {
+        this.addCardTo(id);
+      },
+    });
     this.drag = new CardDrag(this.scroller, this.board, {
       cardAt: (target) => this.cardAt(target),
       isControl: isCardControl,
@@ -305,9 +331,22 @@ export class BeatBoard {
 
   addCard(): void {
     this.finishTyping();
-    const entry = { id: this.newId(), item: EMPTY_CARD };
     const selected = this.indexOf(this.selectedId);
-    const at = selected === -1 ? this.entries.length : selected + 1;
+    this.insertCard(selected === -1 ? this.entries.length : selected + 1);
+  }
+
+  private addCardTo(columnId: string): void {
+    this.finishTyping();
+    const column = this.columnsIn(this.entries).find(
+      ({ id }) => id === columnId,
+    );
+    this.insertCard(
+      column ? column.start + column.cards.length : this.entries.length,
+    );
+  }
+
+  private insertCard(at: number): void {
+    const entry = { id: this.newId(), item: EMPTY_CARD };
     this.commit(inserted(this.entries, at, entry));
     this.edit(entry.id, "title");
     this.appear(entry.id);
@@ -344,12 +383,52 @@ export class BeatBoard {
     const { cards = [] } = columns[place.column] ?? {};
     const next = cards[place.index + 1] ?? cards[place.index - 1];
     this.commit(this.entries.filter((entry) => entry.id !== id));
-    const afterDelete = this.entries;
     this.select(next?.id ?? null, true);
     if (!next) this.board.focus();
-    this.options.onDelete(title, () => {
+    this.announceDelete("card", title);
+  }
+
+  private announceDelete(kind: DeletedKind, title: string): void {
+    const afterDelete = this.entries;
+    this.options.onDelete(kind, title, () => {
       if (this.entries === afterDelete) this.undo();
     });
+  }
+
+  private addColumn(): void {
+    this.finishTyping();
+    const entry = { id: this.newId(), item: NEW_COLUMN };
+    this.commit([...this.entries, entry]);
+    this.columns.focusName(entry.id);
+  }
+
+  private startNaming(id: string): void {
+    if (this.typing?.id === id) return;
+    this.finishTyping();
+    this.typing = { id, before: this.snapshot(), saved: [] };
+    this.select(null, false);
+  }
+
+  private renameColumn(id: string, name: string): void {
+    this.startNaming(id);
+    const before = this.typing?.before.entries ?? this.entries;
+    const wasThere = before.some((entry) => entry.id === id);
+    this.entries =
+      wasThere || name.trim() !== ""
+        ? withColumnName(this.entries, id, name)
+        : before;
+    this.columns.show(this.columnsIn(this.entries));
+    this.options.onChange();
+  }
+
+  private removeColumn(id: string): void {
+    this.finishTyping();
+    const column = this.entries[this.indexOf(id)]?.item;
+    if (!column || !isColumn(column)) return;
+    this.commit(withoutColumn(this.entries, id));
+    this.select(null, false);
+    this.board.focus({ preventScroll: true });
+    this.announceDelete("column", column.name);
   }
 
   private paint(id: string, color: CardColor): void {
@@ -487,6 +566,7 @@ export class BeatBoard {
   }
 
   private render(): void {
+    if (this.indexOf(this.unnamedId) !== -1) this.unnamedId = this.newId();
     const cards = this.cardEntries();
     const ids = new Set(cards.map((entry) => entry.id));
     for (const [id, element] of this.elements) {
@@ -511,7 +591,6 @@ export class BeatBoard {
       this.pickingId = null;
     }
     this.updateClasses();
-    this.emptyHint.hidden = cards.length > 0;
     if (cards.length === 0) this.resetEmptyBoard();
     this.flipAll.hidden = cards.length === 0;
     this.arrange();
@@ -772,7 +851,8 @@ export class BeatBoard {
 
   private onFocusOut(event: FocusEvent): void {
     if (!this.typing) return;
-    const root = this.elements.get(this.typing.id)?.root;
+    const { id } = this.typing;
+    const root = this.elements.get(id)?.root ?? this.columns.headerOf(id);
     const next = event.relatedTarget;
     if (isDomElement(next) && root?.contains(next)) return;
     if (!this.board.ownerDocument.hasFocus()) return;
@@ -796,6 +876,7 @@ export class BeatBoard {
   }
 
   private onTypingKey(event: KeyboardEvent, id: string): void {
+    if (!this.elements.has(id)) return;
     const inTitle =
       isDomElement(event.target) && event.target.matches(`.${TITLE_CLASS}`);
     const mod = event.metaKey || event.ctrlKey;

@@ -4,6 +4,7 @@ import {
   createButton,
   createElement,
   createIcon,
+  createTrashButton,
   isDomElement,
 } from "./domElements";
 
@@ -29,8 +30,6 @@ export const SWATCH_CLASS = "fn-card-swatch";
 const DESCRIPTION_CLASS = "fn-card-description";
 const HAS_DESCRIPTION_CLASS = "fn-card-has-description";
 
-const TRASH_PATH =
-  "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
 const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
 const FLIP_PATH = "M3 7h13l-3.5-3.5M17 13H4l3.5 3.5";
 const LINES_PATH = "M3 4.5h10M3 8h10M3 11.5h6";
@@ -68,8 +67,7 @@ function createToolbar(doc: Document): {
   const colorButton = createButton(doc, COLOR_BUTTON_CLASS, "Card color");
   const flip = createButton(doc, FLIP_CLASS, "Flip card (F)");
   flip.append(createIcon(doc, 20, FLIP_PATH, 1.8));
-  const deleteButton = createButton(doc, DELETE_CLASS, "Delete card");
-  deleteButton.append(createIcon(doc, 20, TRASH_PATH, 1.8));
+  const deleteButton = createTrashButton(doc, DELETE_CLASS, "Delete card");
   const palette = createElement(doc, "div", "fn-card-palette");
   palette.setAttribute("role", "group");
   palette.setAttribute("aria-label", "Card color");
