@@ -728,9 +728,9 @@ describe("BeatBoard", () => {
     it("names an unnamed column by its place, without writing to the note", () => {
       board.load(parseBoard("## Loose\n# Act One\n#\n## A\n"));
       expect([0, 1, 2].map((i) => nameField(i).placeholder)).toEqual([
-        "Group 1",
-        "Group 2",
-        "Group 3",
+        "Column 1",
+        "Column 2",
+        "Column 3",
       ]);
       expect([0, 1, 2].map((i) => nameField(i).value)).toEqual([
         "",
@@ -739,7 +739,7 @@ describe("BeatBoard", () => {
       ]);
       expect(text()).toBe("## Loose\n# Act One\n#\n## A\n");
       pressButton(".fn-column-delete", column(2));
-      expect(onDelete).toHaveBeenCalledWith("Group 3", expect.any(Function));
+      expect(onDelete).toHaveBeenCalledWith("Column 3", expect.any(Function));
     });
 
     describe("dragging past the last column", () => {
@@ -765,7 +765,7 @@ describe("BeatBoard", () => {
         expect(headers()).toHaveLength(5);
         point("pointerup", document, 3000);
         expect(text()).toBe(`${COLUMNS.replace("## A\n", "")}#\n\n## A\n`);
-        expect(nameField(4).placeholder).toBe("Group 5");
+        expect(nameField(4).placeholder).toBe("Column 5");
         expect(cardElement("A").classList.contains("fn-card-selected")).toBe(
           true,
         );
