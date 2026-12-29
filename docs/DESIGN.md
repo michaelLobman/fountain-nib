@@ -970,7 +970,9 @@ plugin:_ one install, and it shares the colors and how properties are read.
   Obsidian's public place for a view's actions, so nothing covers it.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
   a quick swipe still scrolls. The other cards slide aside as it moves, and
-  the board scrolls when the card nears any of its edges. Esc while
+  the board scrolls when the card nears any of its edges. Dragging past the last
+  column (on a phone, below it) puts the card in a new column there, in the
+  same undo step; dragging back takes the column away again. Esc while
   dragging puts the card back. A dropped card ends up selected, with no
   cursor.
 - **Undo:** `Cmd/Ctrl+Z` while no card is being typed in undoes the last

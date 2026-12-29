@@ -95,28 +95,27 @@ describe("columns stacked on a phone", () => {
       { column: 2, index: 0 },
     ],
     [
-      { x: 16, y: 5000 },
+      { x: 16, y: 700 },
       { column: 2, index: 1 },
     ],
+    [
+      { x: 16, y: 5000 },
+      { column: 3, index: 0 },
+    ],
   ])("finds the place for a card dragged to %j", (point, place) => {
-    expect(placeAt(layout, point, from)).toEqual(place);
+    expect(placeAt(layout, point, from, 3)).toEqual(place);
   });
 
   it("keeps a card where it lands once the columns shift around it", () => {
-    for (let y = -100; y < 900; y += 5) {
-      const point = { x: 16, y };
-      let counts = [2, 0, 1];
+    const others = [1, 0, 1];
+    for (let y = -100; y < 1100; y += 5) {
       let place = { column: 0, index: 0 };
       const step = () => {
-        const next = placeAt(layoutFor(390, counts), point, place);
-        counts = counts.map(
-          (count, i) =>
-            count - Number(i === place.column) + Number(i === next.column),
-        );
-        const moved =
-          next.column !== place.column || next.index !== place.index;
-        place = next;
-        return moved;
+        const counts = place.column === 3 ? [...others, 0] : others;
+        const shown = counts.map((n, i) => n + Number(i === place.column));
+        const from = place;
+        place = placeAt(layoutFor(390, shown), { x: 16, y }, from, 3);
+        return place.column !== from.column || place.index !== from.index;
       };
       let steps = 0;
       while (step() && steps < 5) steps++;
@@ -143,19 +142,23 @@ describe("placeAt", () => {
       { column: 2, index: 1 },
     ],
     [
-      { x: 5000, y: 5000 },
+      { x: 650, y: 5000 },
       { column: 2, index: 3 },
+    ],
+    [
+      { x: 5000, y: 5000 },
+      { column: 3, index: 0 },
     ],
     [
       { x: -500, y: -500 },
       { column: 0, index: 0 },
     ],
   ])("finds the nearest place to %j", (point, place) => {
-    expect(placeAt(layout, point, from)).toEqual(place);
+    expect(placeAt(layout, point, from, 3)).toEqual(place);
   });
 
   it("never leaves a gap at the end of the card's own column", () => {
-    expect(placeAt(layout, { x: 20, y: 5000 }, from)).toEqual({
+    expect(placeAt(layout, { x: 20, y: 5000 }, from, 3)).toEqual({
       column: 0,
       index: 1,
     });

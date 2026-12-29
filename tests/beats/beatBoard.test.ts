@@ -720,6 +720,50 @@ describe("BeatBoard", () => {
       expect(onDelete).toHaveBeenCalledWith("Column 3", expect.any(Function));
     });
 
+    describe("dragging past the last column", () => {
+      function point(type: string, target: EventTarget, x: number): void {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            buttons: type === "pointerup" ? 0 : 1,
+            pointerId: 1,
+            clientX: x,
+            clientY: 0,
+          }),
+        );
+      }
+
+      function drag(...stops: number[]): void {
+        point("pointerdown", cardElement("A"), 0);
+        for (const x of stops) point("pointermove", document, x);
+      }
+
+      it("puts the card in one new column, as one undo step", () => {
+        drag(1300, 3000);
+        expect(headers()).toHaveLength(5);
+        point("pointerup", document, 3000);
+        expect(text()).toBe(`${COLUMNS.replace("## A\n", "")}#\n\n## A\n`);
+        expect(nameField(4).placeholder).toBe("Column 5");
+        expect(cardElement("A").classList.contains("fn-card-selected")).toBe(
+          true,
+        );
+        expect(board.isTyping).toBe(false);
+        board.undo();
+        expect(text()).toBe(COLUMNS);
+        expect(board.canUndo).toBe(false);
+      });
+
+      it("adds no column when the card is dragged back or let go with Escape", () => {
+        drag(1300, 340);
+        expect(headers()).toHaveLength(4);
+        point("pointermove", document, 1300);
+        press(cardElement("A"), "Escape");
+        expect(headers()).toHaveLength(4);
+        expect(text()).toBe(COLUMNS);
+        expect(onChange).not.toHaveBeenCalled();
+      });
+    });
+
     it("stacks the columns in a phone's width, in the same order", () => {
       showPaneAt(390);
       board.load(parseBoard(COLUMNS));

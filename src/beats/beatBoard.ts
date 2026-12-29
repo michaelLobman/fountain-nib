@@ -452,8 +452,12 @@ export class BeatBoard {
     if (this.typing) this.typing = { ...this.typing, before: this.snapshot() };
   }
 
+  private movedCard(id: string, to: Place): readonly BoardEntry[] {
+    return movedTo(this.entries, id, to, this.columnsIn, () => this.newId());
+  }
+
   private moveCard(id: string, to: Place): void {
-    this.commitAsWritten(movedTo(this.entries, id, to, this.columnsIn));
+    this.commitAsWritten(this.movedCard(id, to));
     this.select(id, true);
   }
 
@@ -751,9 +755,10 @@ export class BeatBoard {
     const from = placeOf(this.columnsIn(order), id);
     if (!from) return;
     root.style.transform = `${translate(point)} ${DRAG_TILT}`;
-    const to = placeAt(this.layout, point, from);
+    const newColumn = this.columnsIn(this.entries).length;
+    const to = placeAt(this.layout, point, from, newColumn);
     if (to.column !== from.column || to.index !== from.index) {
-      this.dragOrder = movedTo(order, id, to, this.columnsIn);
+      this.dragOrder = this.movedCard(id, to);
       this.arrange();
     }
     this.slot.style.width = pixels(this.layout.cardWidth);

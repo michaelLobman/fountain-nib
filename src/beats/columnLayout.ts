@@ -105,8 +105,9 @@ export function placeAt(
   layout: BoardLayout,
   cardTopLeft: Point,
   from: Place,
+  newColumn: number,
 ): Place {
-  const column = columnAt(layout, cardTopLeft);
+  const column = clamp(columnAt(layout, cardTopLeft), 0, newColumn);
   const { y, count } = layout.columns[column] ?? { y: 0, count: 0 };
   const others = column === from.column ? count - 1 : count;
   const index = Math.round(
@@ -116,12 +117,12 @@ export function placeAt(
 }
 
 function columnAt(layout: BoardLayout, cardTopLeft: Point): number {
-  const { stacked, cardWidth, cardHeight, columns } = layout;
+  const { stacked, cardWidth, cardHeight, columns, addColumn } = layout;
+  if (!stacked) {
+    return Math.round((cardTopLeft.x - MARGIN) / (cardWidth + GAP));
+  }
   const middle = cardTopLeft.y + cardHeight / 2;
-  const nearest = stacked
-    ? columns.filter(({ y }) => y <= middle).length - 1
-    : Math.round((cardTopLeft.x - MARGIN) / (cardWidth + GAP));
-  return clamp(nearest, 0, columns.length - 1);
+  return [...columns, addColumn].filter(({ y }) => y <= middle).length - 1;
 }
 
 export function placeToSelect(

@@ -138,13 +138,14 @@ export function movedTo(
   id: string,
   to: Place,
   columnsIn: (entries: readonly BoardEntry[]) => readonly BoardColumn[],
+  newId: () => string,
 ): readonly BoardEntry[] {
   const entry = entries.find((candidate) => candidate.id === id);
   if (!entry) return entries;
   const others = entries.filter((candidate) => candidate !== entry);
   const start = columnsIn(others)[to.column]?.start;
   return start === undefined
-    ? entries
+    ? [...others, { id: newId(), item: NEW_COLUMN }, entry]
     : inserted(others, start + to.index, entry);
 }
 

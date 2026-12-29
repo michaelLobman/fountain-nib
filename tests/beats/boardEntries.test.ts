@@ -126,9 +126,13 @@ describe("movedTo", () => {
   ];
 
   function idsAfter(id: string, to: { column: number; index: number }) {
-    return movedTo(list, id, to, (all) => columnsOf(all, "unnamed")).map(
-      (entry) => entry.id,
-    );
+    return movedTo(
+      list,
+      id,
+      to,
+      (all) => columnsOf(all, "unnamed"),
+      () => "new",
+    ).map((entry) => entry.id);
   }
 
   it.each([
@@ -140,11 +144,20 @@ describe("movedTo", () => {
     expect(idsAfter("A", to)).toEqual(expected);
   });
 
-  it("leaves the board alone when the card or the column is missing", () => {
+  it("moves a card past the last column into a new one", () => {
+    expect(idsAfter("A", { column: 3, index: 0 })).toEqual([
+      "# One",
+      "B",
+      "# Two",
+      "C",
+      "# Three",
+      "new",
+      "A",
+    ]);
+  });
+
+  it("leaves the board alone when the card is missing", () => {
     expect(idsAfter("X", { column: 0, index: 0 })).toEqual(
-      list.map((entry) => entry.id),
-    );
-    expect(idsAfter("A", { column: 9, index: 0 })).toEqual(
       list.map((entry) => entry.id),
     );
   });
