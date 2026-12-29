@@ -2,7 +2,9 @@ import { defaultColumnName } from "./boardEntries";
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
 import {
+  createButton,
   createElement,
+  createIcon,
   createTrashButton,
   onPress,
   pixels,
@@ -25,22 +27,24 @@ interface ColumnElement {
   readonly addCard: HTMLButtonElement;
 }
 
+const PLUS_PATH = "M10 4v12M4 10h12";
 const UNNAMED_CLASS = "fn-column-unnamed";
 
 export class ColumnControls {
   private readonly elements = new Map<string, ColumnElement>();
-  readonly addColumn: HTMLButtonElement;
+  readonly addColumn: HTMLElement;
 
   constructor(
     private readonly board: HTMLElement,
     private readonly host: ColumnHost,
   ) {
-    this.addColumn = addButton(
+    this.addColumn = createElement(
       board.ownerDocument,
+      "button",
       "fn-add-column",
-      "Add column",
-      host.addColumn,
     );
+    this.addColumn.textContent = "Add column";
+    onPress(this.addColumn, host.addColumn);
     board.append(this.addColumn);
   }
 
@@ -101,7 +105,10 @@ export class ColumnControls {
     onPress(trash, () => {
       this.host.removeColumn(id);
     });
-    const addCard = addButton(doc, "fn-add-card", "Add card", () => {
+    const addCard = createButton(doc, "fn-add-card", "Add card");
+    addCard.tabIndex = 0;
+    addCard.append(createIcon(doc, 20, PLUS_PATH, 1.8));
+    onPress(addCard, () => {
       this.host.addCardTo(id);
     });
     header.append(name, trash, count);
@@ -134,18 +141,4 @@ export class ColumnControls {
     });
     return name;
   }
-}
-
-function addButton(
-  doc: Document,
-  className: string,
-  label: string,
-  press: () => void,
-): HTMLButtonElement {
-  const add = doc.createElement("button");
-  add.type = "button";
-  add.className = className;
-  add.textContent = label;
-  onPress(add, press);
-  return add;
 }

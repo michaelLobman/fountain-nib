@@ -71,7 +71,7 @@ export function createIcon(
   return svg;
 }
 
-export function onPress(button: HTMLButtonElement, press: () => void): void {
+export function onPress(button: HTMLElement, press: () => void): void {
   button.addEventListener("mousedown", (event) => {
     event.preventDefault();
   });

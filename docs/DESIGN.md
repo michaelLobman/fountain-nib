@@ -902,8 +902,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   to reduce motion). _Why not a 3D flip:_ it needs a wrapper around each
   card, clashes with the transforms that place and drag cards, and iOS
   renders text badly during it.
-- At the bottom of every column a faint **Add card** line adds a card there,
-  and after the last column a faint dashed **Add column** slot adds an empty
+- At the bottom of every column a muted plus in a muted dashed outline adds a
+  card there (**Add card**), and after the last column a faint dashed **Add column** slot adds an empty
   column. An empty board is one empty column with both, so it needs no hint.
 - Nothing else is on the board: no arrows, resizing, or zoom.
 
