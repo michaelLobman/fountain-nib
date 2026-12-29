@@ -31,7 +31,7 @@ syncs and Obsidian is restarted.
 ## Conventions
 
 - Pure logic lives in `src/fountain/` and `src/export/` and has unit tests.
-  `src/beats/` keeps its text, grid, and undo logic pure and unit-tested;
+  `src/beats/` keeps its text, layout, and undo logic pure and unit-tested;
   the board's DOM code is tested under happy-dom.
   Obsidian and CodeMirror code only connects the pieces. The code layout is in
   [DESIGN.md](DESIGN.md#architecture).

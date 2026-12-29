@@ -1,5 +1,6 @@
 import { isCard, isColumn, sameItem } from "./boardText";
-import type { BoardItem, Card } from "./boardText";
+import type { BoardItem, Card, Column } from "./boardText";
+import type { Place } from "./columnLayout";
 
 export interface BoardEntry {
   readonly id: string;
@@ -10,8 +11,47 @@ export interface CardEntry extends BoardEntry {
   readonly item: Card;
 }
 
+export interface BoardColumn {
+  readonly id: string;
+  readonly column: Column | null;
+  readonly start: number;
+  readonly cards: readonly CardEntry[];
+}
+
 export function isCardEntry(entry: BoardEntry): entry is CardEntry {
   return isCard(entry.item);
+}
+
+export function startsUnnamed(entries: readonly BoardEntry[]): boolean {
+  const [first] = entries;
+  return first === undefined || isCardEntry(first);
+}
+
+export function columnsOf(
+  entries: readonly BoardEntry[],
+  unnamedId: string,
+  showUnnamed = startsUnnamed(entries),
+): BoardColumn[] {
+  const starts: Omit<BoardColumn, "cards">[] = entries.flatMap(
+    ({ id, item }, i) =>
+      isColumn(item) ? [{ id, column: item, start: i + 1 }] : [],
+  );
+  if (showUnnamed) starts.unshift({ id: unnamedId, column: null, start: 0 });
+  return starts.map((own, i) => ({
+    ...own,
+    cards: entries.slice(own.start, starts[i + 1]?.start).filter(isCardEntry),
+  }));
+}
+
+export function placeOf(
+  columns: readonly BoardColumn[],
+  id: string,
+): Place | null {
+  for (const [column, { cards }] of columns.entries()) {
+    const index = cards.findIndex((entry) => entry.id === id);
+    if (index !== -1) return { column, index };
+  }
+  return null;
 }
 
 export function matchEntries(
@@ -83,14 +123,19 @@ export function inserted<T>(items: readonly T[], at: number, item: T): T[] {
   return [...items.slice(0, at), item, ...items.slice(at)];
 }
 
-export function moved<T>(items: readonly T[], from: number, to: number): T[] {
-  const result = [...items];
-  if (from < 0 || from >= items.length || to < 0 || to >= items.length) {
-    return result;
-  }
-  const [item] = result.splice(from, 1);
-  if (item !== undefined) result.splice(to, 0, item);
-  return result;
+export function movedTo(
+  entries: readonly BoardEntry[],
+  id: string,
+  to: Place,
+  columnsIn: (entries: readonly BoardEntry[]) => readonly BoardColumn[],
+): readonly BoardEntry[] {
+  const entry = entries.find((candidate) => candidate.id === id);
+  if (!entry) return entries;
+  const others = entries.filter((candidate) => candidate !== entry);
+  const start = columnsIn(others)[to.column]?.start;
+  return start === undefined
+    ? entries
+    : inserted(others, start + to.index, entry);
 }
 
 function idsOfUnchangedItems(

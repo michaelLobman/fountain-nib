@@ -1,6 +1,11 @@
 import { CARD_COLORS } from "./boardText";
 import type { Card, CardColor } from "./boardText";
-import { isDomElement } from "./domElements";
+import {
+  createButton,
+  createElement,
+  createIcon,
+  isDomElement,
+} from "./domElements";
 
 export type Side = "front" | "back";
 
@@ -24,7 +29,6 @@ export const SWATCH_CLASS = "fn-card-swatch";
 const DESCRIPTION_CLASS = "fn-card-description";
 const HAS_DESCRIPTION_CLASS = "fn-card-has-description";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
 const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
@@ -34,19 +38,19 @@ const PLUS_PATH = "M13 3v20M3 13h20";
 const OVERFLOW_TOLERANCE = 2;
 
 export function createCardElement(doc: Document, id: string): CardElement {
-  const root = element(doc, "article", CARD_CLASS);
+  const root = createElement(doc, "article", CARD_CLASS);
   root.tabIndex = 0;
   root.dataset.id = id;
   root.dataset.fnCardSide = "front";
   const title = textField(doc, TITLE_CLASS, "Title");
-  const frontTitle = element(doc, "span", "fn-card-front-title");
+  const frontTitle = createElement(doc, "span", "fn-card-front-title");
   frontTitle.dataset.placeholder = "Title";
-  const front = element(doc, "div", "fn-card-face fn-card-front");
-  const descriptionIcon = icon(doc, 16, LINES_PATH, 1.6);
+  const front = createElement(doc, "div", "fn-card-face fn-card-front");
+  const descriptionIcon = createIcon(doc, 16, LINES_PATH, 1.6);
   descriptionIcon.classList.add("fn-card-description-icon");
   front.append(frontTitle, title, descriptionIcon);
   const description = textField(doc, DESCRIPTION_CLASS, "Description");
-  const back = element(doc, "div", "fn-card-face fn-card-back");
+  const back = createElement(doc, "div", "fn-card-face fn-card-back");
   back.append(description);
   const { toolbar, editButton, swatches } = createToolbar(doc);
   root.append(front, back, toolbar);
@@ -58,20 +62,20 @@ function createToolbar(doc: Document): {
   editButton: HTMLButtonElement;
   swatches: Map<CardColor, HTMLButtonElement>;
 } {
-  const toolbar = element(doc, "div", TOOLBAR_CLASS);
-  const editButton = button(doc, EDIT_CLASS, "Edit card (Enter)");
-  editButton.append(icon(doc, 20, PENCIL_PATH, 1.8));
-  const colorButton = button(doc, COLOR_BUTTON_CLASS, "Card color");
-  const flip = button(doc, FLIP_CLASS, "Flip card (F)");
-  flip.append(icon(doc, 20, FLIP_PATH, 1.8));
-  const deleteButton = button(doc, DELETE_CLASS, "Delete card");
-  deleteButton.append(icon(doc, 20, TRASH_PATH, 1.8));
-  const palette = element(doc, "div", "fn-card-palette");
+  const toolbar = createElement(doc, "div", TOOLBAR_CLASS);
+  const editButton = createButton(doc, EDIT_CLASS, "Edit card (Enter)");
+  editButton.append(createIcon(doc, 20, PENCIL_PATH, 1.8));
+  const colorButton = createButton(doc, COLOR_BUTTON_CLASS, "Card color");
+  const flip = createButton(doc, FLIP_CLASS, "Flip card (F)");
+  flip.append(createIcon(doc, 20, FLIP_PATH, 1.8));
+  const deleteButton = createButton(doc, DELETE_CLASS, "Delete card");
+  deleteButton.append(createIcon(doc, 20, TRASH_PATH, 1.8));
+  const palette = createElement(doc, "div", "fn-card-palette");
   palette.setAttribute("role", "group");
   palette.setAttribute("aria-label", "Card color");
   const swatches = new Map<CardColor, HTMLButtonElement>();
   CARD_COLORS.forEach((color, i) => {
-    const swatch = button(
+    const swatch = createButton(
       doc,
       SWATCH_CLASS,
       `${capitalized(color)} (${String(i + 1)})`,
@@ -150,7 +154,7 @@ function fitToText(fields: readonly HTMLTextAreaElement[]): void {
 
 export function createAddButton(doc: Document): HTMLButtonElement {
   const add = boardButton(doc, "fn-board-add", "New card (N)");
-  add.append(icon(doc, 26, PLUS_PATH, 3));
+  add.append(createIcon(doc, 26, PLUS_PATH, 3));
   return add;
 }
 
@@ -160,7 +164,7 @@ export function createFlipAllButton(doc: Document): HTMLButtonElement {
     "fn-board-flip-all",
     "Flip all cards (Shift+F)",
   );
-  flipAll.append(icon(doc, 20, FLIP_PATH, 2));
+  flipAll.append(createIcon(doc, 20, FLIP_PATH, 2));
   return flipAll;
 }
 
@@ -169,14 +173,8 @@ function boardButton(
   className: string,
   label: string,
 ): HTMLButtonElement {
-  const created = button(doc, className, label);
+  const created = createButton(doc, className, label);
   created.tabIndex = 0;
-  return created;
-}
-
-function element(doc: Document, tag: string, className: string): HTMLElement {
-  const created = doc.createElement(tag);
-  created.className = className;
   return created;
 }
 
@@ -193,42 +191,6 @@ function textField(
   field.tabIndex = -1;
   field.spellcheck = true;
   return field;
-}
-
-function button(
-  doc: Document,
-  className: string,
-  label: string,
-): HTMLButtonElement {
-  const created = doc.createElement("button");
-  created.type = "button";
-  created.className = className;
-  created.tabIndex = -1;
-  created.setAttribute("aria-label", label);
-  return created;
-}
-
-function icon(
-  doc: Document,
-  size: number,
-  path: string,
-  strokeWidth: number,
-): SVGSVGElement {
-  const svg = doc.createElementNS(SVG_NS, "svg");
-  const box = String(size);
-  svg.setAttribute("width", box);
-  svg.setAttribute("height", box);
-  svg.setAttribute("viewBox", `0 0 ${box} ${box}`);
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", String(strokeWidth));
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  const line = doc.createElementNS(SVG_NS, "path");
-  line.setAttribute("d", path);
-  svg.append(line);
-  return svg;
 }
 
 function capitalized(word: string): string {

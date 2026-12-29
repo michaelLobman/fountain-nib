@@ -10,16 +10,19 @@ import {
 } from "./boardText";
 import type { Board, BoardItem, Card, CardColor } from "./boardText";
 import {
+  columnsOf,
   inserted,
   isCardEntry,
   matchEntries,
-  moved,
+  movedTo,
   nearestMatch,
+  placeOf,
   sameEntries,
+  startsUnnamed,
   withItem,
   withIdAt,
 } from "./boardEntries";
-import type { BoardEntry, CardEntry } from "./boardEntries";
+import type { BoardColumn, BoardEntry, CardEntry } from "./boardEntries";
 import {
   CARD_CLASS,
   COLOR_BUTTON_CLASS,
@@ -44,15 +47,19 @@ import type { CardElement, Side } from "./cardElement";
 import { CardDrag } from "./cardDrag";
 import type { PressedCard } from "./cardDrag";
 import { isDomElement } from "./domElements";
+import { ColumnControls } from "./columnControls";
 import {
+  CARDS_TOP,
+  MARGIN,
   ROOM_BELOW,
-  boardHeight,
   cardPosition,
-  gridFor,
-  indexAt,
-  neighborIndex,
-} from "./grid";
-import type { Direction, Grid, Point } from "./grid";
+  clamp,
+  layoutFor,
+  placeAt,
+  placeToMove,
+  placeToSelect,
+} from "./columnLayout";
+import type { BoardLayout, Direction, Place, Point } from "./columnLayout";
 import { UndoHistory } from "./undoHistory";
 
 export interface BeatBoardOptions {
@@ -113,14 +120,16 @@ export class BeatBoard {
   private pickingId: string | null = null;
   private typing: Typing | null = null;
   private dragOrder: readonly BoardEntry[] | null = null;
-  private grid: Grid;
   private nextId = 0;
+  private readonly unnamedId = this.newId();
+  private layout: BoardLayout = layoutFor([]);
   private readonly container: HTMLElement;
   private readonly scroller: HTMLElement;
   private readonly board: HTMLElement;
   private readonly slot: HTMLElement;
   private readonly emptyHint: HTMLElement;
   private readonly flipAll: HTMLButtonElement;
+  private readonly columns: ColumnControls;
   private readonly drag: CardDrag;
   private readonly resizeObserver: ResizeObserver;
 
@@ -146,7 +155,7 @@ export class BeatBoard {
     this.board.append(this.slot, this.emptyHint);
     this.scroller.append(this.board);
     container.append(this.scroller, this.flipAll, add);
-    this.grid = gridFor(this.scroller.clientWidth);
+    this.columns = new ColumnControls(this.board);
     this.drag = new CardDrag(this.scroller, this.board, {
       cardAt: (target) => this.cardAt(target),
       isControl: isCardControl,
@@ -328,13 +337,14 @@ export class BeatBoard {
 
   private removeCard(id: string): void {
     this.finishTyping();
-    const index = this.cardIndexOf(id);
+    const columns = this.columnsIn(this.entries);
+    const place = placeOf(columns, id);
     const title = this.cardWithId(id)?.title;
-    if (title === undefined) return;
+    if (!place || title === undefined) return;
+    const { cards = [] } = columns[place.column] ?? {};
+    const next = cards[place.index + 1] ?? cards[place.index - 1];
     this.commit(this.entries.filter((entry) => entry.id !== id));
     const afterDelete = this.entries;
-    const cards = this.cardEntries();
-    const next = cards[Math.min(index, cards.length - 1)];
     this.select(next?.id ?? null, true);
     if (!next) this.board.focus();
     this.options.onDelete(title, () => {
@@ -354,8 +364,8 @@ export class BeatBoard {
     if (this.typing) this.typing = { ...this.typing, before: this.snapshot() };
   }
 
-  private moveCard(id: string, to: number): void {
-    this.commit(this.movedCard(this.entries, id, to));
+  private moveCard(id: string, to: Place): void {
+    this.commit(movedTo(this.entries, id, to, this.columnsIn));
     this.select(id, true);
   }
 
@@ -494,7 +504,6 @@ export class BeatBoard {
       }
       if (showCard(element, item)) changed.push(element);
     }
-    this.orderElements();
     if (this.selectedId !== null && !ids.has(this.selectedId)) {
       this.selectedId = null;
     }
@@ -505,7 +514,8 @@ export class BeatBoard {
     this.emptyHint.hidden = cards.length > 0;
     if (cards.length === 0) this.resetEmptyBoard();
     this.flipAll.hidden = cards.length === 0;
-    this.layout();
+    this.arrange();
+    this.orderElements();
     fitCards(changed);
   }
 
@@ -522,9 +532,12 @@ export class BeatBoard {
   }
 
   private orderElements(): void {
-    const roots = this.entries.flatMap(
-      ({ id }) => this.elements.get(id)?.root ?? [],
-    );
+    const roots = this.columnsIn(this.entries)
+      .flatMap(({ id, cards }) => [
+        this.columns.rootOf(id) ?? [],
+        ...cards.map((card) => this.elements.get(card.id)?.root ?? []),
+      ])
+      .flat();
     const active = this.board.ownerDocument.activeElement;
     const pivot = Math.max(
       0,
@@ -545,9 +558,9 @@ export class BeatBoard {
   }
 
   private onResize(): void {
-    const width = this.grid.cardWidth;
-    this.layout();
-    if (this.grid.cardWidth !== width) fitCards([...this.elements.values()]);
+    const width = this.layout.cardWidth;
+    this.arrange();
+    if (this.layout.cardWidth !== width) fitCards([...this.elements.values()]);
     if (!this.typing) return;
     const { id } = this.typing;
     const title = this.elements.get(id)?.title;
@@ -555,29 +568,33 @@ export class BeatBoard {
     this.reveal(id);
   }
 
-  private layout(): void {
-    this.grid = gridFor(this.scroller.clientWidth);
-    this.placeCards();
+  private readonly columnsIn = (
+    entries: readonly BoardEntry[],
+  ): BoardColumn[] =>
+    columnsOf(entries, this.unnamedId, startsUnnamed(this.entries));
+
+  private arrange(): void {
+    const columns = this.columnsIn(this.dragOrder ?? this.entries);
+    this.layout = layoutFor(columns.map(({ cards }) => cards.length));
+    this.columns.show(columns);
+    this.columns.place(this.layout);
+    setStyle(this.board, "width", pixels(this.layout.width));
+    setStyle(this.board, "height", pixels(this.layout.height));
+    columns.forEach(({ cards }, column) => {
+      cards.forEach(({ id }, index) => {
+        this.placeCard(id, cardPosition(this.layout, { column, index }));
+      });
+    });
   }
 
-  private placeCards(): void {
-    const { cardWidth, cardHeight } = this.grid;
-    const dragging = this.drag.cardId;
-    const shown = this.cardEntries(this.dragOrder ?? this.entries);
-    setStyle(
-      this.board,
-      "height",
-      pixels(boardHeight(this.grid, shown.length)),
-    );
-    shown.forEach(({ id }, index) => {
-      const root = this.elements.get(id)?.root;
-      if (!root) return;
-      setStyle(root, "width", pixels(cardWidth));
-      setStyle(root, "height", pixels(cardHeight));
-      if (id === dragging) return;
-      if (!this.placed.has(root)) this.placeWithoutSliding(root);
-      setStyle(root, "transform", translate(cardPosition(this.grid, index)));
-    });
+  private placeCard(id: string, position: Point): void {
+    const root = this.elements.get(id)?.root;
+    if (!root) return;
+    setStyle(root, "width", pixels(this.layout.cardWidth));
+    setStyle(root, "height", pixels(this.layout.cardHeight));
+    if (id === this.drag.cardId) return;
+    if (!this.placed.has(root)) this.placeWithoutSliding(root);
+    setStyle(root, "transform", translate(position));
   }
 
   private placeWithoutSliding(root: HTMLElement): void {
@@ -588,15 +605,23 @@ export class BeatBoard {
     });
   }
 
-  private reveal(id: string | null): void {
-    const index = this.cardIndexOf(id);
-    if (index === -1) return;
-    const { y } = cardPosition(this.grid, index);
-    const top = y - this.grid.top;
-    const bottom = y + this.grid.cardHeight + ROOM_BELOW;
-    const lowest = Math.min(top, bottom - this.scroller.clientHeight);
-    if (this.scroller.scrollTop > top) this.scroller.scrollTop = top;
-    else if (this.scroller.scrollTop < lowest) this.scroller.scrollTop = lowest;
+  private reveal(id: string): void {
+    const place = placeOf(this.columnsIn(this.entries), id);
+    if (!place) return;
+    const { x, y } = cardPosition(this.layout, place);
+    const { scroller } = this;
+    scroller.scrollLeft = scrolledTo(
+      scroller.scrollLeft,
+      scroller.clientWidth,
+      x - MARGIN,
+      x + this.layout.cardWidth + MARGIN,
+    );
+    scroller.scrollTop = scrolledTo(
+      scroller.scrollTop,
+      scroller.clientHeight,
+      y - CARDS_TOP,
+      y + this.layout.cardHeight + ROOM_BELOW,
+    );
   }
 
   private appear(id: string): void {
@@ -615,25 +640,24 @@ export class BeatBoard {
     this.dragOrder = this.entries;
     this.select(id, true);
     this.slot.hidden = false;
-    this.layout();
+    this.arrange();
   }
 
   private dragTo(id: string, point: Point): void {
     const root = this.elements.get(id)?.root;
     const order = this.dragOrder;
     if (!root || !order) return;
-    const cards = this.cardEntries(order);
-    const from = cards.findIndex((entry) => entry.id === id);
-    if (from === -1) return;
+    const from = placeOf(this.columnsIn(order), id);
+    if (!from) return;
     root.style.transform = `${translate(point)} ${DRAG_TILT}`;
-    const to = indexAt(this.grid, point, cards.length);
-    if (to !== from) {
-      this.dragOrder = this.movedCard(order, id, to);
-      this.placeCards();
+    const to = placeAt(this.layout, point, from);
+    if (to.column !== from.column || to.index !== from.index) {
+      this.dragOrder = movedTo(order, id, to, this.columnsIn);
+      this.arrange();
     }
-    this.slot.style.width = pixels(this.grid.cardWidth);
-    this.slot.style.height = pixels(this.grid.cardHeight);
-    this.slot.style.transform = translate(cardPosition(this.grid, to));
+    this.slot.style.width = pixels(this.layout.cardWidth);
+    this.slot.style.height = pixels(this.layout.cardHeight);
+    this.slot.style.transform = translate(cardPosition(this.layout, to));
   }
 
   private drop(id: string, cancelled: boolean): void {
@@ -821,8 +845,7 @@ export class BeatBoard {
       return;
     }
     const id = this.selectedId;
-    const index = this.cardIndexOf(id);
-    if (!id || index === -1) return;
+    if (!id) return;
     const color = COLOR_KEYS.get(event.key);
     const direction = ARROWS[event.key];
     if (color && !event.altKey) {
@@ -843,30 +866,21 @@ export class BeatBoard {
       this.removeCard(id);
     } else if (direction) {
       event.preventDefault();
-      this.onArrow(index, direction, event.altKey);
+      this.onArrow(id, direction, event.altKey);
     }
   }
 
-  private onArrow(index: number, direction: Direction, move: boolean): void {
-    const cards = this.cardEntries();
-    const id = cards[index]?.id;
-    const to = neighborIndex(index, direction, this.grid.columns, cards.length);
-    if (to === null || !id) return;
+  private onArrow(id: string, direction: Direction, move: boolean): void {
+    const columns = this.columnsIn(this.entries);
+    const from = placeOf(columns, id);
+    if (!from) return;
+    const counts = columns.map(({ cards }) => cards.length);
+    const to = move
+      ? placeToMove(counts, from, direction)
+      : placeToSelect(counts, from, direction);
+    if (!to) return;
     if (move) this.moveCard(id, to);
-    else this.select(cards[to]?.id ?? null, true);
-  }
-
-  private movedCard(
-    entries: readonly BoardEntry[],
-    id: string,
-    to: number,
-  ): BoardEntry[] {
-    const target = this.cardEntries(entries)[to]?.id;
-    return moved(
-      entries,
-      entries.findIndex((entry) => entry.id === id),
-      entries.findIndex((entry) => entry.id === target),
-    );
+    else this.select(columns[to.column]?.cards[to.index]?.id ?? null, true);
   }
 
   private isBoardTarget(target: EventTarget | null): boolean {
@@ -886,10 +900,6 @@ export class BeatBoard {
     return id === null
       ? -1
       : this.entries.findIndex((entry) => entry.id === id);
-  }
-
-  private cardIndexOf(id: string | null): number {
-    return this.cardEntries().findIndex((entry) => entry.id === id);
   }
 
   private cardWithId(id: string | null): Card | undefined {
@@ -927,6 +937,15 @@ function opposite(side: Side): Side {
 
 function translate({ x, y }: Point): string {
   return `translate(${String(x)}px, ${String(y)}px)`;
+}
+
+function scrolledTo(
+  current: number,
+  size: number,
+  start: number,
+  end: number,
+): number {
+  return clamp(current, Math.min(start, end - size), start);
 }
 
 function setStyle(

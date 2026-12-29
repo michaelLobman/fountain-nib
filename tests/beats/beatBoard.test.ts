@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BeatBoard } from "../../src/beats/beatBoard";
 import { parseBoard, writeBoard } from "../../src/beats/boardText";
 import type { Board, Card } from "../../src/beats/boardText";
-import { cardPosition, gridFor } from "../../src/beats/grid";
+import {
+  CARDS_TOP,
+  cardPosition,
+  layoutFor,
+} from "../../src/beats/columnLayout";
 
 const SAMPLE: Card[] = [
   { title: "One", description: "First beat", color: "sky" },
@@ -385,8 +389,8 @@ describe("BeatBoard", () => {
       if (!(scroller instanceof HTMLElement)) throw new Error("No scroller");
       Object.defineProperty(scroller, "clientHeight", { value: 200 });
       press(selectCard("Two"), "ArrowDown");
-      const third = cardPosition(gridFor(0), 2);
-      expect(scroller.scrollTop).toBe(third.y - gridFor(0).top);
+      const third = cardPosition(layoutFor([3]), { column: 0, index: 2 });
+      expect(scroller.scrollTop).toBe(third.y - CARDS_TOP);
     });
 
     it("selects the next card with an arrow", () => {
@@ -411,8 +415,107 @@ describe("BeatBoard", () => {
     });
   });
 
+  describe("columns", () => {
+    const COLUMNS =
+      "## Loose\n# Act One\n## A\n## B\n# Act Two\n# Act Three\n## C\n";
+
+    beforeEach(() => {
+      board.load(parseBoard(COLUMNS));
+    });
+
+    function headers(): string[] {
+      return [...container.querySelectorAll(".fn-column-header")].map(
+        (header) =>
+          `${header.querySelector(".fn-column-name")?.textContent ?? ""}: ${header.querySelector(".fn-column-count")?.textContent ?? ""}`,
+      );
+    }
+
+    function text(): string {
+      return writeBoard(board.contents());
+    }
+
+    it("shows each column's name and how many cards it has", () => {
+      expect(headers()).toEqual([
+        ": 1",
+        "Act One: 2",
+        "Act Two: 0",
+        "Act Three: 1",
+      ]);
+    });
+
+    it("reads each column's header before its cards", () => {
+      const order = [...container.querySelectorAll(".fn-column, .fn-card")].map(
+        (element) => (element.matches(".fn-column") ? "#" : "card"),
+      );
+      expect(order).toEqual([
+        "#",
+        "card",
+        "#",
+        "card",
+        "card",
+        "#",
+        "#",
+        "card",
+      ]);
+    });
+
+    it("selects across columns with Left and Right, skipping empty ones", () => {
+      press(selectCard("B"), "ArrowRight");
+      expect(document.activeElement).toBe(cardElement("C"));
+      press(cardElement("C"), "ArrowLeft");
+      expect(document.activeElement).toBe(cardElement("A"));
+    });
+
+    it("moves a card into the next column with Alt+Right, empty ones included", () => {
+      press(selectCard("B"), "ArrowRight", { altKey: true });
+      expect(text()).toBe(
+        "## Loose\n# Act One\n## A\n# Act Two\n## B\n# Act Three\n## C\n",
+      );
+      expect(document.activeElement).toBe(cardElement("B"));
+      board.undo();
+      expect(text()).toBe(COLUMNS);
+    });
+
+    it("drops the unnamed column once its last card leaves", () => {
+      press(selectCard("Loose"), "ArrowRight", { altKey: true });
+      expect(headers()[0]).toBe("Act One: 3");
+    });
+
+    it("selects the next card in the column after a delete, else the one before", () => {
+      press(selectCard("A"), "Delete");
+      expect(document.activeElement).toBe(cardElement("B"));
+      press(cardElement("B"), "Delete");
+      expect(document.activeElement).toBe(boardElement());
+    });
+
+    it("keeps an emptied unnamed column in place until its card is dropped", () => {
+      const card = cardElement("Loose");
+      const move = (type: string, target: EventTarget, x: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            buttons: type === "pointerup" ? 0 : 1,
+            pointerId: 1,
+            clientX: x,
+            clientY: 0,
+          }),
+        );
+      move("pointerdown", card, 0);
+      move("pointermove", document, 340);
+      expect(headers().slice(0, 2)).toEqual([": 0", "Act One: 3"]);
+      move("pointermove", document, 20);
+      expect(headers().slice(0, 2)).toEqual([": 1", "Act One: 2"]);
+      move("pointermove", document, 340);
+      move("pointerup", document, 340);
+      expect(headers()[0]).toBe("Act One: 3");
+      expect(text()).toBe(
+        "# Act One\n## Loose\n## A\n## B\n# Act Two\n# Act Three\n## C\n",
+      );
+    });
+  });
+
   describe("dragging", () => {
-    const thirdPlace = cardPosition(gridFor(0), 2).y;
+    const thirdPlace = cardPosition(layoutFor([3]), { column: 0, index: 2 }).y;
 
     function pointer(
       type: string,

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  columnsOf,
   inserted,
   matchEntries,
-  moved,
+  movedTo,
+  placeOf,
   sameEntries,
 } from "../../src/beats/boardEntries";
 import type { BoardEntry } from "../../src/beats/boardEntries";
@@ -45,6 +47,15 @@ describe("matchEntries", () => {
     ]);
   });
 
+  it("never gives a card's id to a column", () => {
+    const [first] = matchEntries(
+      entries("A"),
+      [{ name: "Act One", hidden: "" }],
+      () => "new",
+    );
+    expect(first?.id).toBe("new");
+  });
+
   it("gives identical cards distinct ids", () => {
     const current = [
       { id: "first", item: card("A") },
@@ -55,16 +66,86 @@ describe("matchEntries", () => {
   });
 });
 
-describe("moved", () => {
-  it("moves an item to a new index", () => {
-    expect(moved(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+function column(name: string): BoardEntry {
+  return { id: `# ${name}`, item: { name, hidden: "" } };
+}
+
+function outline(
+  list: readonly BoardEntry[],
+  showUnnamed?: boolean,
+): Record<string, string[]> {
+  return Object.fromEntries(
+    columnsOf(list, "unnamed", showUnnamed).map(({ id, cards }) => [
+      id,
+      cards.map((entry) => entry.id),
+    ]),
+  );
+}
+
+describe("columnsOf", () => {
+  it("reads a board with no # as one unnamed column", () => {
+    expect(outline(entries("A", "B"))).toEqual({ unnamed: ["A", "B"] });
+    expect(outline([])).toEqual({ unnamed: [] });
   });
 
+  it("puts cards above the first # in an unnamed first column", () => {
+    const list = [...entries("A"), column("One"), ...entries("B", "C")];
+    expect(outline(list)).toEqual({ unnamed: ["A"], "# One": ["B", "C"] });
+  });
+
+  it("shows no unnamed column when the first item is a #", () => {
+    const list = [column("One"), column("Two"), ...entries("A")];
+    expect(outline(list)).toEqual({ "# One": [], "# Two": ["A"] });
+  });
+
+  it("can keep an emptied unnamed column, for a card dragged out of it", () => {
+    const list = [column("One"), ...entries("A")];
+    expect(outline(list, true)).toEqual({ unnamed: [], "# One": ["A"] });
+  });
+});
+
+describe("placeOf", () => {
+  it("finds a card's column and its place in it", () => {
+    const columns = columnsOf(
+      [...entries("A"), column("One"), ...entries("B", "C")],
+      "unnamed",
+    );
+    expect(placeOf(columns, "C")).toEqual({ column: 1, index: 1 });
+    expect(placeOf(columns, "missing")).toBeNull();
+  });
+});
+
+describe("movedTo", () => {
+  const list = [
+    column("One"),
+    ...entries("A", "B"),
+    column("Two"),
+    ...entries("C"),
+    column("Three"),
+  ];
+
+  function idsAfter(id: string, to: { column: number; index: number }) {
+    return movedTo(list, id, to, (all) => columnsOf(all, "unnamed")).map(
+      (entry) => entry.id,
+    );
+  }
+
   it.each([
-    [-1, 0],
-    [0, 3],
-  ])("leaves the list alone for a move from %i to %i", (from, to) => {
-    expect(moved(["a", "b", "c"], from, to)).toEqual(["a", "b", "c"]);
+    [{ column: 0, index: 1 }, ["# One", "B", "A", "# Two", "C", "# Three"]],
+    [{ column: 1, index: 0 }, ["# One", "B", "# Two", "A", "C", "# Three"]],
+    [{ column: 1, index: 1 }, ["# One", "B", "# Two", "C", "A", "# Three"]],
+    [{ column: 2, index: 0 }, ["# One", "B", "# Two", "C", "# Three", "A"]],
+  ])("moves a card to %j", (to, expected) => {
+    expect(idsAfter("A", to)).toEqual(expected);
+  });
+
+  it("leaves the board alone when the card or the column is missing", () => {
+    expect(idsAfter("X", { column: 0, index: 0 })).toEqual(
+      list.map((entry) => entry.id),
+    );
+    expect(idsAfter("A", { column: 9, index: 0 })).toEqual(
+      list.map((entry) => entry.id),
+    );
   });
 });
 

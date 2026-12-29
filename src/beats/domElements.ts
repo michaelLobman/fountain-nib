@@ -1,3 +1,5 @@
+const SVG_NS = "http://www.w3.org/2000/svg";
+
 export type DomElement = Element & HTMLOrSVGElement;
 
 export function isDomElement(target: unknown): target is DomElement {
@@ -5,4 +7,50 @@ export function isDomElement(target: unknown): target is DomElement {
     typeof (target as Partial<Element> | null)?.closest === "function" &&
     "dataset" in (target as object)
   );
+}
+
+export function createElement(
+  doc: Document,
+  tag: string,
+  className: string,
+): HTMLElement {
+  const created = doc.createElement(tag);
+  created.className = className;
+  return created;
+}
+
+export function createButton(
+  doc: Document,
+  className: string,
+  label: string,
+): HTMLButtonElement {
+  const created = doc.createElement("button");
+  created.type = "button";
+  created.className = className;
+  created.tabIndex = -1;
+  created.setAttribute("aria-label", label);
+  return created;
+}
+
+export function createIcon(
+  doc: Document,
+  size: number,
+  path: string,
+  strokeWidth: number,
+): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  const box = String(size);
+  svg.setAttribute("width", box);
+  svg.setAttribute("height", box);
+  svg.setAttribute("viewBox", `0 0 ${box} ${box}`);
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", String(strokeWidth));
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const line = doc.createElementNS(SVG_NS, "path");
+  line.setAttribute("d", path);
+  svg.append(line);
+  return svg;
 }

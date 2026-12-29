@@ -865,12 +865,18 @@ plugin:_ one install, and it shares the colors and how properties are read.
 
 ### Layout
 
-- Cards sit in a grid that wraps to the pane's width, in story order, with
-  no free positions or gaps. Cards are 180 high and at least 300 wide, and
-  stretch to fill the row, so a wide pane has no empty strip at its right:
-  another column appears once one more 300-wide card fits. In a pane narrower
-  than 600px (a phone) it's one column of full-width cards, 140 high, so
-  more fit on screen.
+- Cards stack in **columns**, side by side in story order: down the first
+  column, then down the next. Columns are always 300 wide and cards 180
+  high. The whole board scrolls both ways as one, and the column headers
+  stick to the top. There is one layout: a note with no `#` is one unnamed
+  column. _Why not columns that stretch, wrap, or scroll on their own:_ a
+  card stays where you left it whatever the pane's width, and one board
+  with one scroll is easier to follow.
+- A column's header shows its name and, muted at the right, how many cards
+  it has. A long name ends in "…".
+- The unnamed first column exists only while it holds cards (or the note has
+  no `#`). While its last card is being dragged it stays, so the other
+  columns don't shift under the card.
 - A card has two sides, both tinted with its color, like colored index
   cards.
   The **front** shows the title, centered both ways in its color, wrapping
@@ -920,8 +926,11 @@ plugin:_ one install, and it shares the colors and how properties are read.
   Tab, or the flip button, flips the card and moves to the other field. A
   title is one line in the note, so it can't hold a line break: pasted ones
   become spaces.
-- **Selected card:** arrows select another card, `Alt/Option` + arrows move
-  it, Enter types on the side shown, `F` flips it, Delete or Backspace
+- **Arrows:** Up and Down stay in the column. Left and Right select the card
+  at the same height in the next column that has cards, or its last card.
+  `Alt/Option` + arrows move the selected card the same way, but into the
+  very next column, empty or not.
+- **Selected card:** Enter types on the side shown, `F` flips it, Delete or Backspace
   deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both
   sides and on phones (never on hover), holds the pencil, the color dot,
@@ -943,7 +952,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   Obsidian's public place for a view's actions, so nothing covers it.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
   a quick swipe still scrolls. The other cards slide aside as it moves, and
-  the board scrolls when the card nears its top or bottom edge. Esc while
+  the board scrolls when the card nears any of its edges. Esc while
   dragging puts the card back. A dropped card ends up selected, with no
   cursor.
 - **Undo:** `Cmd/Ctrl+Z` while no card is being typed in undoes the last
@@ -1123,7 +1132,7 @@ src/
                 incremental update, Markdown regions, inline text and emphasis,
                 the title page, capitals, and the script-note rule.
   beats/        The beat board, no Obsidian imports: reading and writing
-                cards and columns, the grid, undo history, which view a pane should switch to
+                cards and columns, the column layout, undo history, which view a pane should switch to
                 (`paneSwitch`), and the board itself (DOM only).
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.

@@ -1,4 +1,4 @@
-import type { Point } from "./grid";
+import type { Point } from "./columnLayout";
 
 export interface PressedCard {
   readonly id: string;
@@ -220,15 +220,17 @@ export class CardDrag {
     const drag = this.drag;
     if (!drag) return;
     const box = this.scroller.getBoundingClientRect();
-    const step =
-      drag.pointer.y < box.top + EDGE
-        ? -SCROLL_STEP
-        : drag.pointer.y > box.bottom - EDGE
-          ? SCROLL_STEP
-          : 0;
-    const before = this.scroller.scrollTop;
-    if (step !== 0) this.scroller.scrollTop += step;
-    if (this.scroller.scrollTop !== before) this.moveDragged();
+    const { scrollLeft, scrollTop } = this.scroller;
+    const across = edgeStep(drag.pointer.x, box.left, box.right);
+    const down = edgeStep(drag.pointer.y, box.top, box.bottom);
+    if (across !== 0) this.scroller.scrollLeft += across;
+    if (down !== 0) this.scroller.scrollTop += down;
+    if (
+      this.scroller.scrollLeft !== scrollLeft ||
+      this.scroller.scrollTop !== scrollTop
+    ) {
+      this.moveDragged();
+    }
     this.scrollFrame = this.view.requestAnimationFrame(() => {
       this.scrollNearEdges();
     });
@@ -256,6 +258,11 @@ export class CardDrag {
     const timer = this.press?.holdTimer;
     if (timer != null) this.view.clearTimeout(timer);
   }
+}
+
+function edgeStep(position: number, start: number, end: number): number {
+  if (position < start + EDGE) return -SCROLL_STEP;
+  return position > end - EDGE ? SCROLL_STEP : 0;
 }
 
 function capturePointer(element: HTMLElement, pointerId: number): void {
