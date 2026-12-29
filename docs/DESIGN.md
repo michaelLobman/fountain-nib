@@ -912,9 +912,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
 
 ### Using it
 
-- **New card:** **+** or `N` adds a sky card after the selected one, or
-  at the end of the last column if none is. **Add card** adds one at the end
-  of its column.
+- **New card:** **+** or `N` adds a card after the selected one, in its color, or a
+  sky card at the end of the last column if none is selected. **Add card**
+  adds one at the end of its column, in the selected card's color if that
+  card is in the same column, and sky otherwise.
   You're typing its title at once, keyboard up: a card you touch is a card
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion.
@@ -1294,7 +1295,9 @@ built after. Weighed and not chosen:
 - **A second tap to start typing:** tried in the prototype and rejected.
   Typing on one tap was then tried on the built board and dropped on
   2026-12-28: a tap selects, and the pencil, Enter, or a double-click types.
-- **New cards in the previous card's color:** a new card is always sky.
+- **New cards always sky:** the rule until 2026-12-29. A new card now takes
+  the selected card's color, so a run of cards in one color needs no
+  recoloring.
 - **Undo:** whole-board snapshots, because they're simple. If
   `Cmd/Ctrl+Z` turns out not to reach the board reliably, the fallback is
   to ship without undo and ask before deleting a card. Phones got the

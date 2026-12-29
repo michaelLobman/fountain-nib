@@ -317,7 +317,10 @@ export class BeatBoard {
   addCard(): void {
     this.finishTyping();
     const selected = this.indexOf(this.selectedId);
-    this.insertCard(selected === -1 ? this.entries.length : selected + 1);
+    this.insertCard(
+      selected === -1 ? this.entries.length : selected + 1,
+      this.cardWithId(this.selectedId)?.color,
+    );
   }
 
   private addCardTo(columnId: string): void {
@@ -327,11 +330,12 @@ export class BeatBoard {
     );
     this.insertCard(
       column ? column.start + column.cards.length : this.entries.length,
+      column?.cards.find(({ id }) => id === this.selectedId)?.item.color,
     );
   }
 
-  private insertCard(at: number): void {
-    const entry = { id: this.newId(), item: EMPTY_CARD };
+  private insertCard(at: number, color = EMPTY_CARD.color): void {
+    const entry = { id: this.newId(), item: { ...EMPTY_CARD, color } };
     this.commit(inserted(this.entries, at, entry));
     this.edit(entry.id, "title");
     this.appear(entry.id);

@@ -234,10 +234,10 @@ describe("BeatBoard", () => {
   });
 
   describe("adding", () => {
-    it("adds an empty sky card after the selected one, typing its title", () => {
+    it("adds an empty card in the selected one's color after it, typing its title", () => {
       press(selectCard("Two"), "n");
       expect(titles()).toEqual(["One", "Two", "", "Three"]);
-      expect(boardCards()[2]?.color).toBe("sky");
+      expect(boardCards()[2]?.color).toBe("orange");
       const added = cardElements()[2];
       if (!added) throw new Error("No new card");
       expect(document.activeElement).toBe(field(added, "title"));
@@ -250,6 +250,7 @@ describe("BeatBoard", () => {
       click(add);
       click(add);
       expect(titles()).toEqual(["One", "Two", "Three", "", ""]);
+      expect(boardCards()[3]?.color).toBe("sky");
     });
 
     describe("on a phone", () => {
@@ -765,6 +766,18 @@ describe("BeatBoard", () => {
         expect(text()).toBe(COLUMNS);
         expect(onChange).not.toHaveBeenCalled();
       });
+    });
+
+    it("gives a card from a column's plus the selected card's color, only in its column", () => {
+      const colored = COLUMNS.replace("## A", "## A %%purple%%");
+      board.load(parseBoard(colored));
+      selectCard("A");
+      pressButton(".fn-add-card", column(1));
+      expect(boardCards()[3]?.color).toBe("purple");
+      board.load(parseBoard(colored));
+      selectCard("A");
+      pressButton(".fn-add-card", column(3));
+      expect(boardCards()[4]?.color).toBe("sky");
     });
 
     it("stacks the columns in a phone's width, in the same order", () => {
