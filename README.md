@@ -168,7 +168,7 @@ a beat board**, or add `beats: true` to a note's properties, and from then
 on the note opens as a board. Press **+** or `N` for a new card, tap a card
 to select it, and drag cards to reorder them or move them to another column
 (on a phone, hold, then drag). **Add column** starts a new column, and
-tapping a column's name renames it or, with the trash can, deletes it: its
+tapping a column's name (**Column 1**, until you change it) renames it or, with the trash can, deletes it: its
 cards join the column before. A selected card's toolbar has a pencil to
 type in it (or double-click the card), flips it to its description on the
 back, gives it one of five colors, or deletes it. The small button above

@@ -916,8 +916,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion.
 - **Columns:** a column's name is plain text: tap it to type, and Enter, Esc,
-  or a tap elsewhere stops. An unnamed column shows a faint **Column
-  name**. Naming the first column of cards that have no `#` above them
+  or a tap elsewhere stops. A column with no name is called
+  **Column 1**, **Column 2**, and so on, by its place on the board. That
+  name isn't written in the note, so opening a board never changes it, and
+  the numbers stay in order when a column is added or deleted. Naming the first column of cards that have no `#` above them
   writes one there; clearing that name before you stop typing takes it out
   again. **Add column** adds the column and starts typing its name. A trash
   can shows only while you type a name, so there's nothing to select and no

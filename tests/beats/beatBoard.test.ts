@@ -337,19 +337,15 @@ describe("BeatBoard", () => {
 
     it("offers an undo for the delete, so phones can bring a card back", () => {
       press(selectCard("Two"), "Delete");
-      expect(onDelete).toHaveBeenCalledWith(
-        "card",
-        "Two",
-        expect.any(Function),
-      );
-      onDelete.mock.calls[0]?.[2]();
+      expect(onDelete).toHaveBeenCalledWith("Two", expect.any(Function));
+      onDelete.mock.calls[0]?.[1]();
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
 
     it("ignores the delete's undo once something else has changed", () => {
       press(selectCard("Two"), "Delete");
       press(selectCard("Three"), "2");
-      onDelete.mock.calls[0]?.[2]();
+      onDelete.mock.calls[0]?.[1]();
       expect(titles()).toEqual(["One", "Three"]);
       expect(boardCards()[1]?.color).toBe("orange");
     });
@@ -599,12 +595,8 @@ describe("BeatBoard", () => {
         "## Loose\n## A\n## B\n# Act Two\n# Act Three\n## C\n",
       );
       expect(board.isTyping).toBe(false);
-      expect(onDelete).toHaveBeenCalledWith(
-        "column",
-        "Act One",
-        expect.any(Function),
-      );
-      onDelete.mock.calls[0]?.[2]();
+      expect(onDelete).toHaveBeenCalledWith("Act One", expect.any(Function));
+      onDelete.mock.calls[0]?.[1]();
       expect(text()).toBe(COLUMNS);
     });
 
@@ -661,7 +653,7 @@ describe("BeatBoard", () => {
       pressButton(".fn-column-delete", column(1));
       board.show(parseBoard(`Stamped\n${text()}`));
       nameField(1).focus();
-      onDelete.mock.calls[0]?.[2]();
+      onDelete.mock.calls[0]?.[1]();
       expect(text()).toBe(`Stamped\n${COLUMNS}`);
     });
 
@@ -709,6 +701,23 @@ describe("BeatBoard", () => {
       );
       expect(scroller.scrollLeft).toBeGreaterThan(0);
       expect(scroller.scrollTop).toBe(0);
+    });
+
+    it("names an unnamed column by its place, without writing to the note", () => {
+      board.load(parseBoard("## Loose\n# Act One\n#\n## A\n"));
+      expect([0, 1, 2].map((i) => nameField(i).placeholder)).toEqual([
+        "Column 1",
+        "Column 2",
+        "Column 3",
+      ]);
+      expect([0, 1, 2].map((i) => nameField(i).value)).toEqual([
+        "",
+        "Act One",
+        "",
+      ]);
+      expect(text()).toBe("## Loose\n# Act One\n#\n## A\n");
+      pressButton(".fn-column-delete", column(2));
+      expect(onDelete).toHaveBeenCalledWith("Column 3", expect.any(Function));
     });
 
     it("stacks the columns in a phone's width, in the same order", () => {

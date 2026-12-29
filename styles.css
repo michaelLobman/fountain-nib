@@ -353,7 +353,13 @@ body.is-phone .fn-script-view {
 }
 
 .fn-beat-board .fn-column .fn-column-name::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+.fn-beat-board .fn-column .fn-column-name:focus::placeholder {
   font-weight: normal;
+  color: var(--fn-card-placeholder-color);
 }
 
 .fn-column-count {
@@ -520,7 +526,6 @@ body.is-phone .fn-script-view {
 }
 
 .fn-card-front-title:empty::before,
-.fn-beat-board .fn-column .fn-column-name::placeholder,
 .fn-beat-board .fn-card textarea::placeholder {
   color: var(--fn-card-placeholder-color);
   opacity: 1;

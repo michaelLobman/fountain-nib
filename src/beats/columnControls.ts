@@ -1,3 +1,4 @@
+import { defaultColumnName } from "./boardEntries";
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
 import {
@@ -50,10 +51,11 @@ export class ColumnControls {
       this.elements.delete(id);
       root.remove();
     }
-    for (const { id, column, cards } of columns) {
+    for (const [i, { id, column, cards }] of columns.entries()) {
       const { root, name, count } = this.elements.get(id) ?? this.create(id);
       const shown = column?.name ?? "";
       if (name.value !== shown) name.value = shown;
+      name.placeholder = defaultColumnName(i);
       count.textContent = String(cards.length);
       root.classList.toggle(UNNAMED_CLASS, column === null);
     }
@@ -114,7 +116,6 @@ export class ColumnControls {
     const name = this.board.ownerDocument.createElement("input");
     name.type = "text";
     name.className = "fn-column-name";
-    name.placeholder = "Column name";
     name.spellcheck = true;
     name.addEventListener("focus", () => {
       this.host.startNaming(id);

@@ -49,6 +49,10 @@ export function columnsOf(
   }));
 }
 
+export function defaultColumnName(index: number): string {
+  return `Column ${String(index + 1)}`;
+}
+
 export function placeOf(
   columns: readonly BoardColumn[],
   id: string,

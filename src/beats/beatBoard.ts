@@ -4,7 +4,6 @@ import {
   NEW_COLUMN,
   cardColorNamed,
   changedCard,
-  isColumn,
   normalizeBoard,
   sameItems,
   savedForm,
@@ -13,6 +12,7 @@ import {
 import type { Board, BoardItem, Card, CardColor } from "./boardText";
 import {
   columnsOf,
+  defaultColumnName,
   inserted,
   isCardEntry,
   matchEntries,
@@ -66,15 +66,9 @@ import {
 import type { BoardLayout, Direction, Place, Point } from "./columnLayout";
 import { UndoHistory } from "./undoHistory";
 
-export type DeletedKind = "card" | "column";
-
 export interface BeatBoardOptions {
   readonly onChange: () => void;
-  readonly onDelete: (
-    kind: DeletedKind,
-    title: string,
-    undo: () => void,
-  ) => void;
+  readonly onDelete: (title: string, undo: () => void) => void;
   readonly mobile: boolean;
 }
 
@@ -387,12 +381,12 @@ export class BeatBoard {
     this.commit(this.entries.filter((entry) => entry.id !== id));
     this.select(next?.id ?? null, true);
     if (!next) this.board.focus();
-    this.announceDelete("card", title);
+    this.announceDelete(title);
   }
 
-  private announceDelete(kind: DeletedKind, title: string): void {
+  private announceDelete(title: string): void {
     const afterDelete = this.entries;
-    this.options.onDelete(kind, title, () => {
+    this.options.onDelete(title, () => {
       this.finishTyping();
       if (sameEntries(this.entries, afterDelete)) this.undo();
     });
@@ -436,12 +430,14 @@ export class BeatBoard {
 
   private removeColumn(id: string): void {
     this.finishTyping();
-    const column = this.entries[this.indexOf(id)]?.item;
-    if (!column || !isColumn(column)) return;
+    const columns = this.columnsIn(this.entries);
+    const index = columns.findIndex((column) => column.id === id);
+    const column = columns[index]?.column;
+    if (!column) return;
     this.commitAsWritten(withoutColumn(this.entries, id, () => this.newId()));
     this.select(null, false);
     this.board.focus({ preventScroll: true });
-    this.announceDelete("column", column.name);
+    this.announceDelete(column.name || defaultColumnName(index));
   }
 
   private paint(id: string, color: CardColor): void {
