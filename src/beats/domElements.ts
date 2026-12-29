@@ -1,3 +1,5 @@
+import type { Point } from "./columnLayout";
+
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -13,6 +15,18 @@ export function isDomElement(target: unknown): target is DomElement {
 
 export function pixels(value: number): string {
   return `${String(value)}px`;
+}
+
+export function translate({ x, y }: Point): string {
+  return `translate(${String(x)}px, ${String(y)}px)`;
+}
+
+export function setStyle(
+  element: HTMLElement,
+  property: "width" | "height" | "transform",
+  value: string,
+): void {
+  if (element.style[property] !== value) element.style[property] = value;
 }
 
 export function createElement(

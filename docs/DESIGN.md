@@ -1162,8 +1162,10 @@ src/
                 incremental update, Markdown regions, inline text and emphasis,
                 the title page, capitals, and the script-note rule.
   beats/        The beat board, no Obsidian imports: reading and writing cards and
-                columns, the column layout, undo history, which view a pane should
-                switch to (`paneSwitch`), and the board itself (DOM only), with the
+                columns, the board's cards, undo and typing sessions (`BoardModel`, no
+                DOM), the column layout, which view a pane should switch to
+                (`paneSwitch`), and the board itself (`BeatBoard`, DOM only), with
+                the order shown while a card is dragged in `dragPreview` and the
                 column headers and the Add card and Add column controls in
                 `columnControls`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
