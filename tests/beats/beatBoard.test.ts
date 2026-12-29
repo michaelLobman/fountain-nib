@@ -278,11 +278,13 @@ describe("BeatBoard", () => {
         expect(board.isTyping).toBe(true);
       });
 
-      it("moves from the title to the description on Enter", () => {
+      it("stops typing on Enter in the title, leaving the card selected", () => {
         const card = cardElement("Two");
         startTyping(card);
         press(field(card, "title"), "Enter");
-        expect(document.activeElement).toBe(field(card, "description"));
+        expect(board.isTyping).toBe(false);
+        expect(document.activeElement).toBe(card);
+        expect(card.classList.contains("fn-card-selected")).toBe(true);
       });
     });
   });

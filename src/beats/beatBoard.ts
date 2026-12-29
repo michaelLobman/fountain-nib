@@ -929,12 +929,10 @@ export class BeatBoard {
     inTitle: boolean,
   ): void {
     const mod = event.metaKey || event.ctrlKey;
-    const { mobile } = this.options;
-    if (!inTitle && !mod && (event.shiftKey || mobile)) return;
+    if (!inTitle && !mod && (event.shiftKey || this.options.mobile)) return;
     event.preventDefault();
     const description = this.elements.get(id)?.description;
     if (!inTitle && mod && description) insertText(description, "\n");
-    else if (inTitle && mobile) this.flipCard(id);
     else this.selectWithoutTyping(id);
   }
 

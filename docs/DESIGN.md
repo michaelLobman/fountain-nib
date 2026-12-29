@@ -941,14 +941,14 @@ plugin:_ one install, and it shares the colors and how properties are read.
   computer) types on the side shown: the title on a front, the description
   on a back. While typing, a click in the text moves the cursor; a click
   elsewhere on the card, Esc, or the pencil again stops typing and leaves
-  the card selected. On a computer, Enter also stops typing, and
-  `Shift+Enter` or `Cmd/Ctrl+Enter` starts a new line in the description.
-  On a phone or tablet, whose keyboard has neither, Enter in the title
-  flips to the description and Enter in the description starts a new line.
-  Tab, or the flip button, flips the card and moves to the other field. A
-  title is one line in the note, so it can't hold a line break: pasted ones
-  become spaces. A title too long for the card scrolls while you type in it,
-  with no scroll bar.
+  the card selected. Enter in the title also stops typing. On a computer,
+  so does Enter in the description, and `Shift+Enter` or `Cmd/Ctrl+Enter`
+  starts a new line in the description. On a phone or tablet, whose
+  keyboard has neither, Enter in the description starts a new line. Tab, or
+  the flip button, flips the card and moves to the other field. A title is
+  one line in the note, so it can't hold a line break: pasted ones become
+  spaces. A title too long for the card scrolls while you type in it, with
+  no scroll bar.
 - **Arrows:** Up and Down stay in the column. Left and Right select the card
   at the same height in the next column that has cards, or its last card.
   `Alt/Option` + arrows move the selected card the same way, but into the
