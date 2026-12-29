@@ -157,10 +157,10 @@ describe.each([
   });
 
   it.each(["card-text-color", "card-placeholder-color"])(
-    "keeps column headers in %s at WCAG AA on the board",
+    "keeps column headers in %s at WCAG AA on their badge",
     (name) => {
       expect(
-        wcagContrastRatio(color(name), color("board-background")),
+        wcagContrastRatio(color(name), color("card-background")),
       ).toBeGreaterThan(4.5);
     },
   );

@@ -97,6 +97,7 @@ export class ColumnControls {
     const count = createElement(doc, "span", "fn-column-count");
     const trash = createTrashButton(doc, "fn-column-delete", "Delete column");
     trash.tabIndex = 0;
+    ignoreRepeatClicks(trash);
     onPress(trash, () => {
       this.host.removeColumn(id);
     });
@@ -104,7 +105,7 @@ export class ColumnControls {
     onPress(addCard, () => {
       this.host.addCardTo(id);
     });
-    header.append(name, trash, count);
+    header.append(createBadge(doc, name, [trash, count]));
     root.append(header, addCard);
     this.board.append(root);
     const element = { root, header, name, count, addCard };
@@ -123,9 +124,6 @@ export class ColumnControls {
     name.addEventListener("input", () => {
       this.host.rename(id, name.value);
     });
-    name.addEventListener("click", (event) => {
-      event.stopPropagation();
-    });
     name.addEventListener("keydown", (event) => {
       if (event.isComposing) return;
       if (event.key !== "Enter" && event.key !== "Escape") return;
@@ -134,4 +132,32 @@ export class ColumnControls {
     });
     return name;
   }
+}
+
+function createBadge(
+  doc: Document,
+  name: HTMLInputElement,
+  extras: readonly HTMLElement[],
+): HTMLElement {
+  const badge = createElement(doc, "div", "fn-column-badge");
+  badge.append(name, ...extras);
+  badge.addEventListener("mousedown", (event) => {
+    if (event.target !== name) event.preventDefault();
+  });
+  badge.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (doc.activeElement === name) return;
+    name.focus();
+    name.setSelectionRange(name.value.length, name.value.length);
+  });
+  return badge;
+}
+
+// The trash can appears under the pointer when a click starts naming, so the
+// second click of a double-click would delete the column.
+function ignoreRepeatClicks(button: HTMLElement): void {
+  button.addEventListener("click", (event) => {
+    if (event.detail <= 1) return;
+    event.stopImmediatePropagation();
+  });
 }

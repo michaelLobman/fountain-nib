@@ -877,8 +877,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   full-width cards, 140 high so more fit on screen. Each column's header is
   a divider that sticks to the top until the next one reaches it, and
   **Add column** is at the end.
-- A column's header shows its name and, muted at the right, how many cards
-  it has. A long name ends in "…". Names are 1.3em against the cards' 1.1em
+- A column's header is a badge as wide as its cards, showing the column's
+  name and, muted at the right, how many cards it has. A long name ends in "…". Names are 1.3em against the cards' 1.1em
   titles, so a column reads as the level above its cards.
 - The unnamed first column exists only while it holds cards (or the note has
   no `#`). While its last card is being dragged it stays, so the other
@@ -887,7 +887,9 @@ plugin:_ one install, and it shares the colors and how properties are read.
   cards.
   The **front** shows the title, centered both ways in its color, wrapping
   and ending in "…" once it no longer fits (up to four lines, fewer on a
-  phone or with larger text; hover shows all of it). A small muted lines icon in its bottom right
+  phone or with larger text). Hovering a card shows no tooltip: Obsidian
+  makes one from the label screen readers use, so `--no-tooltip` turns it off,
+  except on the toolbar's buttons. A small muted lines icon in its bottom right
   corner says the back has text; it's hidden while you type. The
   **back** shows only the description, as tall as its text; an empty one
   shows a faint **Add description**, as an empty front shows **Add title**. _Why no title on the back:_ the order and
@@ -935,8 +937,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
   You're typing its title at once, keyboard up: a card you touch is a card
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion.
-- **Columns:** a column's name is plain text: tap it to type, and Enter, Esc,
-  or a tap elsewhere stops. A column with no name is called
+- **Columns:** tap anywhere on a column's badge to type its name, and Enter,
+  Esc, or a tap elsewhere stops. _Why the whole badge:_ the trash can appears
+  while you type and shrinks the name, so a click beside the text used to end
+  up outside it and stop the typing it had just started. A column with no name is called
   **Column 1**, **Column 2**, and so on, by its place on the board. That
   name isn't written in the note, so opening a board never changes it, and
   the numbers stay in order when a column is added or deleted. Naming the first column of cards that have no `#` above them

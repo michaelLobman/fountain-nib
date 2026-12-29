@@ -120,7 +120,6 @@ export function showCard(element: CardElement, card: Card): boolean {
 export function showTitleText(element: CardElement): void {
   const { value } = element.title;
   element.frontTitle.textContent = value;
-  element.frontTitle.title = value;
   element.root.setAttribute("aria-label", value.trim() || UNTITLED_CARD);
 }
 

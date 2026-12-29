@@ -216,13 +216,11 @@ describe("BeatBoard", () => {
       expect(board.isTyping).toBe(true);
     });
 
-    it("shows the whole title on hover", () => {
+    it("shows no tooltip with the title on hover", () => {
       const card = cardElement("One");
       startTyping(card);
       type(field(card, "title"), "A long title that runs past the card");
-      expect(
-        card.querySelector<HTMLElement>(".fn-card-front-title")?.title,
-      ).toBe("A long title that runs past the card");
+      expect(card.querySelector("[title]")).toBeNull();
     });
 
     it("keeps a pasted title on one line", () => {
@@ -571,6 +569,26 @@ describe("BeatBoard", () => {
       expect(text()).toBe(COLUMNS);
       expect(board.canUndo).toBe(false);
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it.each([".fn-column-badge", ".fn-column-count"])(
+      "types a column's name when %s is clicked, and keeps typing",
+      (selector) => {
+        pressButton(selector, column(1));
+        expect(document.activeElement).toBe(nameField(1));
+        pressButton(selector, column(1));
+        expect(document.activeElement).toBe(nameField(1));
+        expect(board.isTyping).toBe(true);
+      },
+    );
+
+    it("doesn't delete a column when a double-click lands on its trash can", () => {
+      nameField(1).focus();
+      column(1)
+        .querySelector(".fn-column-delete")
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 }));
+      expect(text()).toBe(COLUMNS);
+      expect(board.isTyping).toBe(true);
     });
 
     it("deselects the card when a column is named, so keys can't act on it", () => {
