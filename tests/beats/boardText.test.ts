@@ -199,6 +199,12 @@ describe("columns", () => {
     ).toBe("# Act One\nThe setup.\n\n##  A\nOne\n");
   });
 
+  it("reads a # line with a long run of spaces quickly", () => {
+    const start = performance.now();
+    expect(columnsOf(`# a${" ".repeat(50_000)}b\n`)).toHaveLength(1);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
   it("writes a column with no name as a bare #", () => {
     expect(
       writeBoard({ preamble: "", items: [{ name: "", hidden: "\n" }] }),
@@ -379,6 +385,8 @@ describe("cardHeadings", () => {
 
 describe("singleLineTitle", () => {
   it("joins pasted lines with a space", () => {
-    expect(singleLineTitle("One\nTwo \r\n Three")).toBe("One Two Three");
+    expect(singleLineTitle("One\nTwo \r\n Three\u2028Four")).toBe(
+      "One Two Three Four",
+    );
   });
 });

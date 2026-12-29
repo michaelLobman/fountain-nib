@@ -1,6 +1,6 @@
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
-import { createElement, createTrashButton } from "./domElements";
+import { createElement, createTrashButton, pixels } from "./domElements";
 
 export interface ColumnHost {
   readonly startNaming: (id: string) => void;
@@ -23,7 +23,7 @@ const UNNAMED_CLASS = "fn-column-unnamed";
 
 export class ColumnControls {
   private readonly elements = new Map<string, ColumnElement>();
-  private readonly addColumn: HTMLButtonElement;
+  readonly addColumn: HTMLButtonElement;
   private ids: readonly string[] = [];
 
   constructor(
@@ -60,16 +60,16 @@ export class ColumnControls {
       const element = this.elements.get(this.ids[i] ?? "");
       if (!element) return;
       const { style } = element.root;
-      style.left = `${String(x)}px`;
-      style.top = `${String(y)}px`;
-      style.width = `${String(layout.cardWidth)}px`;
-      style.height = `${String(height)}px`;
-      element.addCard.style.top = `${String(cardsEnd)}px`;
+      style.left = pixels(x);
+      style.top = pixels(y);
+      style.width = pixels(layout.cardWidth);
+      style.height = pixels(height);
+      element.addCard.style.top = pixels(cardsEnd);
     });
     const { style } = this.addColumn;
-    style.left = `${String(layout.addColumn.x)}px`;
-    style.top = `${String(layout.addColumn.y)}px`;
-    style.width = `${String(layout.cardWidth)}px`;
+    style.left = pixels(layout.addColumn.x);
+    style.top = pixels(layout.addColumn.y);
+    style.width = pixels(layout.cardWidth);
   }
 
   rootOf(id: string): HTMLElement | undefined {

@@ -56,14 +56,14 @@ export const EMPTY_CARD: Card = {
 
 export const NEW_COLUMN: Column = { name: "", hidden: "\n" };
 
-const COLUMN_HEADING = /^ {0,3}#(?:[ \t]+(.*?))?[ \t]*\r?$/;
+const COLUMN_HEADING = /^ {0,3}#(?:[ \t](.*))?$/s;
 const CARD_HEADING = /^ {0,3}##(?:[ \t]+(.*?))?[ \t]*\r?$/;
 const COLOR_MARKER = /(?:^|[ \t]+)%%([a-z]+)%%$/i;
 const COMMENT_MARK = "%%";
 const LINES = /[^\n]*\n|[^\n]+$/g;
 const LINE_ENDING = /\r?\n?$/;
 const BLANK = /^[ \t]*$/;
-const LINE_BREAKS = /[ \t]*[\r\n]+[ \t]*/g;
+const LINE_BREAKS = /[ \t]*[\r\n\u2028\u2029]+[ \t]*/g;
 
 export function parseBoard(text: string): Board {
   const lines = linesOf(text);
@@ -149,7 +149,11 @@ export function sameItems(
 
 export function sameItem(a: BoardItem, b: BoardItem): boolean {
   if (isColumn(a)) {
-    return isColumn(b) && a.name === b.name && a.hidden === b.hidden;
+    return (
+      isColumn(b) &&
+      a.name === b.name &&
+      withoutEnding(a.hidden) === withoutEnding(b.hidden)
+    );
   }
   return isCard(b) && sameCard(a, b);
 }

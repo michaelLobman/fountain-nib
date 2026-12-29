@@ -924,7 +924,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   toolbar; the unnamed first column has none, since it has no `#` line to
   delete. Deleting a column removes its `#` line and the hidden text under
   it, and its cards join the column before (the next one, for the first
-  column). Columns can't be reordered.
+  column). Cards that a comment left open in its name had hidden come back. Columns can't be reordered.
 - **Selecting:** one tap or click selects a card, with an orange outline
   (the caret's color) and its toolbar, and never brings up the keyboard.
   Tapping the empty board deselects. _Why:_ when every tap typed, a card
@@ -978,7 +978,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   snapshot of the whole board, up to 100. While typing, `Cmd/Ctrl+Z` is the
   text box's own undo. Any change to the cards from elsewhere (sync, another
   pane, the text view) clears the history, so undo can never overwrite it.
-  A change only above the first card (a plugin stamping a property) keeps
+  A change only above the first card or column (a plugin stamping a property) keeps
   the history, and undo keeps the new text there.
 - **Redo:** `Cmd/Ctrl+Shift+Z` puts back the step undo took away, under the
   same conditions as undo. Any new step, or a change to the cards from
@@ -1008,7 +1008,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   left selected (so a stray Delete can't remove one), and the card shows
   the new text. The last saved version is compared in the form the note
   holds it, with the title trimmed and blank lines around the description
-  dropped. Among identical cards, the one nearest the
+  dropped. Typing a column's name follows the same rules. Among identical cards, the one nearest the
   card being typed in is taken to be it.
 
 ### Card colors
@@ -1071,7 +1071,6 @@ He loses a page to autoformatting.
   were rejected because they would break those boards.
 - Text between a `#` line and its first card is kept in the note and not
   shown on the board. Renaming a column rewrites only its `#` line.
-
 - Each `##` heading (up to three spaces in, as in Markdown) is a card's
   title. A card owns everything up to the next `#` or `##`: its description
   is that text, raw, shown and edited as plain text on the card, `###`
@@ -1130,9 +1129,9 @@ He loses a page to autoformatting.
   rather than closing.
 - **Command:** **Make this note a beat board** adds `beats: true` and shows
   the board. It's offered only for Markdown notes that aren't scripts or
-  boards already. Text already in the note with no `##` headings stays as
-  it is, above the first card, so the board starts with no cards. A `#`
-  line already in the note becomes a column.
+  boards already. Text already in the note stays as it is: a `#` line
+  becomes a column with the text under it hidden, and text above the first
+  heading isn't shown.
 - Clicks and keys are checked with a duck-typed element test
   (`beats/domElements.ts`) rather than `instanceof`, because a board in a
   popout window has that window's element classes.

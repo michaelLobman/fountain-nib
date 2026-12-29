@@ -50,7 +50,7 @@ import {
 import type { CardElement, Side } from "./cardElement";
 import { CardDrag } from "./cardDrag";
 import type { PressedCard } from "./cardDrag";
-import { isDomElement } from "./domElements";
+import { isDomElement, pixels } from "./domElements";
 import { ColumnControls } from "./columnControls";
 import {
   CARDS_TOP,
@@ -169,8 +169,7 @@ export class BeatBoard {
         this.renameColumn(id, name);
       },
       stopNaming: () => {
-        this.finishTyping();
-        this.board.focus({ preventScroll: true });
+        this.stopNaming();
       },
       removeColumn: (id) => {
         this.removeColumn(id);
@@ -263,20 +262,17 @@ export class BeatBoard {
     };
   }
 
-  cards(): Card[] {
-    return this.cardEntries().map((entry) => entry.item);
-  }
-
   private items(): BoardItem[] {
     return this.entries.map((entry) => entry.item);
   }
 
-  private cardEntries(entries = this.entries): CardEntry[] {
-    return entries.filter(isCardEntry);
+  private cardEntries(): CardEntry[] {
+    return this.entries.filter(isCardEntry);
   }
 
   load(board: Board): void {
     this.stopTypingForLoad();
+    this.history.clear();
     this.showFronts();
     this.show(board);
   }
@@ -370,6 +366,17 @@ export class BeatBoard {
   private commit(next: readonly BoardEntry[]): void {
     this.history.record(this.snapshot());
     this.entries = next;
+    this.showCommitted();
+  }
+
+  private commitAsWritten(next: readonly BoardEntry[]): void {
+    this.history.record(this.snapshot());
+    this.entries = next;
+    this.normalize();
+    this.showCommitted();
+  }
+
+  private showCommitted(): void {
     this.render();
     this.options.onChange();
   }
@@ -391,7 +398,8 @@ export class BeatBoard {
   private announceDelete(kind: DeletedKind, title: string): void {
     const afterDelete = this.entries;
     this.options.onDelete(kind, title, () => {
-      if (this.entries === afterDelete) this.undo();
+      this.finishTyping();
+      if (sameEntries(this.entries, afterDelete)) this.undo();
     });
   }
 
@@ -409,7 +417,13 @@ export class BeatBoard {
     this.select(null, false);
   }
 
-  private renameColumn(id: string, name: string): void {
+  private stopNaming(): void {
+    this.finishTyping();
+    this.board.focus({ preventScroll: true });
+  }
+
+  private renameColumn(id: string, typed: string): void {
+    const name = singleLineTitle(typed);
     this.startNaming(id);
     const before = this.typing?.before.entries ?? this.entries;
     const wasThere = before.some((entry) => entry.id === id);
@@ -425,7 +439,7 @@ export class BeatBoard {
     this.finishTyping();
     const column = this.entries[this.indexOf(id)]?.item;
     if (!column || !isColumn(column)) return;
-    this.commit(withoutColumn(this.entries, id));
+    this.commitAsWritten(withoutColumn(this.entries, id, () => this.newId()));
     this.select(null, false);
     this.board.focus({ preventScroll: true });
     this.announceDelete("column", column.name);
@@ -444,7 +458,7 @@ export class BeatBoard {
   }
 
   private moveCard(id: string, to: Place): void {
-    this.commit(movedTo(this.entries, id, to, this.columnsIn));
+    this.commitAsWritten(movedTo(this.entries, id, to, this.columnsIn));
     this.select(id, true);
   }
 
@@ -477,7 +491,13 @@ export class BeatBoard {
 
   flipAllCards(): void {
     if (this.elements.size === 0) return;
-    if (this.typing) this.selectWithoutTyping(this.typing.id);
+    if (this.typing) {
+      if (this.elements.has(this.typing.id)) {
+        this.selectWithoutTyping(this.typing.id);
+      } else {
+        this.stopNaming();
+      }
+    }
     this.pickingId = null;
     this.boardSide = opposite(this.boardSide);
     this.flippedId = null;
@@ -495,12 +515,16 @@ export class BeatBoard {
     this.flippedId = null;
     const element = this.elements.get(typing.id);
     if (element) element.description.scrollTop = 0;
-    const normalized = normalizeBoard(this.contents());
-    this.preamble = normalized.preamble;
-    this.entries = this.matched(normalized.items);
+    this.normalize();
     this.recordTypingStep(typing);
     this.render();
     if (element) fitCards([element]);
+  }
+
+  private normalize(): void {
+    const normalized = normalizeBoard(this.contents());
+    this.preamble = normalized.preamble;
+    this.entries = this.matched(normalized.items);
   }
 
   private recordTypingStep(typing: Typing): void {
@@ -522,8 +546,9 @@ export class BeatBoard {
     const before = typing.before.entries.find(
       (entry) => entry.id === typing.id,
     )?.item;
-    if (!typed || !before) return null;
-    const index = nearestMatch(items, [before, ...typing.saved], position);
+    if (!typed) return null;
+    const versions = [...(before ? [before] : []), ...typing.saved];
+    const index = nearestMatch(items, versions, position);
     return index === -1 ? null : { id: typing.id, index, item: typed };
   }
 
@@ -616,7 +641,8 @@ export class BeatBoard {
         this.columns.rootOf(id) ?? [],
         ...cards.map((card) => this.elements.get(card.id)?.root ?? []),
       ])
-      .flat();
+      .flat()
+      .concat(this.columns.addColumn);
     const active = this.board.ownerDocument.activeElement;
     const pivot = Math.max(
       0,
@@ -748,7 +774,8 @@ export class BeatBoard {
     this.dragOrder = null;
     this.slot.hidden = true;
     if (!order) return;
-    if (!cancelled && !sameEntries(this.entries, order)) this.commit(order);
+    if (!cancelled && !sameEntries(this.entries, order))
+      this.commitAsWritten(order);
     else this.render();
     this.select(id, true);
   }
@@ -1044,10 +1071,6 @@ function setStyle(
 function insertText(field: HTMLTextAreaElement, text: string): void {
   field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
   field.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-function pixels(value: number): string {
-  return `${String(value)}px`;
 }
 
 function prefersReducedMotion(view: Window): boolean {

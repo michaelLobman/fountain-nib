@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BeatBoard } from "../../src/beats/beatBoard";
 import type { BeatBoardOptions } from "../../src/beats/beatBoard";
-import { parseBoard, writeBoard } from "../../src/beats/boardText";
+import { isCard, parseBoard, writeBoard } from "../../src/beats/boardText";
 import type { Board, Card } from "../../src/beats/boardText";
 import {
   CARDS_TOP,
@@ -65,8 +65,12 @@ function boardElement(): Element {
   return container.querySelector(".fn-board") ?? container;
 }
 
+function boardCards(): Card[] {
+  return board.contents().items.filter(isCard);
+}
+
 function titles(): string[] {
-  return board.cards().map((card) => card.title);
+  return boardCards().map((card) => card.title);
 }
 
 function press(target: Element, key: string, init: KeyboardEventInit = {}) {
@@ -165,7 +169,7 @@ describe("BeatBoard", () => {
         press(field(card, name), "Enter");
         expect(board.isTyping).toBe(false);
         expect(card.classList.contains("fn-card-selected")).toBe(true);
-        expect(board.cards()[1]?.[name]).toBe("Typed");
+        expect(boardCards()[1]?.[name]).toBe("Typed");
       },
     );
 
@@ -177,7 +181,7 @@ describe("BeatBoard", () => {
       description.setSelectionRange(5, 5);
       press(description, "Enter", { metaKey: true });
       expect(board.isTyping).toBe(true);
-      expect(board.cards()[1]?.description).toBe("First\n");
+      expect(boardCards()[1]?.description).toBe("First\n");
     });
 
     it("leaves Shift+Enter to the description, for a new line", () => {
@@ -223,7 +227,7 @@ describe("BeatBoard", () => {
       type(field(card, "description"), "Before\n## Four\nAfter");
       press(field(card, "description"), "Escape");
       expect(titles()).toEqual(["One", "Two", "Three", "Four"]);
-      expect(board.cards()[3]?.description).toBe("After");
+      expect(boardCards()[3]?.description).toBe("After");
       board.undo();
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
@@ -233,7 +237,7 @@ describe("BeatBoard", () => {
     it("adds an empty sky card after the selected one, typing its title", () => {
       press(selectCard("Two"), "n");
       expect(titles()).toEqual(["One", "Two", "", "Three"]);
-      expect(board.cards()[2]?.color).toBe("sky");
+      expect(boardCards()[2]?.color).toBe("sky");
       const added = cardElements()[2];
       if (!added) throw new Error("No new card");
       expect(document.activeElement).toBe(field(added, "title"));
@@ -292,7 +296,7 @@ describe("BeatBoard", () => {
       board.redo();
       expect(titles()).toEqual(["One", "Three"]);
       board.redo();
-      expect(board.cards()[1]?.color).toBe("orange");
+      expect(boardCards()[1]?.color).toBe("orange");
       onChange.mockClear();
       board.redo();
       expect(onChange).not.toHaveBeenCalled();
@@ -328,7 +332,7 @@ describe("BeatBoard", () => {
       press(selectCard("Two"), "Delete");
       expect(titles()).toEqual(["One", "Three"]);
       board.undo();
-      expect(board.cards()).toEqual(SAMPLE);
+      expect(boardCards()).toEqual(SAMPLE);
     });
 
     it("offers an undo for the delete, so phones can bring a card back", () => {
@@ -347,7 +351,7 @@ describe("BeatBoard", () => {
       press(selectCard("Three"), "2");
       onDelete.mock.calls[0]?.[2]();
       expect(titles()).toEqual(["One", "Three"]);
-      expect(board.cards()[1]?.color).toBe("orange");
+      expect(boardCards()[1]?.color).toBe("orange");
     });
 
     it("deletes with the trash can", () => {
@@ -362,7 +366,7 @@ describe("BeatBoard", () => {
   describe("colors", () => {
     it("colors the selected card with 1 to 5", () => {
       press(selectCard("One"), "5");
-      expect(board.cards()[0]?.color).toBe("purple");
+      expect(boardCards()[0]?.color).toBe("purple");
       expect(cardElement("One").dataset.fnCardColor).toBe("purple");
     });
 
@@ -375,17 +379,17 @@ describe("BeatBoard", () => {
       );
       if (!green) throw new Error("No green swatch");
       click(green);
-      expect(board.cards()[0]?.color).toBe("green");
+      expect(boardCards()[0]?.color).toBe("green");
       expect(board.isTyping).toBe(true);
       expect(board.undo()).toBe(false);
       press(field(card, "title"), "Escape");
       board.undo();
-      expect(board.cards()[0]).toMatchObject({
+      expect(boardCards()[0]).toMatchObject({
         title: "Changed",
         color: "sky",
       });
       board.undo();
-      expect(board.cards()[0]?.title).toBe("One");
+      expect(boardCards()[0]?.title).toBe("One");
     });
 
     it("does nothing when the card already has the color", () => {
@@ -632,6 +636,79 @@ describe("BeatBoard", () => {
       expect(text()).toBe(COLUMNS.replace("## B\n", "## B\n##\n\n"));
       expect(board.isTyping).toBe(true);
       expect(headers()[1]).toBe("Act One: 3");
+    });
+
+    it("keeps naming the unnamed column when only the text above changed", () => {
+      const name = rename(0, "Pro");
+      board.markSaved();
+      const saved = text();
+      rename(0, "Prologue");
+      board.show(parseBoard(`Stamped\n${saved}`));
+      expect(document.activeElement).toBe(name);
+      expect(text()).toBe(`Stamped\n# Prologue\n\n${COLUMNS}`);
+    });
+
+    it("stops naming on flip all, without selecting the column", () => {
+      nameField(1).focus();
+      board.flipAllCards();
+      expect(board.isTyping).toBe(false);
+      expect(document.activeElement).toBe(boardElement());
+      board.addCard();
+      expect(text()).toBe(`${COLUMNS}##\n\n`);
+    });
+
+    it("still undoes a delete from its notice after a save or a tap on a name", () => {
+      pressButton(".fn-column-delete", column(1));
+      board.show(parseBoard(`Stamped\n${text()}`));
+      nameField(1).focus();
+      onDelete.mock.calls[0]?.[2]();
+      expect(text()).toBe(`Stamped\n${COLUMNS}`);
+    });
+
+    it("brings back cards hidden by a comment left open in a deleted column's name", () => {
+      press(rename(1, "Act %%one"), "Enter");
+      expect(titles()).toEqual(["Loose"]);
+      pressButton(".fn-column-delete", column(1));
+      expect(text()).toBe(COLUMNS.replace("# Act One\n", ""));
+    });
+
+    it("shows what the note holds when joined cards fall inside an open comment", () => {
+      board.load(parseBoard("# A\n## One\n# B\n%% open\n"));
+      pressButton(".fn-column-delete", column(0));
+      expect(titles()).toEqual([]);
+      expect(text()).toBe("# B\n%% open\n## One\n");
+      board.undo();
+      expect(titles()).toEqual(["One"]);
+    });
+
+    it("keeps Add column last in Tab order", () => {
+      const buttons = container.querySelectorAll(
+        ".fn-add-column, .fn-add-card, .fn-column-name, .fn-card",
+      );
+      expect(buttons[buttons.length - 1]?.className).toBe("fn-add-column");
+    });
+
+    it("scrolls sideways to a card selected in a column out of view", () => {
+      press(selectCard("B"), "ArrowRight");
+      const scroller = container.querySelector(".fn-board-scroller");
+      expect(scroller?.scrollLeft).toBe(300);
+    });
+
+    it("scrolls sideways while a card is held near the right edge", () => {
+      const scroller = container.querySelector(".fn-board-scroller");
+      if (!scroller) throw new Error("No scroller");
+      vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, 1000, 800),
+      );
+      const init = { bubbles: true, buttons: 1, pointerId: 1, clientY: 400 };
+      cardElement("A").dispatchEvent(
+        new PointerEvent("pointerdown", { ...init, clientX: 500 }),
+      );
+      document.dispatchEvent(
+        new PointerEvent("pointermove", { ...init, clientX: 990 }),
+      );
+      expect(scroller.scrollLeft).toBeGreaterThan(0);
+      expect(scroller.scrollTop).toBe(0);
     });
 
     it("stacks the columns in a phone's width, in the same order", () => {
@@ -978,7 +1055,7 @@ describe("BeatBoard", () => {
       const description = field(card, "description");
       description.focus();
       type(description, "Read aloud");
-      expect(board.cards()[0]?.description).toBe("Read aloud");
+      expect(boardCards()[0]?.description).toBe("Read aloud");
     });
 
     it("ignores Shift+F on an empty board", () => {
@@ -1022,7 +1099,7 @@ describe("BeatBoard", () => {
       if (!card) throw new Error("No new card");
       type(field(card, "title"), "Foo");
       press(field(card, "title"), "Escape");
-      expect(board.cards()).toEqual([]);
+      expect(boardCards()).toEqual([]);
       expect(writeBoard(board.contents())).toBe(`${preamble}## Foo\n\n`);
       board.undo();
       expect(writeBoard(board.contents())).toBe(`${preamble}##\n\n`);
@@ -1038,11 +1115,19 @@ describe("BeatBoard", () => {
       color: "sky",
     };
 
+    it("forgets another note's undo history, even when both have no cards", () => {
+      board.load(boardOf(SAMPLE.slice(0, 1)));
+      press(selectCard("One"), "Delete");
+      board.load(boardOf([]));
+      board.undo();
+      expect(titles()).toEqual([]);
+    });
+
     it("forgets the undo history, so undo can't overwrite it", () => {
       press(selectCard("One"), "Delete");
       board.show(boardOf(SAMPLE));
       board.undo();
-      expect(board.cards()).toEqual(SAMPLE);
+      expect(boardCards()).toEqual(SAMPLE);
       expect(onChange).toHaveBeenCalledTimes(1);
     });
 
@@ -1140,7 +1225,7 @@ describe("BeatBoard", () => {
       const onDisk = parseBoard(
         writeBoard({
           preamble: "---\nupdated: now\n---\n",
-          items: board.cards(),
+          items: boardCards(),
         }),
       );
       board.show(

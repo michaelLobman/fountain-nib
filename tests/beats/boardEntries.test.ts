@@ -153,7 +153,7 @@ describe("movedTo", () => {
 describe("withoutColumn", () => {
   const list = [column("One"), ...entries("A"), column("Two"), ...entries("B")];
   const idsWithout = (id: string) =>
-    withoutColumn(list, id).map((entry) => entry.id);
+    withoutColumn(list, id, () => "new").map((entry) => entry.id);
 
   it("leaves the cards to the column before", () => {
     expect(idsWithout("# Two")).toEqual(["# One", "A", "B"]);

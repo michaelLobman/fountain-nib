@@ -11,6 +11,10 @@ export function isDomElement(target: unknown): target is DomElement {
   );
 }
 
+export function pixels(value: number): string {
+  return `${String(value)}px`;
+}
+
 export function createElement(
   doc: Document,
   tag: string,

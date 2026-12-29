@@ -1,4 +1,10 @@
-import { NEW_COLUMN, isCard, isColumn, sameItem } from "./boardText";
+import {
+  NEW_COLUMN,
+  isCard,
+  isColumn,
+  parseBoard,
+  sameItem,
+} from "./boardText";
 import type { BoardItem, Card, Column } from "./boardText";
 import type { Place } from "./columnLayout";
 
@@ -153,13 +159,22 @@ export function withColumnName(
 export function withoutColumn(
   entries: readonly BoardEntry[],
   id: string,
+  newId: () => string,
 ): BoardEntry[] {
-  const others = entries.filter((entry) => entry.id !== id);
+  const others = entries.flatMap((entry) =>
+    entry.id === id ? uncoveredEntries(entry.item, newId) : [entry],
+  );
   if (entries[0]?.id !== id) return others;
   const next = others.findIndex((entry) => isColumn(entry.item));
   const heading = others[next];
   if (!heading) return others;
   return [heading, ...others.filter((entry) => entry !== heading)];
+}
+
+function uncoveredEntries(item: BoardItem, newId: () => string): BoardEntry[] {
+  return isColumn(item)
+    ? parseBoard(item.hidden).items.map((own) => ({ id: newId(), item: own }))
+    : [];
 }
 
 function idsOfUnchangedItems(
