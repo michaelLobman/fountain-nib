@@ -12,6 +12,7 @@ let onChange: ReturnType<typeof vi.fn<() => void>>;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(390);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(700);
   document.body.innerHTML = "";
   container = document.createElement("div");
   document.body.append(container);
@@ -94,6 +95,26 @@ describe("the overview", () => {
     expect(selected?.getAttribute("aria-label")).toBe("C");
     expect(document.activeElement).toBe(selected);
     expect(board.isTyping).toBe(false);
+  });
+
+  it("puts the tapped card at the top, even if it was already in view", () => {
+    card("B").click();
+    const scroller = container.querySelector(
+      ".fn-board-scroller:not(.fn-overview)",
+    );
+    expect(scroller?.scrollTop).toBe(160);
+  });
+
+  it("adds an empty column from the outline, without closing or typing", () => {
+    container
+      .querySelector<HTMLElement>(".fn-overview .fn-add-column")
+      ?.click();
+    expect(headers()).toEqual(["Act One", "Column 2", "Column 3"]);
+    expect(isOpen()).toBe(true);
+    expect(board.isTyping).toBe(false);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    board.undo();
+    expect(text()).toBe(NOTE);
   });
 
   it("moves a held card to another column, as one undo step", () => {

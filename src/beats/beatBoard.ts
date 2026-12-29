@@ -149,6 +149,11 @@ export class BeatBoard {
       openCard: (id) => {
         this.closeOverview();
         this.select(id, true);
+        this.scrollToTop(id);
+      },
+      addColumn: () => {
+        this.model.addColumn();
+        this.showCommitted();
       },
       reorder: (order) => {
         if (this.model.reorder(order)) this.showCommitted();
@@ -616,6 +621,12 @@ export class BeatBoard {
       y - CARDS_TOP,
       y + this.layout.cardHeight + ROOM_BELOW,
     );
+  }
+
+  private scrollToTop(id: string): void {
+    const place = placeOf(this.model.columns(), id);
+    if (!place) return;
+    this.scroller.scrollTop = cardPosition(this.layout, place).y - CARDS_TOP;
   }
 
   private appear(id: string): void {

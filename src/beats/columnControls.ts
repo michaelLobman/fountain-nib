@@ -2,12 +2,12 @@ import { defaultColumnName } from "./boardEntries";
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
 import {
-  createButton,
   createElement,
-  createIcon,
+  createPlusButton,
   createTrashButton,
   onPress,
   pixels,
+  placeBox,
 } from "./domElements";
 
 export interface ColumnHost {
@@ -27,7 +27,6 @@ interface ColumnElement {
   readonly addCard: HTMLButtonElement;
 }
 
-const PLUS_PATH = "M10 4v12M4 10h12";
 const UNNAMED_CLASS = "fn-column-unnamed";
 
 export class ColumnControls {
@@ -75,11 +74,7 @@ export class ColumnControls {
       style.height = pixels(height);
       element.addCard.style.top = pixels(cardsEnd);
     });
-    const { style } = this.addColumn;
-    style.left = pixels(layout.addColumn.x);
-    style.top = pixels(layout.addColumn.y);
-    style.height = pixels(layout.addColumn.height);
-    style.width = pixels(layout.cardWidth);
+    placeBox(this.addColumn, layout.addColumn);
   }
 
   rootOf(id: string): HTMLElement | undefined {
@@ -139,15 +134,4 @@ export class ColumnControls {
     });
     return name;
   }
-}
-
-function createPlusButton(
-  doc: Document,
-  className: string,
-  label: string,
-): HTMLButtonElement {
-  const plus = createButton(doc, className, label);
-  plus.tabIndex = 0;
-  plus.append(createIcon(doc, 20, PLUS_PATH, 1.8));
-  return plus;
 }

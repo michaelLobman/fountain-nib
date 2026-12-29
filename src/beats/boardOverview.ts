@@ -11,8 +11,11 @@ import {
 import type { BoardLayout, Point } from "./columnLayout";
 import {
   createElement,
+  createPlusButton,
   isDomElement,
+  onPress,
   pixels,
+  placeBox,
   setStyle,
   translate,
 } from "./domElements";
@@ -20,6 +23,7 @@ import { DragPreview } from "./dragPreview";
 
 export interface OverviewHost {
   readonly openCard: (id: string) => void;
+  readonly addColumn: () => void;
   readonly reorder: (order: readonly BoardEntry[]) => void;
 }
 
@@ -33,6 +37,7 @@ export class BoardOverview {
   private readonly board: HTMLElement;
   private readonly cards = new Map<string, HTMLElement>();
   private readonly headers: HTMLElement;
+  private readonly addColumn: HTMLButtonElement;
   private readonly drag: CardDrag;
   private readonly preview: DragPreview;
   private columnWidth = 0;
@@ -49,6 +54,12 @@ export class BoardOverview {
     this.scroller.hidden = true;
     this.board = createElement(doc, "div", "fn-board");
     this.headers = createElement(doc, "div", "fn-overview-headers");
+    this.addColumn = createPlusButton(doc, "fn-add-column", "Add column");
+    onPress(this.addColumn, () => {
+      this.host.addColumn();
+      this.scroller.scrollLeft = this.layout.width;
+      this.focus();
+    });
     this.board.append(this.headers);
     this.scroller.append(this.board);
     container.append(this.scroller);
@@ -165,6 +176,7 @@ export class BoardOverview {
       columns.map(({ cards }) => cards.length),
     );
     this.showHeaders(columns);
+    placeBox(this.addColumn, this.layout.addColumn);
     setStyle(this.board, "width", pixels(this.boardWidth()));
     setStyle(this.board, "height", pixels(this.layout.height));
     columns.forEach(({ cards }, column) => {
@@ -212,6 +224,7 @@ export class BoardOverview {
   private orderElements(): void {
     this.board.append(
       ...this.model.cards().flatMap(({ id }) => this.cards.get(id) ?? []),
+      this.addColumn,
     );
   }
 

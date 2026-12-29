@@ -1,5 +1,6 @@
-import type { Point } from "./columnLayout";
+import type { AddColumnBox, Point } from "./columnLayout";
 
+const PLUS_PATH = "M10 4v12M4 10h12";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -29,6 +30,14 @@ export function setStyle(
   if (element.style[property] !== value) element.style[property] = value;
 }
 
+export function placeBox(element: HTMLElement, box: AddColumnBox): void {
+  const { style } = element;
+  style.left = pixels(box.x);
+  style.top = pixels(box.y);
+  style.width = pixels(box.width);
+  style.height = pixels(box.height);
+}
+
 export function createElement(
   doc: Document,
   tag: string,
@@ -50,6 +59,17 @@ export function createButton(
   created.tabIndex = -1;
   created.setAttribute("aria-label", label);
   return created;
+}
+
+export function createPlusButton(
+  doc: Document,
+  className: string,
+  label: string,
+): HTMLButtonElement {
+  const plus = createButton(doc, className, label);
+  plus.tabIndex = 0;
+  plus.append(createIcon(doc, 20, PLUS_PATH, 1.8));
+  return plus;
 }
 
 export function createTrashButton(

@@ -913,9 +913,12 @@ plugin:_ one install, and it shares the colors and how properties are read.
 - **Overview (phones):** the header's **Overview** icon shows the whole
   board at once: columns side by side, fitted to the screen, with only their
   names and the cards' titles, on their colors. Columns never get narrower
-  than 110px; more than three on most phones scroll sideways. Hold and drag
+  than 110px; three or more on most phones scroll sideways. Hold and drag
   moves a card, and past the last column starts a new one, as on the board.
-  Tapping a card closes the overview and shows that card, selected. There's no
+  A narrow plus in a dashed outline marks that place (narrow, so the columns
+  keep their room); tapping it adds an empty column and stays in the overview.
+  Tapping a card closes the overview and shows that card, selected, at the
+  top of the screen, or as near it as the end of the board allows. There's no
   typing, coloring, or deleting there. It isn't saved, and a new card, Flip
   all, or opening another note closes it. A move gets no Undo notice: the card
   can be dragged back. _Why:_ on a phone the columns are one long list, so the

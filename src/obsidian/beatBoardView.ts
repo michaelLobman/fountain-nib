@@ -34,7 +34,7 @@ export class BeatBoardView extends TextFileView {
       this.showAsText(this);
     });
     if (Platform.isPhone) {
-      this.addAction("kanban", "Overview", () => {
+      this.addAction("columns-3", "Overview", () => {
         this.board.toggleOverview();
       });
     }

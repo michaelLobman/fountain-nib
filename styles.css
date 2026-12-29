@@ -706,6 +706,7 @@ body.is-mobile .fn-beat-board :is(.fn-board-add, .fn-board-flip-all) {
 .fn-overview-header {
   position: absolute;
   overflow: hidden;
+  font-size: 0.875em;
   font-weight: var(--bold-weight, 700);
   line-height: 36px;
   text-overflow: ellipsis;

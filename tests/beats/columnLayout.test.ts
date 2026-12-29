@@ -29,7 +29,12 @@ describe("columns side by side", () => {
   });
 
   it("puts Add column after the last column and Add card after each one's cards", () => {
-    expect(layout.addColumn).toEqual({ x: 980, y: 52, height: 400 });
+    expect(layout.addColumn).toEqual({
+      x: 980,
+      y: 52,
+      width: 300,
+      height: 400,
+    });
     expect(layout.columns.map(({ cardsEnd }) => cardsEnd)).toEqual([
       452, 52, 652,
     ]);
@@ -80,7 +85,12 @@ describe("columns stacked on a phone", () => {
   });
 
   it("puts Add column under the last column, with room below", () => {
-    expect(layout.addColumn).toEqual({ x: 16, y: 828, height: 140 });
+    expect(layout.addColumn).toEqual({
+      x: 16,
+      y: 828,
+      width: layout.cardWidth,
+      height: 140,
+    });
     expect(layout.height).toBe(828 + 140 + 150);
   });
 
@@ -183,17 +193,17 @@ const COUNTS = [3, 0, 1];
 
 describe("the phone overview", () => {
   it.each([
-    [1, 366],
-    [2, 179],
-    [3, 116],
-    [4, 110],
+    [1, 314],
+    [2, 153],
+    [3, 110],
   ])("fits %i columns to a phone, never under 110 wide", (count, width) => {
     expect(overviewColumnWidth(390, count)).toBe(width);
   });
 
   it("finds the place for a card by the overview's own spacing", () => {
     const layout = overviewLayout(116, [2, 3, 1]);
-    expect(layout.width).toBe(388);
+    expect(layout.width).toBe(440);
+    expect(layout.addColumn).toEqual({ x: 384, y: 40, width: 44, height: 208 });
     const place = { column: 1, index: 2 };
     const from = { column: 0, index: 0 };
     expect(placeAt(layout, cardPosition(layout, place), from, 3)).toEqual(

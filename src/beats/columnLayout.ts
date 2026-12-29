@@ -22,6 +22,7 @@ export interface PaneSize {
 }
 
 export interface AddColumnBox extends Point {
+  readonly width: number;
   readonly height: number;
 }
 
@@ -50,6 +51,8 @@ const OVERVIEW_GAP = 8;
 const OVERVIEW_CARDS_TOP = 40;
 const OVERVIEW_CARD_HEIGHT = 64;
 const OVERVIEW_MIN_COLUMN_WIDTH = 110;
+const OVERVIEW_ADD_COLUMN_WIDTH = 44;
+const OVERVIEW_ADD_COLUMN_HEIGHT = 208;
 export const MARGIN = 20;
 export const CARDS_TOP = 52;
 export const ROOM_BELOW = 150;
@@ -91,6 +94,7 @@ function sideBySideLayout(
     addColumn: {
       x: MARGIN + counts.length * stepX,
       y: CARDS_TOP,
+      width: COLUMN_WIDTH,
       height: Math.max(CARD_HEIGHT, Math.round(paneHeight / 2)),
     },
   };
@@ -100,6 +104,7 @@ function stackedLayout(
   paneWidth: number,
   counts: readonly number[],
 ): BoardLayout {
+  const cardWidth = Math.max(0, paneWidth - 2 * PHONE_MARGIN);
   let end = 0;
   const columns = counts.map((count) => {
     const y = end;
@@ -113,18 +118,24 @@ function stackedLayout(
     margin: PHONE_MARGIN,
     gap: GAP,
     cardsTop: CARDS_TOP,
-    cardWidth: Math.max(0, paneWidth - 2 * PHONE_MARGIN),
+    cardWidth,
     cardHeight: PHONE_CARD_HEIGHT,
     width: paneWidth,
     height: end + PHONE_CARD_HEIGHT + ROOM_BELOW,
     columns,
-    addColumn: { x: PHONE_MARGIN, y: end, height: PHONE_CARD_HEIGHT },
+    addColumn: {
+      x: PHONE_MARGIN,
+      y: end,
+      width: cardWidth,
+      height: PHONE_CARD_HEIGHT,
+    },
   };
 }
 
 export function overviewColumnWidth(paneWidth: number, count: number): number {
-  const gaps = OVERVIEW_GAP * (count - 1);
-  const fitted = (paneWidth - 2 * OVERVIEW_MARGIN - gaps) / count;
+  const forColumns =
+    paneWidth - 2 * OVERVIEW_MARGIN - OVERVIEW_ADD_COLUMN_WIDTH;
+  const fitted = forColumns / count - OVERVIEW_GAP;
   return Math.max(OVERVIEW_MIN_COLUMN_WIDTH, Math.floor(fitted));
 }
 
@@ -136,6 +147,7 @@ export function overviewLayout(
   const endOf = (count: number): number =>
     OVERVIEW_CARDS_TOP + count * (OVERVIEW_CARD_HEIGHT + OVERVIEW_GAP);
   const height = endOf(Math.max(0, ...counts)) + ROOM_BELOW;
+  const columnsEnd = OVERVIEW_MARGIN + counts.length * stepX;
   return {
     stacked: false,
     margin: OVERVIEW_MARGIN,
@@ -143,7 +155,7 @@ export function overviewLayout(
     cardsTop: OVERVIEW_CARDS_TOP,
     cardWidth: columnWidth,
     cardHeight: OVERVIEW_CARD_HEIGHT,
-    width: 2 * OVERVIEW_MARGIN + counts.length * stepX - OVERVIEW_GAP,
+    width: columnsEnd + OVERVIEW_ADD_COLUMN_WIDTH + OVERVIEW_MARGIN,
     height,
     columns: counts.map((count, i) => ({
       x: OVERVIEW_MARGIN + i * stepX,
@@ -153,9 +165,10 @@ export function overviewLayout(
       cardsEnd: endOf(count),
     })),
     addColumn: {
-      x: OVERVIEW_MARGIN + counts.length * stepX,
+      x: columnsEnd,
       y: OVERVIEW_CARDS_TOP,
-      height: OVERVIEW_CARD_HEIGHT,
+      width: OVERVIEW_ADD_COLUMN_WIDTH,
+      height: OVERVIEW_ADD_COLUMN_HEIGHT,
     },
   };
 }
