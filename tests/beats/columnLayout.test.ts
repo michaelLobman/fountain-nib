@@ -6,9 +6,10 @@ import {
   placeAt,
   placeToMove,
   placeToSelect,
+  placesIn,
   steppedSize,
 } from "../../src/beats/columnLayout";
-import type { CardShape } from "../../src/beats/columnLayout";
+import type { CardShape, ColumnBox } from "../../src/beats/columnLayout";
 
 function cards(...counts: number[]): CardShape[][] {
   return counts.map((count) => Array.from({ length: count }, () => "card"));
@@ -27,12 +28,16 @@ describe("columns side by side", () => {
     expect(layout.height).toBe(20 + 4 * 200 + 150);
   });
 
-  it("shows no extra column when the last one is empty", () => {
-    const count = (...counts: number[]) =>
-      layoutFor(1000, cards(...counts)).columns.length;
-    expect(count(0)).toBe(1);
-    expect(count(1)).toBe(2);
-    expect(count(1, 0)).toBe(2);
+  it("starts at 4 by 4, then grows by an empty row and column", () => {
+    const grid = (...counts: number[]) => {
+      const { columns } = layoutFor(1000, cards(...counts));
+      return [columns.length, Math.max(...columns.map(rowsIn))];
+    };
+    const rowsIn = (column: ColumnBox) => placesIn(column).length;
+    expect(grid(0)).toEqual([4, 4]);
+    expect(grid(3, 1, 1)).toEqual([4, 4]);
+    expect(grid(4, 1, 1, 1)).toEqual([5, 5]);
+    expect(grid(1, 1, 1, 1, 0)).toEqual([5, 4]);
   });
 
   it("fills every column with empty spots, down to one row past the longest", () => {

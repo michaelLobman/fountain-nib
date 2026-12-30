@@ -872,19 +872,29 @@ plugin:_ one install, and it shares the colors and how properties are read.
   scrolls both ways as one. _Why not columns that stretch, wrap, or scroll on
   their own:_ a card stays where you left it whatever the pane's width, and one
   board with one scroll is easier to follow.
-- **Any shape:** there's always one empty row past the longest column and one
-  empty column past the last card, so three columns of ten or eight of eight are
+- **Any shape:** a board shows at least four columns of four, the most that fits a
+  1920 by 1080 screen without scrolling. Past that there's always one empty row
+  past the longest column and one empty column past the last card, so three
+  columns of ten or eight of eight are
   both only a matter of where cards go. A column is where you chose to break the
   story, whether that's an act, a sequence, or the height of the screen. It has
-  no name or controls, and sharing a row means nothing. To mark an act, use a
+  no name, and sharing a row means nothing. To mark an act, use a
   card or a color. _Why:_ see [Column headers and Numbered rows](#beat-board-1).
 - In a pane narrower than 600px (a phone), at the normal size, the cards run in one
   list of full-width cards, 140 high so more fit on screen, with a thin empty
   spot after each column.
-- A column goes away with its last card, and the ones after it move left. While
-  that card is being dragged the column stays, so the others don't shift under
-  it. A column stays if the note has text under its `#` line, which the board
-  doesn't show, or if it was already empty when the note was opened.
+- **Columns stay put,** emptied or skipped, so a card always lands where it's
+  dropped and nothing else moves sideways. Empty columns at the end aren't
+  written to the note. _Why:_ for part of 2026-12-30 a column went away with its
+  last card, and the ones after it slid left. Moving one card then shifted the
+  board, sometimes the card just dropped too.
+- **Closing columns:** an empty column with cards further right has a left arrow on
+  its top spot that closes it. A column with cards can't be closed, so nothing is
+  lost and nothing is asked. Nor can one with text under its `#` line, which the
+  board doesn't show. On touch the arrow always shows, but not in the stacked
+  list. _Why no button to add one:_ a plus between columns and `Shift+G` were
+  tried on 2026-12-30 and dropped, as it wasn't clear what they did. `Shift+N`
+  starts a card in a new column in the middle.
 - A card has two sides, both tinted with its color, like colored index
   cards.
   The **front** shows the title, centered both ways in its color, wrapping
@@ -913,8 +923,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   same, on computers and phones: faint, so a big board stays calm, with nothing
   in it. Pointing at one brightens it and shows a plus, and, if a card is below
   it, a gray up arrow in the bottom right corner (**Move cards up**). While a
-  card is dragged they all brighten. An empty board is one spot, which shows its plus
-  all the time. _Why
+  card is dragged they all brighten. On an empty board the first spot shows its plus all the time. _Why
   nothing at rest otherwise:_ at first some had a plus, some an x, and some
   nothing, which on a phone, with no hover to explain it, was only confusing. In
   the stacked list a spot is a strip 44 high, and only one shows below a column's
@@ -961,7 +970,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   the card fills it; if a card is there, that card and those below move down. A
   spot further up or down stays where it is among its neighbors, because it was
   left there on purpose.
-- **Closing up:** a column closes up when a card is deleted or moved to another
+- **Closing up:** the cards below move up when a card is deleted or moved to another
   column. _Why:_ for part of 2026-12-30 the card left an empty spot, to keep
   rows lined up across columns. Without rows that was only a second step after
   every delete.
@@ -1026,8 +1035,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
   a quick swipe still scrolls. The other cards slide aside as it moves, and a dashed
   outline shows where it will land: in the card's own color. The rows don't grow while dragging, so the board can't scroll down
-  forever. If the card is alone in the last column, the empty column on the right
-  hides, since moving there would change nothing. `Alt` + Down stops at the end of the
+  forever. `Alt` + Down stops at the end of the
   column. The board scrolls when the card nears any of its edges. Picking a card up
   doesn't scroll the board, and on touch the edges scroll only once the
   finger moves, so a card held and let go stays where it was. Where it lands is worked out

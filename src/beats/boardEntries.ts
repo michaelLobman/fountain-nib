@@ -146,7 +146,7 @@ export function inserted<T>(items: readonly T[], at: number, item: T): T[] {
   return [...items.slice(0, at), item, ...items.slice(at)];
 }
 
-// Past the last column, the card starts a new one.
+// Past the last column, the card starts a new one, and any skipped stay empty.
 export function withCardAt(
   entries: readonly BoardEntry[],
   columns: readonly BoardColumn[],
@@ -179,40 +179,68 @@ export function withNewColumn(
 ): BoardEntry[] {
   const next = columns[index];
   const at = next ? next.start - 1 : entries.length;
-  return [
-    ...entries.slice(0, at),
-    { id: newId(), item: NEW_COLUMN },
-    ...cards,
-    ...entries.slice(at),
-  ];
+  const skipped = Math.max(0, index - columns.length);
+  const headings = Array.from({ length: skipped + 1 }, () => ({
+    id: newId(),
+    item: NEW_COLUMN,
+  }));
+  return [...entries.slice(0, at), ...headings, ...cards, ...entries.slice(at)];
 }
 
-// A column goes away with its last card, unless there's text under its heading
-// that the board doesn't show. One that was already empty stays.
-export function withoutEmptiedColumns(
+// Cards above the first heading are a column too. Once they're gone, it needs a
+// heading of its own to stay.
+export function withFirstColumnKept(
   before: readonly BoardEntry[],
   after: readonly BoardEntry[],
+  newId: () => string,
+): readonly BoardEntry[] {
+  return startsUnnamed(before) && !startsUnnamed(after)
+    ? [{ id: newId(), item: NEW_COLUMN }, ...after]
+    : after;
+}
+
+// The board always shows empty columns at the end, so the note needs none.
+export function withoutTrailingColumns(
+  entries: readonly BoardEntry[],
 ): BoardEntry[] {
-  const hadCards = new Set(
-    columnsOf(before)
-      .filter(hasCards)
-      .map(({ id }) => id),
+  const last = entries.at(-1);
+  return last && isBareHeading(last.item)
+    ? withoutTrailingColumns(entries.slice(0, -1))
+    : [...entries];
+}
+
+function isBareHeading(item: BoardItem): boolean {
+  return isColumn(item) && item.name === "" && !hasHiddenText(item);
+}
+
+export function withoutColumn(
+  entries: readonly BoardEntry[],
+  { id, cards }: BoardColumn,
+): BoardEntry[] {
+  const gone = new Set([id, ...cards.map((card) => card.id)]);
+  return entries.filter((entry) => !gone.has(entry.id));
+}
+
+// Text under a heading isn't shown on the board, so it can't be closed there.
+export function canClose(
+  columns: readonly BoardColumn[],
+  index: number,
+): boolean {
+  const own = columns[index];
+  return (
+    own?.column != null &&
+    !hasCards(own) &&
+    !hasHiddenText(own.column) &&
+    columns.slice(index + 1).some(hasCards)
   );
-  const emptied = new Set(
-    columnsOf(after)
-      .filter((own) => !hasCards(own) && hadCards.has(own.id))
-      .filter(({ column }) => column?.hidden.trim() === "")
-      .map(({ id }) => id),
-  );
-  return after.filter(({ id }) => !emptied.has(id));
+}
+
+function hasHiddenText({ hidden }: Column): boolean {
+  return hidden.trim() !== "";
 }
 
 function hasCards({ cards }: BoardColumn): boolean {
   return cards.some(isTaken);
-}
-
-function hasOthers({ cards }: BoardColumn, id: string): boolean {
-  return cards.some((card) => card.id !== id && isTaken(card));
 }
 
 export function withSpotAt(
@@ -232,7 +260,7 @@ export function withoutEntry(
   return entries.filter((entry) => entry.id !== id);
 }
 
-// The column a card leaves closes up first, so the place is one in the board
+// The cards below the one that leaves move up first, so the place is one in the board
 // without that card.
 export function movedTo(
   entries: readonly BoardEntry[],
@@ -248,9 +276,6 @@ export function movedTo(
   if (!from || !own || !card) return entries;
   const sameColumn = to.column === from.column;
   if (sameColumn && to.index === from.index) return entries;
-  const isNew = to.column >= columns.length;
-  const isLast = from.column === columns.length - 1;
-  if (isNew && isLast && !hasOthers(own, id)) return entries;
   const left = withoutEntry(entries, id);
   return withoutTrailingSpots(
     withCardAt(left, columnsIn(left), to, card, newId),

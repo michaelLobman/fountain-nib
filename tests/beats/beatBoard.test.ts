@@ -172,9 +172,12 @@ describe("BeatBoard", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("shows an empty board as one empty spot to add a card in", () => {
+  it("starts an empty board as a 4 by 4 grid of empty spots, writing nothing", () => {
     board.show(boardOf([]));
-    expect(spots()).toHaveLength(1);
+    expect([0, 1, 2, 3, 4].map((i) => spotsIn(i).length)).toEqual([
+      4, 4, 4, 4, 0,
+    ]);
+    expect(writeBoard(board.contents())).toBe("");
     click(fillOf(spots()[0]));
     expect(titles()).toEqual([""]);
     expect(board.isTyping).toBe(true);
@@ -601,8 +604,8 @@ describe("BeatBoard", () => {
     };
 
     it("shows nothing but cards and empty spots, one column past the last", () => {
-      expect([0, 1, 2, 3].map((i) => spotsIn(i).length)).toEqual([2, 1, 2, 3]);
-      expect(spots()).toHaveLength(8);
+      expect([0, 1, 2, 3].map((i) => spotsIn(i).length)).toEqual([3, 2, 3, 4]);
+      expect(spots()).toHaveLength(12);
       expect(container.textContent).not.toContain("Act One");
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -611,7 +614,7 @@ describe("BeatBoard", () => {
       click(fillOf(spotsIn(3)[1]));
       typeTitle("New");
       expect(text()).toBe(`${COLUMNS}#\n\n## %%gap%%\n\n## New\n\n`);
-      expect(spotsIn(4)).toHaveLength(3);
+      expect(spotsIn(4)).toHaveLength(4);
       board.undo();
       board.undo();
       expect(text()).toBe(COLUMNS);
@@ -677,14 +680,79 @@ describe("BeatBoard", () => {
       expect(text()).toBe("## First\n\n");
     });
 
-    it("takes a column away with its last card, and undo brings it back", () => {
-      press(selectCard("C"), "Delete");
-      expect(text()).toBe(COLUMNS.replace("# Act Two\n## C\n", ""));
+    it("keeps a column in place when its last card is deleted", () => {
+      board.load(parseBoard("## A\n#\n## B\n#\n## C\n"));
+      press(selectCard("B"), "Delete");
+      expect(text()).toBe("## A\n#\n#\n## C\n");
       expect(document.activeElement).toBe(boardElement());
+      expect(xOf("C")).toBe(660);
+      press(selectCard("A"), "Delete");
+      expect(text()).toBe("#\n\n#\n#\n## C\n");
+      expect(xOf("C")).toBe(660);
       board.undo();
-      expect(text()).toBe(COLUMNS);
-      press(selectCard("Loose"), "ArrowRight", { altKey: true });
-      expect(text()).toBe("# Act One\n## Loose\n## A\n## B\n# Act Two\n## C\n");
+      board.undo();
+      expect(text()).toBe("## A\n#\n## B\n#\n## C\n");
+    });
+
+    it("writes no empty columns at the end, but keeps ones with a name", () => {
+      board.load(parseBoard("## A\n#\n#\n## B\n"));
+      press(selectCard("B"), "Delete");
+      expect(text()).toBe("## A\n");
+      board.load(parseBoard(COLUMNS));
+      press(selectCard("C"), "Delete");
+      expect(text()).toBe(COLUMNS.replace("## C\n", ""));
+    });
+
+    it("skips columns when a card is added further right", () => {
+      board.load(parseBoard(""));
+      click(fillOf(spotsIn(2)[1]));
+      typeTitle("Far");
+      expect(text()).toBe("#\n\n#\n\n#\n\n## %%gap%%\n\n## Far\n\n");
+      expect(xOf("Far")).toBe(660);
+      press(cardElement("Far"), "Delete");
+      expect(text()).toBe("");
+    });
+
+    const xOf = (title: string) =>
+      Number(/\((\d+)px/.exec(cardElement(title).style.transform)?.[1] ?? NaN);
+
+    describe("closing empty ones", () => {
+      const WITH_EMPTY = "## A\n#\n#\n## C\n";
+      const closers = () =>
+        [
+          ...container.querySelectorAll<HTMLElement>(".fn-spot-close-column"),
+        ].map((button) => button.parentElement?.style.left);
+      const closeColumn = () => {
+        click(container.querySelector(".fn-spot-close-column") ?? container);
+      };
+
+      it("closes one from its top spot, as one undo step", () => {
+        board.load(parseBoard(WITH_EMPTY));
+        expect(closers()).toEqual(["340px"]);
+        closeColumn();
+        expect(text()).toBe("## A\n#\n## C\n");
+        expect(xOf("C")).toBe(340);
+        expect(closers()).toEqual([]);
+        expect(document.activeElement).toBe(boardElement());
+        board.undo();
+        expect(text()).toBe(WITH_EMPTY);
+      });
+
+      it("closes the first column once it's empty", () => {
+        board.load(parseBoard("## A\n#\n## B\n"));
+        press(selectCard("A"), "Delete");
+        closeColumn();
+        expect(text()).toBe("#\n## B\n");
+        expect(xOf("B")).toBe(20);
+      });
+
+      it("offers no closing where text would be lost, or on a phone's list", () => {
+        board.load(parseBoard("## A\n# Two\nHidden\n#\n## C\n"));
+        expect(closers()).toEqual([]);
+        showPaneAt(390);
+        board.load(parseBoard(WITH_EMPTY));
+        expect(closers()).toEqual([]);
+      });
     });
 
     it("keeps an emptied column whose hidden text would be lost", () => {
@@ -718,9 +786,6 @@ describe("BeatBoard", () => {
       expect(document.activeElement).toBe(cardElement("B"));
       press(cardElement("B"), "ArrowRight", { altKey: true });
       expect(text()).toBe(`${COLUMNS.replace("## B\n", "")}#\n\n## B\n`);
-      onChange.mockClear();
-      press(cardElement("B"), "ArrowRight", { altKey: true });
-      expect(onChange).not.toHaveBeenCalled();
       board.undo();
       board.undo();
       expect(text()).toBe(COLUMNS);
@@ -850,17 +915,18 @@ describe("BeatBoard", () => {
         expect(text()).toBe("## %%gap%%\n\n## A\n");
       });
 
-      it("hides the empty column while the last column's only card is dragged", () => {
-        const width = () => (boardElement() as HTMLElement).style.width;
-        const before = width();
-        drag("C", [980, 0]);
-        expect(spotsIn(3)).toHaveLength(0);
-        expect(width()).toBe(before);
-        point("pointerup", document, 980);
-        expect(spotsIn(3)).toHaveLength(3);
-        expect(text()).toBe(COLUMNS);
-        drag("A", [10, 0]);
-        expect(spotsIn(3)).toHaveLength(3);
+      it("puts a lone card in any column, wherever it was", () => {
+        board.load(parseBoard("## A\n"));
+        drag("A", [660, 200]);
+        point("pointerup", document, 660, 200);
+        expect(cardElement("A").style.transform).toBe(
+          "translate(660px, 220px)",
+        );
+        point("pointerdown", cardElement("A"), 0);
+        point("pointermove", document, 340, 0);
+        point("pointerup", document, 340, 0);
+        expect(cardElement("A").style.transform).toBe("translate(340px, 20px)");
+        expect(text()).toBe("#\n\n#\n\n## A\n");
       });
 
       it("leaves the last card of a column where it is with Alt+Down", () => {
@@ -868,11 +934,10 @@ describe("BeatBoard", () => {
         expect(text()).toBe(COLUMNS);
       });
 
-      it("keeps an emptied column in place until its card is dropped", () => {
+      it("moves nothing else when a column's last card is dragged away", () => {
         drag("Loose", [340, 0]);
-        expect(cardElement("C").style.transform).toBe("translate(660px, 20px)");
         point("pointerup", document, 340);
-        expect(cardElement("C").style.transform).toBe("translate(340px, 20px)");
+        expect(cardElement("C").style.transform).toBe("translate(660px, 20px)");
         expect(titles()).toEqual(["Loose", "A", "B", "C"]);
       });
 
@@ -932,7 +997,7 @@ describe("BeatBoard", () => {
     });
 
     it("shows every column's empty spots, down to one row past the longest", () => {
-      expect([spotsIn(0).length, spotsIn(1).length]).toEqual([1, 3]);
+      expect([spotsIn(0).length, spotsIn(1).length]).toEqual([2, 4]);
     });
 
     it("starts a card in the row clicked, saving the spots above it", () => {

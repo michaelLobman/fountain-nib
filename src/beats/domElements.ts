@@ -5,6 +5,7 @@ const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
 const MOVE_UP_PATH = "M10 16V4M5 9l5-5 5 5";
+const MOVE_LEFT_PATH = "M16 10H4M9 5l-5 5 5 5";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export const DRAG_TILT = "rotate(1.5deg)";
@@ -104,6 +105,16 @@ export function createMoveUpButton(
   const moveUp = createButton(doc, className, label);
   moveUp.append(createIcon(doc, 20, MOVE_UP_PATH, 1.8));
   return moveUp;
+}
+
+export function createMoveLeftButton(
+  doc: Document,
+  className: string,
+  label: string,
+): HTMLButtonElement {
+  const moveLeft = createButton(doc, className, label);
+  moveLeft.append(createIcon(doc, 20, MOVE_LEFT_PATH, 1.8));
+  return moveLeft;
 }
 
 export function createIcon(

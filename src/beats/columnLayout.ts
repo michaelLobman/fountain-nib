@@ -56,6 +56,8 @@ const SPACING = 20;
 const PHONE_MARGIN = 16;
 export const MARGIN = 20;
 export const ROOM_BELOW = 150;
+const START_ROWS = 4;
+const START_COLUMNS = 4;
 
 export function layoutFor(
   paneWidth: number,
@@ -69,14 +71,15 @@ export function layoutFor(
     : sideBySideLayout(shapes, size, grid);
 }
 
-// One empty row past the longest column, and one empty column past the last
-// card, so there's always somewhere to go on.
+// A new board starts with room for a few cards. After that there's one empty row
+// past the longest column and one empty column past the last card, so there's
+// always somewhere to go on.
 export function gridFor(shapes: ColumnShapes): GridSize {
   const longest = Math.max(0, ...shapes.map(({ length }) => length));
   const lastHasCards = shapes.at(-1)?.includes("card") ?? false;
   return {
-    rows: longest + 1,
-    columns: shapes.length + (lastHasCards ? 1 : 0),
+    rows: Math.max(START_ROWS, longest + 1),
+    columns: Math.max(START_COLUMNS, shapes.length + (lastHasCards ? 1 : 0)),
   };
 }
 

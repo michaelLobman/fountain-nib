@@ -168,10 +168,10 @@ Plan a story on index cards before the script exists. Run **Make this note a
 beat board**, or add `beats: true` to a note's properties, and the note opens
 as a board.
 
-The board is a grid you build as you go: three columns of ten cards, five of
+The board is a grid you build as you go. It starts at four columns of four and
+grows as you use the last row or column: three columns of ten cards, five of
 five, whatever suits the story and your screen. The story runs down one column,
-then on from the top of the next. There's always an empty row at the bottom and
-an empty column on the right to grow into. Cards have a title on the front, a
+then on from the top of the next. Cards have a title on the front, a
 description on the back, and one of five colors, handy for marking acts or
 following a character, subplot, or theme.
 
@@ -179,8 +179,9 @@ following a character, subplot, or theme.
 - **Select** a card to see its buttons. Double-click to type.
 - **Move** a card by dragging it (on a phone, hold first).
 - **Leave room** for a scene you haven't worked out by placing a card lower
-  down. Otherwise a column closes up when a card leaves it, and goes away with
-  its last card.
+  down. Otherwise the cards below move up when one leaves.
+- **Columns stay put**, even empty. To close an empty one, point at it
+  and click the arrow in its top spot.
 - **On a phone**, the cards run in one list. The header's columns icon shows
   the grid.
 

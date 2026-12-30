@@ -1,9 +1,10 @@
-import { isTaken } from "./boardEntries";
+import { canClose, isTaken } from "./boardEntries";
 import type { BoardColumn } from "./boardEntries";
 import { placesIn } from "./columnLayout";
 import type { BoardLayout, Box, Place } from "./columnLayout";
 import {
   createElement,
+  createMoveLeftButton,
   createMoveUpButton,
   createPlusButton,
   onPress,
@@ -13,6 +14,7 @@ import {
 export interface SpotHost {
   readonly fill: (place: Place) => void;
   readonly close: (id: string) => void;
+  readonly closeColumn: (column: number) => void;
 }
 
 interface SpotElement {
@@ -22,6 +24,7 @@ interface SpotElement {
 
 const SPOT_CLASS = "fn-spot";
 const SELECTED_CLASS = "fn-spot-selected";
+const CLOSE_COLUMN_CLASS = "fn-spot-close-column";
 // Spots with a card below them are in the note, so they have an id.
 export const SAVED_SPOT_SELECTOR = `.${SPOT_CLASS}[data-id]`;
 
@@ -45,6 +48,8 @@ export class SpotGrid {
       const label =
         column < columns.length ? "Add card" : "Add card in a new column";
       this.showColumn(column, new Map(empty), cards, label);
+      const closable = !layout.stacked && canClose(columns, column);
+      this.showColumnCloser(column, closable);
     }
   }
 
@@ -91,6 +96,27 @@ export class SpotGrid {
       spot.fill.tabIndex = row <= cards.length ? 0 : -1;
       spot.fill.setAttribute("aria-label", label);
     }
+  }
+
+  // On the column's top spot.
+  private showColumnCloser(column: number, closable: boolean): void {
+    const top = this.columns[column]?.get(0)?.root;
+    const shown = top?.querySelector(`.${CLOSE_COLUMN_CLASS}`);
+    if (!closable) shown?.remove();
+    else if (!shown) top?.append(this.createColumnCloser(column));
+  }
+
+  private createColumnCloser(column: number): HTMLElement {
+    const close = createMoveLeftButton(
+      this.board.ownerDocument,
+      CLOSE_COLUMN_CLASS,
+      "Close this empty column",
+    );
+    close.tabIndex = 0;
+    onPress(close, () => {
+      this.host.closeColumn(column);
+    });
+    return close;
   }
 
   private create(place: Place): SpotElement {

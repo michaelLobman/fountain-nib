@@ -7,7 +7,8 @@ import {
   placeOf,
   sameEntries,
   withCardAt,
-  withoutEmptiedColumns,
+  withFirstColumnKept,
+  withoutTrailingColumns,
 } from "../../src/beats/boardEntries";
 import type { BoardEntry } from "../../src/beats/boardEntries";
 import type { Card } from "../../src/beats/boardText";
@@ -168,16 +169,17 @@ describe("movedTo", () => {
     ]);
   });
 
-  it("doesn't swap a last column of one card for a new one", () => {
-    const own = [...entries("X"), column("Last"), ...entries("A")];
-    const moved = movedTo(
-      own,
+  it("leaves the columns it skips empty", () => {
+    expect(idsAfter("A", { column: 4, index: 0 })).toEqual([
+      "# One",
+      "B",
+      "# Two",
+      "C",
+      "# Three",
+      "new-1",
+      "new-2",
       "A",
-      { column: 2, index: 0 },
-      columnsOf,
-      () => "",
-    );
-    expect(moved).toBe(own);
+    ]);
   });
 
   it("leaves the board alone when the card is missing", () => {
@@ -213,31 +215,35 @@ describe("withCardAt", () => {
   );
 });
 
-describe("withoutEmptiedColumns", () => {
-  const list = [column("One"), ...entries("A"), column("Two"), ...entries("B")];
-  const without = (id: string, from: BoardEntry[]) =>
-    withoutEmptiedColumns(
-      from,
-      from.filter((entry) => entry.id !== id),
-    ).map((entry) => entry.id);
+describe("withFirstColumnKept", () => {
+  const kept = (before: BoardEntry[], after: BoardEntry[]) =>
+    withFirstColumnKept(before, after, () => "new").map(({ id }) => id);
 
-  it("takes a column away with its last card", () => {
-    expect(without("A", list)).toEqual(["# Two", "B"]);
-    expect(without("B", list)).toEqual(["# One", "A"]);
+  it("gives cards above the first heading one once they're gone", () => {
+    const rest = [column("Two"), ...entries("B")];
+    expect(kept([...entries("A"), ...rest], rest)).toEqual([
+      "new",
+      "# Two",
+      "B",
+    ]);
+    expect(kept(rest, rest)).toEqual(["# Two", "B"]);
+    expect(kept(entries("A"), [])).toEqual([]);
   });
+});
 
-  it("keeps columns that were already empty, or have hidden text", () => {
-    expect(without("A", [column("Zero"), ...list])).toEqual([
-      "# Zero",
-      "# Two",
-      "B",
+describe("withoutTrailingColumns", () => {
+  const bare = (id: string) => ({ id, item: { name: "", hidden: "\n" } });
+
+  it("drops empty columns at the end, up to one with a card or a name", () => {
+    const ids = (...list: BoardEntry[]) =>
+      withoutTrailingColumns(list).map(({ id }) => id);
+    expect(ids(bare("1"), ...entries("A"), bare("2"), bare("3"))).toEqual([
+      "1",
+      "A",
     ]);
-    const noted = { id: "# One", item: { name: "One", hidden: "Note\n" } };
-    expect(without("A", [noted, ...list.slice(1)])).toEqual([
-      "# One",
-      "# Two",
-      "B",
-    ]);
+    expect(ids(bare("1"), column("Two"), bare("3"))).toEqual(["1", "# Two"]);
+    const noted = { id: "2", item: { name: "", hidden: "Note\n" } };
+    expect(ids(noted, bare("3"))).toEqual(["2"]);
   });
 });
 

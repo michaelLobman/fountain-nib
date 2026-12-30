@@ -64,7 +64,6 @@ import type {
   Direction,
   Place,
   Point,
-  GridSize,
 } from "./columnLayout";
 
 export interface BeatBoardOptions {
@@ -152,6 +151,12 @@ export class BeatBoard {
       close: (id) => {
         this.finishTyping();
         if (this.model.isEmptySpot(id)) this.removeEntry(id);
+      },
+      closeColumn: (column) => {
+        this.finishTyping();
+        if (!this.model.closeColumn(column)) return;
+        this.showCommitted();
+        this.focusBoard();
       },
     });
     this.drag = new ItemDrag(this.scroller, this.board, {
@@ -330,7 +335,7 @@ export class BeatBoard {
     this.appear(id);
   }
 
-  private addColumnAfterSelected(): void {
+  private addCardInNewColumn(): void {
     this.finishTyping();
     if (this.elements.size === 0) {
       this.addCard();
@@ -431,7 +436,7 @@ export class BeatBoard {
     this.announceDelete(describedCard(card));
   }
 
-  // The column closes up, so the card that was below is now in this place.
+  // The cards below move up, so the next one is now in this place.
   private removeEntry(id: string): void {
     const place = placeOf(this.model.columns(), id);
     const column = place && this.model.columns()[place.column];
@@ -704,10 +709,7 @@ export class BeatBoard {
     this.board.dataset.fnCardSize = this.layout.size;
     if (this.layout.size !== size) this.options.onCardSize(this.layout.size);
     this.spots.show(columns, this.layout);
-    // Narrowing the board mid-drag could scroll it under the pointer.
-    if (!this.isDragging) {
-      setStyle(this.board, "width", pixels(this.layout.width));
-    }
+    setStyle(this.board, "width", pixels(this.layout.width));
     setStyle(this.board, "height", pixels(this.layout.height));
     columns.forEach(({ cards }, column) => {
       cards.forEach(({ id }, index) => {
@@ -722,23 +724,14 @@ export class BeatBoard {
       fitCards([...this.elements.values()]);
   }
 
+  // The grid keeps its size while a card is dragged.
   private layoutOf(columns: readonly BoardColumn[]): BoardLayout {
     return layoutFor(
       this.scroller.clientWidth,
       columns.map(shapesOf),
       this.wantedSize,
-      this.gridSize(),
+      gridFor(this.model.columns().map(shapesOf)),
     );
-  }
-
-  // The grid keeps its rows while a card is dragged. It has no empty column if
-  // the card is alone in the last one, since moving there would change nothing.
-  private gridSize(): GridSize {
-    const grid = gridFor(this.model.columns().map(shapesOf));
-    const { itemId } = this.drag;
-    if (itemId === null) return grid;
-    const without = this.preview.columnsWithout(itemId);
-    return { ...grid, columns: gridFor(without.map(shapesOf)).columns };
   }
 
   private placeCard(id: string, box: Box): void {
@@ -975,7 +968,7 @@ export class BeatBoard {
     const letter = event.altKey ? "" : event.key.toLowerCase();
     if (letter === "n") {
       event.preventDefault();
-      if (event.shiftKey) this.addColumnAfterSelected();
+      if (event.shiftKey) this.addCardInNewColumn();
       else this.addCard();
       return;
     }

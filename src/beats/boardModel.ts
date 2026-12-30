@@ -22,7 +22,10 @@ import {
   withoutEntry,
   withIdAt,
   withNewColumn,
-  withoutEmptiedColumns,
+  canClose,
+  withFirstColumnKept,
+  withoutColumn,
+  withoutTrailingColumns,
   withSpotAt,
   withoutTrailingSpots,
 } from "./boardEntries";
@@ -199,6 +202,14 @@ export class BoardModel {
     return id;
   }
 
+  closeColumn(index: number): boolean {
+    const columns = this.columns();
+    const column = columns[index];
+    if (!column || !canClose(columns, index)) return false;
+    this.commit(withoutColumn(this.current, column));
+    return true;
+  }
+
   remove(id: string): void {
     this.commit(withoutEntry(this.current, id));
   }
@@ -251,7 +262,10 @@ export class BoardModel {
   }
 
   private tidied(next: readonly BoardEntry[]): readonly BoardEntry[] {
-    return withoutEmptiedColumns(this.current, withoutTrailingSpots(next));
+    const trimmed = withoutTrailingSpots(next);
+    return withoutTrailingColumns(
+      withFirstColumnKept(this.current, trimmed, () => this.newId()),
+    );
   }
 
   private commit(next: readonly BoardEntry[]): void {

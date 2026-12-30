@@ -587,13 +587,23 @@ body.is-phone .fn-script-view {
   bottom: 0;
 }
 
+.fn-beat-board button.fn-spot-close-column {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+.fn-beat-board .fn-board-dragging button.fn-spot-close-column {
+  display: none;
+}
+
 .fn-board-dragging button.fn-spot-fill,
 .fn-beat-board button.fn-spot-fill:focus-visible {
   border-color: #8888;
 }
 
 /* An empty board shows where its first card goes. */
-.fn-board-empty .fn-spot-fill svg,
+.fn-board-empty .fn-spot:not(.fn-spot ~ .fn-spot) .fn-spot-fill svg,
 .fn-spot-fill:focus-visible svg {
   opacity: 1;
 }
@@ -621,6 +631,12 @@ body.is-phone .fn-script-view {
     .fn-spot[data-id]:hover
     button.fn-spot-close {
     display: grid;
+  }
+
+  .fn-beat-board
+    .fn-spot:not(:hover)
+    button.fn-spot-close-column:not(:focus-visible) {
+    opacity: 0;
   }
 }
 
