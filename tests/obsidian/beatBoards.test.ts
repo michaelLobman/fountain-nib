@@ -5,8 +5,6 @@ import { BEAT_BOARD_VIEW } from "../../src/obsidian/beatBoardView";
 import { Events, MarkdownView } from "../support/fakeObsidian";
 import type { FileView } from "../support/fakeObsidian";
 
-vi.mock("obsidian", () => import("../support/fakeObsidian"));
-
 vi.mock("../../src/obsidian/beatBoardView", async () => {
   const obsidian = await import("../support/fakeObsidian");
   return {

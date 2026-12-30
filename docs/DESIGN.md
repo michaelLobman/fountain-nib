@@ -1182,7 +1182,10 @@ He loses a page to autoformatting.
 ### In Obsidian
 
 - **View:** a `TextFileView` (`obsidian/beatBoardView.ts`), which loads and
-  saves the note and reports changes made elsewhere.
+  saves the note and reports changes made elsewhere. It only saves into the note
+  its board was read from, and is cleared and locked while another note loads.
+  _Why:_ jumping between boards from the Back button's menu reuses the view, and
+  an edit made before the second note was read replaced its text.
 - **Opening as a board:** Obsidian picks a view by file extension, before
   it reads properties, so a note opens in the text view first. One rule
   then decides: whenever a note with `beats: true` shows in the text view,

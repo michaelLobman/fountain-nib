@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 const binaryFontLoader = {
@@ -13,6 +14,14 @@ const binaryFontLoader = {
 
 export default defineConfig({
   plugins: [binaryFontLoader],
+  resolve: {
+    alias: {
+      // The obsidian package only has types.
+      obsidian: fileURLToPath(
+        new URL("tests/support/fakeObsidian.ts", import.meta.url),
+      ),
+    },
+  },
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",

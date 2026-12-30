@@ -1,5 +1,5 @@
 import { Notice, Platform, Scope, TextFileView } from "obsidian";
-import type { IconName, WorkspaceLeaf } from "obsidian";
+import type { IconName, TFile, WorkspaceLeaf } from "obsidian";
 import { BeatBoard } from "../beats/beatBoard";
 import { parseBoard, writeBoard } from "../beats/boardText";
 import type { CardSize } from "../beats/columnLayout";
@@ -24,6 +24,8 @@ const SIZE_ACTIONS: readonly SizeAction[] = [
 export class BeatBoardView extends TextFileView {
   private readonly board: BeatBoard;
   private readonly sizeActions = new Map<CardSize, HTMLElement>();
+  private loadedFile: TFile | null = null;
+  private focusOnceLoaded = false;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -31,6 +33,7 @@ export class BeatBoardView extends TextFileView {
   ) {
     super(leaf);
     this.contentEl.addClass("fn-beat-board");
+    this.contentEl.inert = true;
     this.board = new BeatBoard(this.contentEl, {
       mobile: Platform.isMobile,
       onChange: () => {
@@ -66,7 +69,7 @@ export class BeatBoardView extends TextFileView {
         this.board.flipAllCards();
       });
       this.addAction("plus", "New card", () => {
-        this.board.addCard();
+        if (this.loadedFile) this.board.addCard();
       });
     }
     this.registerEvent(
@@ -77,7 +80,8 @@ export class BeatBoardView extends TextFileView {
   }
 
   focusBoard(): void {
-    this.board.focus();
+    if (this.loadedFile) this.board.focus();
+    else this.focusOnceLoaded = true;
   }
 
   override getViewType(): string {
@@ -97,12 +101,34 @@ export class BeatBoardView extends TextFileView {
     return writeBoard(this.board.contents());
   }
 
+  // Obsidian can move this view to another note, and names that note in `file`
+  // before reading it. Until then the board still belongs to the last note, so
+  // saving would replace the new note's text with it.
+  override async save(clear?: boolean): Promise<void> {
+    if (!this.loadedFile || this.loadedFile !== this.file) return;
+    await super.save(clear);
+  }
+
+  override async onUnloadFile(file: TFile): Promise<void> {
+    this.contentEl.inert = true;
+    try {
+      await super.onUnloadFile(file);
+    } catch (error) {
+      this.contentEl.inert = false;
+      throw error;
+    }
+    this.loadedFile = null;
+    this.focusOnceLoaded = false;
+    this.clear();
+  }
+
   override setViewData(data: string, clear: boolean): void {
     if (clear) {
       this.board.load(parseBoard(data));
     } else if (data !== writeBoard(this.board.contents())) {
       this.board.show(parseBoard(data));
     }
+    this.unlock();
   }
 
   override clear(): void {
@@ -112,6 +138,16 @@ export class BeatBoardView extends TextFileView {
   protected override async onClose(): Promise<void> {
     this.board.destroy();
     await super.onClose();
+  }
+
+  private unlock(): void {
+    this.loadedFile = this.file;
+    this.contentEl.inert = false;
+    if (!this.focusOnceLoaded) return;
+    this.focusOnceLoaded = false;
+    if (this.app.workspace.getActiveViewOfType(BeatBoardView) === this) {
+      this.board.focus();
+    }
   }
 
   private addSizeActions(): void {

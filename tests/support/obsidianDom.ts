@@ -15,6 +15,19 @@ export function installObsidianDomHelpers(): void {
     this.appendChild(span);
     return span;
   };
+  Element.prototype.addClass = function (
+    this: Element,
+    ...names: string[]
+  ): void {
+    this.classList.add(...names);
+  };
+  Element.prototype.toggleClass = function (
+    this: Element,
+    names: string | string[],
+    on: boolean,
+  ): void {
+    for (const name of [names].flat()) this.classList.toggle(name, on);
+  };
   HTMLElement.prototype.setCssProps = function (
     this: HTMLElement,
     props: Record<string, string>,
