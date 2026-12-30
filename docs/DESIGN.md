@@ -889,7 +889,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   last card, and the ones after it slid left. Moving one card then shifted the
   board, sometimes the card just dropped too.
 - **Closing columns:** an empty column with cards further right has a left arrow on
-  its top spot that closes it. A column with cards can't be closed, so nothing is
+  each of its spots that closes it. A column with cards can't be closed, so nothing is
   lost and nothing is asked. Nor can one with text under its `#` line, which the
   board doesn't show. On touch the arrow always shows, but not in the stacked
   list. _Why no button to add one:_ a plus between columns and `Shift+G` were

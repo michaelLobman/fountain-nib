@@ -49,7 +49,7 @@ export class SpotGrid {
         column < columns.length ? "Add card" : "Add card in a new column";
       this.showColumn(column, new Map(empty), cards, label);
       const closable = !layout.stacked && canClose(columns, column);
-      this.showColumnCloser(column, closable);
+      this.showColumnClosers(column, closable);
     }
   }
 
@@ -98,21 +98,22 @@ export class SpotGrid {
     }
   }
 
-  // On the column's top spot.
-  private showColumnCloser(column: number, closable: boolean): void {
-    const top = this.columns[column]?.get(0)?.root;
-    const shown = top?.querySelector(`.${CLOSE_COLUMN_CLASS}`);
-    if (!closable) shown?.remove();
-    else if (!shown) top?.append(this.createColumnCloser(column));
+  // On every spot, but Tab stops only at the top one.
+  private showColumnClosers(column: number, closable: boolean): void {
+    for (const [row, { root }] of this.columns[column] ?? []) {
+      const shown = root.querySelector(`.${CLOSE_COLUMN_CLASS}`);
+      if (!closable) shown?.remove();
+      else if (!shown) root.append(this.createColumnCloser(column, row));
+    }
   }
 
-  private createColumnCloser(column: number): HTMLElement {
+  private createColumnCloser(column: number, row: number): HTMLElement {
     const close = createMoveLeftButton(
       this.board.ownerDocument,
       CLOSE_COLUMN_CLASS,
       "Close this empty column",
     );
-    close.tabIndex = 0;
+    close.tabIndex = row === 0 ? 0 : -1;
     onPress(close, () => {
       this.host.closeColumn(column);
     });

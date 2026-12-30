@@ -180,8 +180,8 @@ following a character, subplot, or theme.
 - **Move** a card by dragging it (on a phone, hold first).
 - **Leave room** for a scene you haven't worked out by placing a card lower
   down. Otherwise the cards below move up when one leaves.
-- **Columns stay put**, even empty. To close an empty one, point at it
-  and click the arrow in its top spot.
+- **Columns stay put**, even empty. To close an empty one, point at any of its
+  spots and click the left arrow.
 - **On a phone**, the cards run in one list. The header's columns icon shows
   the grid.
 

@@ -726,10 +726,16 @@ describe("BeatBoard", () => {
         click(container.querySelector(".fn-spot-close-column") ?? container);
       };
 
-      it("closes one from its top spot, as one undo step", () => {
+      it("closes one from any of its spots, as one undo step", () => {
         board.load(parseBoard(WITH_EMPTY));
-        expect(closers()).toEqual(["340px"]);
-        closeColumn();
+        expect(closers()).toEqual(["340px", "340px", "340px", "340px"]);
+        const buttons = [
+          ...container.querySelectorAll<HTMLElement>(".fn-spot-close-column"),
+        ];
+        expect(buttons.map(({ tabIndex }) => tabIndex)).toEqual([
+          0, -1, -1, -1,
+        ]);
+        click(buttons[2] ?? container);
         expect(text()).toBe("## A\n#\n## C\n");
         expect(xOf("C")).toBe(340);
         expect(closers()).toEqual([]);
