@@ -866,34 +866,25 @@ plugin:_ one install, and it shares the colors and how properties are read.
 
 ### Layout
 
-- Cards stack in **columns**, side by side in story order: down the first
-  column, then down the next. On a computer columns have a fixed width, set by
-  the card size. The whole board scrolls both ways as one, and the column
-  headers stick to the top. There is one layout: a note with no `#` is one
-  unnamed column. _Why not columns that stretch, wrap, or scroll on their
-  own:_ a card stays where you left it whatever the pane's width, and one
+- The board is a grid of cards and empty spots, and nothing else. Cards stack in
+  **columns**, side by side in story order: down the first column, then down the
+  next. Columns have a fixed width, set by the card size, and the whole board
+  scrolls both ways as one. _Why not columns that stretch, wrap, or scroll on
+  their own:_ a card stays where you left it whatever the pane's width, and one
   board with one scroll is easier to follow.
-- A column is the only grouping: an act, a sequence, or anything else, as long
-  as you make it. Cards line up across columns only because they're the same
-  size; sharing a row means nothing. _Why:_ see
-  [Numbered rows](#beat-board-1).
-- In a pane narrower than 600px (a phone), at the normal size, the columns stack into one list of
-  full-width cards, 140 high so more fit on screen. Each column's header is
-  a divider that sticks to the top until the next one reaches it, and
-  **Add column** is at the end.
-- A column's header is a badge as wide as its cards, 84px tall, in two rows:
-  the column's name, and under it, muted, how many cards it has. Selecting the
-  header swaps the count for its toolbar. _Why two rows:_ the toolbar never
-  covers or moves a card, and a name gets the full width, at the cost of 40px
-  of the board while scrolling. A long name ends in "…". Names are 1.3em against the cards' 1.1em
-  titles, so a column reads as the level above its cards.
-- Selecting a header outlines it and each card in its column, the same orange as
-  a selected card, because moving or deleting the
-  column takes them all. A tint behind the whole column and one outline around
-  it were both tried on 2026-12-30 and dropped.
-- The unnamed first column exists only while it holds cards (or the note has
-  no `#`). While its last card is being dragged it stays, so the other
-  columns don't shift under the card.
+- **Any shape:** there's always one empty row past the longest column and one
+  empty column past the last card, so three columns of ten or eight of eight are
+  both only a matter of where cards go. A column is where you chose to break the
+  story, whether that's an act, a sequence, or the height of the screen. It has
+  no name or controls, and sharing a row means nothing. To mark an act, use a
+  card or a color. _Why:_ see [Column headers and Numbered rows](#beat-board-1).
+- In a pane narrower than 600px (a phone), at the normal size, the cards run in one
+  list of full-width cards, 140 high so more fit on screen, with a thin empty
+  spot after each column.
+- A column goes away with its last card, and the ones after it move left. While
+  that card is being dragged the column stays, so the others don't shift under
+  it. A column stays if the note has text under its `#` line, which the board
+  doesn't show, or if it was already empty when the note was opened.
 - A card has two sides, both tinted with its color, like colored index
   cards.
   The **front** shows the title, centered both ways in its color, wrapping
@@ -922,20 +913,16 @@ plugin:_ one install, and it shares the colors and how properties are read.
   same, on computers and phones: faint, so a big board stays calm, with nothing
   in it. Pointing at one brightens it and shows a plus, and, if a card is below
   it, a gray up arrow in the bottom right corner (**Move cards up**). While a
-  card is dragged they all brighten. On a board with no cards the first spot
-  shows its plus all the time, since **Add column** beside it does too. _Why
+  card is dragged they all brighten. An empty board is one spot, which shows its plus
+  all the time. _Why
   nothing at rest otherwise:_ at first some had a plus, some an x, and some
   nothing, which on a phone, with no hover to explain it, was only confusing. In
   the stacked list a spot is a strip 44 high, and only one shows below a column's
-  last card. Empty spots aren't in a column's count.
+  last card.
 - Only spots with a card below them are in the note. The rest are drawn, so a
   long column doesn't fill the note with blank headings. Spots left at the
   end of a column in an older note are taken out by the next change to the
   board, never by opening it.
-- After the last column a muted plus in a dashed outline as wide as a column
-  and half the pane tall (in the stacked list, the size of a card) adds an empty
-  column (**Add column**). _Why so tall:_ its shape says it adds a column, not
-  a card.
 - **Card sizes:** small (230 by 140), normal (300 by 180), and large (460 by
   276), with text at 0.9, 1, and 1.3 times the normal size. `-` and `=` (or
   `+`) step through them, and the header has an icon for each, with the one
@@ -960,8 +947,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
 ### Using it
 
 - **New card:** **+**, `N`, or the plus in a card's toolbar adds a card after the selected one, in its color,
-  a sky card at the top of the column if a header is selected, or a sky card
-  at the end of the last column if nothing is. Clicking an empty spot, or `N`
+  or a sky card at the end of the last column if nothing is. Clicking an empty spot, or `N`
   or Enter on a selected one, starts a card there, in the selected card's color
   if that card is in the same column, and sky otherwise.
   You're typing its title at once, keyboard up: a card you touch is a card
@@ -978,7 +964,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   every delete.
 - **Leaving a spot:** a spot between cards says something goes there. Dropping or
   starting a card further down leaves the spots above it, and `G` opens one
-  below the selected card (on a selected header, at the top of its column) and
+  below the selected card and
   selects it. Below a column's last card `G` does nothing, as the spots there are
   already empty. To close one, point at it and press its up arrow, or press
   Delete while it's selected. On a phone, tap it and press the trash can of the
@@ -986,40 +972,11 @@ plugin:_ one install, and it shares the colors and how properties are read.
   nothing is lost. The arrow is gray because red is kept for what really goes
   away. A spot is selected with the arrow keys, which turns its dashes orange. It
   can't be dragged, flipped, or colored.
-- **Columns:** a header works like a card. One tap or click selects it, with the
-  orange outline and a toolbar holding a pencil, add before, add after, and a red trash can at
-  the far end, and never
-  brings up the keyboard. The pencil, Enter, or a double-click types its name;
-  Enter, Esc, the pencil again, or a click elsewhere on the header stops and
-  leaves it selected. _Why not type on one click:_ that was the rule until
-  2026-12-30, but it made cards and columns work differently, and the header is also what you drag to move a column. The toolbar appears under the pointer, so it ignores the second click of a double-click, which would
-  otherwise delete the column. A column with no name is called
-  **Column 1**, **Column 2**, and so on, by its place on the board. That
-  name isn't written in the note, so opening a board never changes it, and
-  the numbers stay in order when a column is added or deleted. Naming the first column of cards that have no `#` above them
-  writes one there; clearing that name before you stop typing takes it out
-  again. **Add column** adds one at the end, add before and add after put one beside
-  the selected header's column, and `Shift+N` adds one after the selected card's
-  or header's column, or at the end if nothing is selected. Each starts typing
-  the new column's name. In the stacked list the two icons turn to show above
-  and below. A column added before cards that have no `#` above them also
-  writes a `#` for those cards, so they stay a column of their own; so does
-  adding a column to an empty board, which then has two. Deleting a column deletes its cards and empty spots too, along with its `#` line
-  and the hidden text under it, as one undo step, and the notice says how many
-  cards went. _Why:_ the outlined cards say they go with it. Until 2026-12-30
-  they joined the column before. Nothing is selected afterwards, so pressing
-  Delete again can't take the next column. An empty board's one column has no
-  trash can. Cards that a comment left open in its name had hidden come back.
-- **Moving a column:** drag it by its header (on touch, hold first), or press
-  `Alt/Option`+Left or Right on a selected header. The header follows the
-  pointer while the column's cards fade in place, and an orange line shows where
-  it will land. Dropping it moves its cards, empty spots, and hidden text with it, as
-  one undo step; Esc puts it back. Near the board's sides the board scrolls, but
-  only sideways: the header is already at the top edge. The buttons and a name
-  being typed don't start a drag. If the cards with no `#` above them stop being
-  the first column, a `#` is written for them. It's off in the stacked list,
-  where columns aren't side by side. _Why a line and not columns sliding aside,
-  as cards do:_ whole columns shifting under the pointer is too much movement.
+- **New column:** a card added or dropped in the empty column on the right starts
+  one there, in that row. `Shift+N` starts a card in a new column after the
+  selected card's, for one in the middle; left blank, the column goes too. In the
+  phone's list there's no empty column, so new ones are started in the columns
+  view.
 - **Selecting:** one tap or click selects a card, with an orange outline
   (the caret's color) and its toolbar, and never brings up the keyboard.
   Tapping the empty board deselects. On a computer a click never scrolls the
@@ -1040,11 +997,9 @@ plugin:_ one install, and it shares the colors and how properties are read.
   one line in the note, so it can't hold a line break: pasted ones become
   spaces. A title too long for the card scrolls while you type in it, with
   no scroll bar.
-- **Arrows:** Up and Down stay in the column, and Up from its first card selects the header. Left and Right select the card
+- **Arrows:** Up and Down stay in the column. Left and Right select the card
   or empty spot in the same row of the next column that has cards, or its last card.
-  `Alt/Option` + arrows move the selected card the same way, but into the very next column, empty or not, and at its end if it's shorter. From a header, Down selects the
-  first card, and Left and Right the next header, empty columns included.
-- **Selected header:** Enter types its name, Delete or Backspace deletes the column and its cards, and Esc deselects.
+  `Alt/Option` + arrows move the selected card the same way, but into the very next column, empty or not, and at its end if it's shorter.
 - **Selected card:** Enter types on the side shown, `F` flips it, Delete or
   Backspace deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both
@@ -1070,14 +1025,13 @@ plugin:_ one install, and it shares the colors and how properties are read.
   outline shows where it will land: in the card's own color. The rows don't grow while dragging, so the board can't scroll down
   forever. The board scrolls when the card nears any of its edges. Picking a card up
   doesn't scroll the board, and on touch the edges scroll only once the
-  finger moves, so a card held and let go stays where it was. Dragging past the last
-  column (in the stacked list, below it) puts the card in a new column there, in the
-  same undo step; dragging back takes the column away again. Esc while
+  finger moves, so a card held and let go stays where it was. Where it lands is worked out
+  without the dragged card, so holding it still never makes the cards flicker. Esc while
   dragging puts the card back. A dropped card ends up selected, with no
   cursor.
 - **Undo:** `Cmd/Ctrl+Z` while no card is being typed in undoes the last
   step: a typing session (from the first keystroke to Esc or leaving the
-  card or the column's name), a new card or column, a deletion, a move, or a
+  card), a new card, a deletion, a move, or a
   color. Each step keeps a
   snapshot of the whole board, up to 100. While typing, `Cmd/Ctrl+Z` is the
   text box's own undo. Any change to the cards from elsewhere (sync, another
@@ -1094,10 +1048,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   dragged.
 - **Deleting:** the trash can and the Delete key ask first, on computers and
   phones: **Delete "Title"?**, with **Cancel** and **Delete** (Enter deletes,
-  Esc cancels). A blank card and a column with no cards go at once,
-  since nothing is lost. If the note changes while it's asking, nothing is
-  deleted. _Why ask:_ until 2026-12-30 nothing did, but a column now takes its
-  cards with it, and cards ask too so both are safe. Then a notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
+  Esc cancels). A blank card goes at once, since nothing is lost. If the note changes while it's asking, nothing is
+  deleted. Then a notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
   The button undoes the deletion only while it's still the last change
   to the board; after anything else, it does nothing. _Why:_ a phone has
   no `Cmd/Ctrl+Z`, so without it one tap on the trash can lost a card and
@@ -1115,7 +1067,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   left selected (so a stray Delete can't remove one), and the card shows
   the new text. The last saved version is compared in the form the note
   holds it, with the title trimmed and blank lines around the description
-  dropped. Typing a column's name follows the same rules. Among identical cards, the one nearest the
+  dropped. Among identical cards, the one nearest the
   card being typed in is taken to be it.
 
 ### Card colors
@@ -1169,15 +1121,14 @@ He loses a page to autoformatting.
 ## He builds his own %%orange%%
 ```
 
-- Each `#` line starts a column, and its text is the column's name; a bare
-  `#` is a column with no name. The cards under it, up to the next `#`, are
-  the column's. Cards above the first `#` form a first column with no name,
-  so a note with no `#` is one unnamed column. _Why `#`:_ cards stay `##`,
-  so boards made before columns still work, and Obsidian shows a note's
-  file name as its title, never a `#` line. `##` columns with `###` cards
-  were rejected because they would break those boards.
+- Each `#` line starts a column, and the cards under it, up to the next `#`, are
+  the column's. Cards above the first `#` are the first column, so a note with
+  no `#` is one column. The board writes a bare `#`. One with a name, typed in the
+  text view or by an older version, keeps it, but the board doesn't show it. _Why
+  `#`:_ cards stay `##`, so boards made before columns still work, and Obsidian
+  shows a note's file name as its title, never a `#` line.
 - Text between a `#` line and its first card is kept in the note and not
-  shown on the board. Renaming a column rewrites only its `#` line.
+  shown on the board.
 - Each `##` heading (up to three spaces in, as in Markdown) is a card's
   title. A card owns everything up to the next `#` or `##`: its description
   is that text, raw, shown and edited as plain text on the card, `###`
@@ -1187,7 +1138,7 @@ He loses a page to autoformatting.
   frontmatter isn't a card or a column. Setext headings (a line underlined with `---`)
   are description text.
 - **Nothing is lost:** frontmatter, anything above the first card or
-  column, and the text under a `#` line are the only text the board doesn't
+  column, a `#` line's name, and the text under it are the only text the board doesn't
   show, and they're written back exactly. A card or column the board didn't
   change keeps its exact text (`parseBoard` keeps each one's `source`), so opening a board without changing it doesn't change
   the file, and moving a card doesn't reformat it. A card that was edited
@@ -1245,8 +1196,7 @@ He loses a page to autoformatting.
 - Clicks and keys are checked with a duck-typed element test
   (`beats/domElements.ts`) rather than `instanceof`, because a board in a
   popout window has that window's element classes.
-- Not in this version: column colors or
-  descriptions, reordering a script's scenes from cards, free placement, links
+- Not in this version: column names, reordering a script's scenes from cards, free placement, links
   between cards, and turning beats into scenes.
 
 ## Architecture
@@ -1261,10 +1211,9 @@ src/
                 columns, the board's cards, undo and typing sessions (`BoardModel`, no
                 DOM), the column layout, which view a pane should switch to
                 (`paneSwitch`), and the board itself (`BeatBoard`, DOM only), with
-                dragging in `itemDrag`, what's shown while a card or column is
-                dragged in `dragPreview` and `headerDragPreview`, scrolling in
-                `boardScroll`, and the column headers, empty spots, and Add
-                column in `columnControls`.
+                dragging in `itemDrag`, what's shown while a card is
+                dragged in `dragPreview`, scrolling in `boardScroll`, and the empty
+                spots in `spotGrid`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.
   reading/      DOM and Obsidian's DOM helpers (createSpan, setCssProps), no other
@@ -1402,10 +1351,15 @@ built after. Weighed and not chosen:
 - **New cards always sky:** the rule until 2026-12-29. A new card now takes
   the selected card's color, so a run of cards in one color needs no
   recoloring.
+- **Column headers:** until 2026-12-30 each column had a header with its name and
+  card count, which could be selected, renamed, dragged, and deleted with its
+  cards. Dropped because a column is only where the story breaks, and a break in the middle of an act has no name worth typing. It cost 92px at the top of the
+  board and most of the board's controls. Lost with it: names on the board, and
+  moving or deleting a whole column at once.
 - **Numbered rows:** built on 2026-12-30 and removed the same day. A strip
   numbered the rows, and a whole row could be selected, moved, added, or
   deleted. That suits storylines running side by side, with each row one moment,
-  but here columns follow one another, so row 3 of one act has nothing to do
+  but here columns follow one another, so row 3 of one column has nothing to do
   with row 3 of the next. The common index card methods agree: they give each
   act or sequence its own column (or line) of about 5 to 15 cards, and keep
   character, subplot, and theme on the card, by color or in a note. Plot down

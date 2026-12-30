@@ -58,7 +58,7 @@ describe("BoardModel", () => {
     const note = "## A\n## %%gap%%\n## B\n";
     model.load(parseBoard(note));
     for (const index of [0, 1, 3]) {
-      const id = model.addCard({ column: 0, index }) ?? "";
+      const id = model.addCard({ column: 0, index });
       model.startTyping(id);
       model.typeInCard(id, { title: " ", description: "" });
       expect(model.finishTyping().leftBlank).toBe(true);
@@ -68,7 +68,7 @@ describe("BoardModel", () => {
   });
 
   it("takes back a blank card even after a change elsewhere cleared undo", () => {
-    const id = model.addCard({ column: 0, index: 1 }) ?? "";
+    const id = model.addCard({ column: 0, index: 1 });
     model.startTyping(id);
     model.show(parseBoard(`${text()}## New\n`));
     expect(model.finishTyping().leftBlank).toBe(true);

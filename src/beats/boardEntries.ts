@@ -4,7 +4,6 @@ import {
   isCard,
   isColumn,
   isGap,
-  parseBoard,
   sameItem,
 } from "./boardText";
 import type { BoardItem, Card, Column } from "./boardText";
@@ -21,7 +20,7 @@ export interface CardEntry extends BoardEntry {
 }
 
 export interface BoardColumn {
-  readonly id: string;
+  readonly id: string | null;
   readonly column: Column | null;
   readonly start: number;
   readonly cards: readonly CardEntry[];
@@ -38,27 +37,17 @@ export function startsUnnamed(entries: readonly BoardEntry[]): boolean {
 
 export function columnsOf(
   entries: readonly BoardEntry[],
-  unnamedId: string,
   showUnnamed = startsUnnamed(entries),
 ): BoardColumn[] {
   const starts: Omit<BoardColumn, "cards">[] = entries.flatMap(
     ({ id, item }, i) =>
       isColumn(item) ? [{ id, column: item, start: i + 1 }] : [],
   );
-  if (showUnnamed) starts.unshift({ id: unnamedId, column: null, start: 0 });
+  if (showUnnamed) starts.unshift({ id: null, column: null, start: 0 });
   return starts.map((own, i) => ({
     ...own,
     cards: entries.slice(own.start, starts[i + 1]?.start).filter(isCardEntry),
   }));
-}
-
-export function defaultColumnName(index: number): string {
-  return `Column ${String(index + 1)}`;
-}
-
-export function countedCards(cards: readonly CardEntry[]): string {
-  const count = cards.filter(isTaken).length;
-  return count === 1 ? "1 card" : `${String(count)} cards`;
 }
 
 export function placeOf(
@@ -77,26 +66,11 @@ export function idToSelect(
   from: string,
   direction: Direction,
 ): string | null {
-  const header = columns.findIndex(({ id }) => id === from);
-  if (header !== -1) return idFromHeader(columns, header, direction);
   const place = placeOf(columns, from);
   if (!place) return null;
-  if (direction === "up" && place.index === 0) {
-    return columns[place.column]?.id ?? null;
-  }
   const counts = columns.map(({ cards }) => cards.length);
   const to = placeToSelect(counts, place, direction);
   return to && (columns[to.column]?.cards[to.index]?.id ?? null);
-}
-
-function idFromHeader(
-  columns: readonly BoardColumn[],
-  header: number,
-  direction: Direction,
-): string | null {
-  if (direction === "up") return null;
-  if (direction === "down") return columns[header]?.cards[0]?.id ?? null;
-  return columns[header + (direction === "left" ? -1 : 1)]?.id ?? null;
 }
 
 export function shapesOf({ cards }: BoardColumn): CardShape[] {
@@ -172,15 +146,73 @@ export function inserted<T>(items: readonly T[], at: number, item: T): T[] {
   return [...items.slice(0, at), item, ...items.slice(at)];
 }
 
+// Past the last column, the card starts a new one.
 export function withCardAt(
   entries: readonly BoardEntry[],
-  column: BoardColumn,
-  index: number,
+  columns: readonly BoardColumn[],
+  place: Place,
   card: CardEntry,
   newId: () => string,
 ): BoardEntry[] {
-  const cards = cardsWith(column.cards, index, card, newId);
-  return withCardsIn(entries, column, cards);
+  const column = columns[place.column];
+  return column
+    ? withCardsIn(
+        entries,
+        column,
+        cardsWith(column.cards, place.index, card, newId),
+      )
+    : withNewColumn(
+        entries,
+        columns,
+        place.column,
+        cardsWith([], place.index, card, newId),
+        newId,
+      );
+}
+
+export function withNewColumn(
+  entries: readonly BoardEntry[],
+  columns: readonly BoardColumn[],
+  index: number,
+  cards: readonly CardEntry[],
+  newId: () => string,
+): BoardEntry[] {
+  const next = columns[index];
+  const at = next ? next.start - 1 : entries.length;
+  return [
+    ...entries.slice(0, at),
+    { id: newId(), item: NEW_COLUMN },
+    ...cards,
+    ...entries.slice(at),
+  ];
+}
+
+// A column goes away with its last card, unless there's text under its heading
+// that the board doesn't show. One that was already empty stays.
+export function withoutEmptiedColumns(
+  before: readonly BoardEntry[],
+  after: readonly BoardEntry[],
+): BoardEntry[] {
+  const hadCards = new Set(
+    columnsOf(before)
+      .filter(hasCards)
+      .map(({ id }) => id),
+  );
+  const emptied = new Set(
+    columnsOf(after)
+      .filter((own) => !hasCards(own) && hadCards.has(own.id))
+      .filter(({ column }) => column?.hidden.trim() === "")
+      .map(({ id }) => id),
+  );
+  return after.filter(({ id }) => !emptied.has(id));
+}
+
+function hasCards({ cards }: BoardColumn): boolean {
+  return cards.some(isTaken);
+}
+
+function hasOthers({ cards }: BoardColumn, id: string): boolean {
+  return cards.some((card) => card.id !== id && isTaken(card));
 }
 
 export function withSpotAt(
@@ -218,12 +250,12 @@ export function movedTo(
   const pastOwnEnd = sameColumn && to.index === own.cards.length;
   const index = pastOwnEnd ? to.index - 1 : to.index;
   if (sameColumn && index === from.index) return entries;
+  const isNew = to.column >= columns.length;
+  const isLast = from.column === columns.length - 1;
+  if (isNew && isLast && !hasOthers(own, id)) return entries;
   const left = withoutEntry(entries, id);
-  const target = columnsIn(left)[to.column];
   return withoutTrailingSpots(
-    target
-      ? withCardAt(left, target, index, card, newId)
-      : [...left, { id: newId(), item: NEW_COLUMN }, card],
+    withCardAt(left, columnsIn(left), { ...to, index }, card, newId),
   );
 }
 
@@ -280,71 +312,6 @@ function paddedTo(
     item: EMPTY_SPOT,
   }));
   return [...cards, ...spots];
-}
-
-export function withColumnAt(
-  entries: readonly BoardEntry[],
-  columns: readonly BoardColumn[],
-  index: number,
-  id: string,
-): BoardEntry[] {
-  const added = { id, item: NEW_COLUMN };
-  const [first] = columns;
-  if (first?.column === null && (index === 0 || first.cards.length === 0)) {
-    const written = { id: first.id, item: NEW_COLUMN };
-    const headings = index === 0 ? [added, written] : [written, added];
-    return [...headings, ...entries];
-  }
-  const next = columns[index];
-  return inserted(entries, next ? next.start - 1 : entries.length, added);
-}
-
-export function withColumnMoved(
-  entries: readonly BoardEntry[],
-  columns: readonly BoardColumn[],
-  id: string,
-  to: number,
-): readonly BoardEntry[] {
-  const moved = columns.find((column) => column.id === id);
-  if (!moved || columns[to] === undefined || columns[to] === moved) {
-    return entries;
-  }
-  const others = columns.filter((column) => column !== moved);
-  return inserted(others, to, moved).flatMap<BoardEntry>((own, i) => {
-    const heading = { id: own.id, item: own.column ?? NEW_COLUMN };
-    const needsHeading = own.column !== null || i > 0;
-    return needsHeading ? [heading, ...own.cards] : own.cards;
-  });
-}
-
-export function withColumnName(
-  entries: readonly BoardEntry[],
-  id: string,
-  name: string,
-): BoardEntry[] {
-  const item = entries.find((entry) => entry.id === id)?.item;
-  if (!item) return [{ id, item: { ...NEW_COLUMN, name } }, ...entries];
-  return isColumn(item)
-    ? withItem(entries, id, { name, hidden: item.hidden })
-    : [...entries];
-}
-
-export function withoutColumn(
-  entries: readonly BoardEntry[],
-  { id, cards }: BoardColumn,
-  newId: () => string,
-): BoardEntry[] {
-  const deleted = new Set(cards.map((card) => card.id));
-  return entries.flatMap((entry) => {
-    if (entry.id === id) return uncoveredEntries(entry.item, newId);
-    return deleted.has(entry.id) ? [] : [entry];
-  });
-}
-
-function uncoveredEntries(item: BoardItem, newId: () => string): BoardEntry[] {
-  return isColumn(item)
-    ? parseBoard(item.hidden).items.map((own) => ({ id: newId(), item: own }))
-    : [];
 }
 
 function idsOfUnchangedItems(

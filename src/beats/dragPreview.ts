@@ -1,4 +1,4 @@
-import { placeOf } from "./boardEntries";
+import { placeOf, withoutEntry } from "./boardEntries";
 import type { BoardColumn, BoardEntry } from "./boardEntries";
 import type { BoardModel } from "./boardModel";
 import { cardBox, placeAt } from "./columnLayout";
@@ -29,9 +29,13 @@ export class DragPreview {
     this.slot.hidden = false;
   }
 
-  moveTo(id: string, point: Point, layout: BoardLayout): boolean {
+  columnsWithout(id: string): BoardColumn[] {
+    return this.model.columnsIn(withoutEntry(this.model.entries, id));
+  }
+
+  moveTo(id: string, point: Point, layoutWithout: BoardLayout): boolean {
     if (!this.order) return false;
-    const to = placeAt(layout, point, this.model.columns().length);
+    const to = placeAt(layoutWithout, point);
     const { over } = this;
     if (to.column === over?.column && to.index === over.index) return false;
     this.over = to;

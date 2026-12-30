@@ -3,7 +3,6 @@ import type { Point } from "./columnLayout";
 export interface PressedItem {
   readonly id: string;
   readonly element: HTMLElement;
-  readonly sideways: boolean;
 }
 
 export interface ItemDragHost {
@@ -26,7 +25,6 @@ interface Press {
 
 interface Drag {
   readonly id: string;
-  readonly sideways: boolean;
   readonly pointerId: number;
   readonly offset: Point;
   readonly start: Point;
@@ -192,7 +190,6 @@ export class ItemDrag {
     const box = press.item.element.getBoundingClientRect();
     this.drag = {
       id: press.item.id,
-      sideways: press.item.sideways,
       pointerId: press.pointerId,
       offset: { x: press.start.x - box.left, y: press.start.y - box.top },
       start: press.current,
@@ -229,11 +226,11 @@ export class ItemDrag {
     });
   }
 
-  private scrollTowards({ pointer, sideways }: Drag): void {
+  private scrollTowards({ pointer }: Drag): void {
     const box = this.scroller.getBoundingClientRect();
     const { scrollLeft, scrollTop } = this.scroller;
     const across = this.edgeStep(pointer.x, box.left, box.right);
-    const down = sideways ? 0 : this.edgeStep(pointer.y, box.top, box.bottom);
+    const down = this.edgeStep(pointer.y, box.top, box.bottom);
     if (across !== 0) this.scroller.scrollLeft += across;
     if (down !== 0) this.scroller.scrollTop += down;
     if (

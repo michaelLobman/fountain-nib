@@ -168,37 +168,40 @@ Plan a story on index cards before the script exists. Run **Make this note a
 beat board**, or add `beats: true` to a note's properties, and the note opens
 as a board.
 
-Each column is an act, a sequence, or whatever you like. The story runs down
-one column, then on from the top of the next, and you decide how long each
-column is. Cards have a title on the front, a description on the back, and one
-of five colors, handy for following a character, subplot, or theme.
+The board is a grid you build as you go: three columns of ten cards, five of
+five, whatever suits the story and your screen. The story runs down one column,
+then on from the top of the next. There's always an empty row at the bottom and
+an empty column on the right to grow into. Cards have a title on the front, a
+description on the back, and one of five colors, handy for marking acts or
+following a character, subplot, or theme.
 
 - **Add** a card by clicking an empty spot, or with **+**.
-- **Select** a card or a column's header to see its buttons. Double-click to
-  type.
-- **Move** cards and columns by dragging (on a phone, hold first). Dropping a
-  card past the last column starts a new one.
+- **Select** a card to see its buttons. Double-click to type.
+- **Move** a card by dragging it (on a phone, hold first).
 - **Leave room** for a scene you haven't worked out by placing a card lower
-  down. Otherwise a column closes up when a card leaves it.
-- **On a phone**, columns stack into one list. The header's columns icon shows
-  them side by side.
+  down. Otherwise a column closes up when a card leaves it, and goes away with
+  its last card.
+- **On a phone**, the cards run in one list. The header's columns icon shows
+  the grid.
 
-| Key                     | Does                                            |
-| ----------------------- | ----------------------------------------------- |
-| `N` / `Shift+N`         | New card / new column                           |
-| `Enter`                 | Type in the selected card or column name        |
-| `F` / `Shift+F`         | Flip the card / flip them all                   |
-| `1` to `5`              | Color the card                                  |
-| `G`                     | Leave an empty spot below the card              |
-| `Delete`                | Delete a card or column, or close an empty spot |
-| Arrows / `Alt` + arrows | Select / move                                   |
-| `-` / `=`               | Smaller / larger cards                          |
-| `Cmd/Ctrl+Z`            | Undo (`Cmd/Ctrl+Shift+Z` redoes)                |
+| Key                     | Does                                  |
+| ----------------------- | ------------------------------------- |
+| `N`                     | New card below the selected one       |
+| `Shift+N`               | New card in a new column after it     |
+| `Enter`                 | Type in the selected card             |
+| `F` / `Shift+F`         | Flip the card / flip them all         |
+| `1` to `5`              | Color the card                        |
+| `G`                     | Leave an empty spot below the card    |
+| `Delete`                | Delete a card, or close an empty spot |
+| Arrows / `Alt` + arrows | Select / move                         |
+| `-` / `=`               | Smaller / larger cards                |
+| `Cmd/Ctrl+Z`            | Undo (`Cmd/Ctrl+Shift+Z` redoes)      |
 
-The board is still a plain note: each column is a `#` heading, and each card is
-a `##` heading with its description under it. A color is a comment at the end
-of the heading (`## The deadline %%orange%%`), and an empty spot above a card is
-`## %%gap%%`. **Show as text** in the board's header shows the note's text.
+The board is still a plain note: each card is a `##` heading with its
+description under it, and a `#` line starts each new column. A color is a
+comment at the end of the heading (`## The deadline %%orange%%`), and an empty
+spot above a card is `## %%gap%%`. **Show as text** in the board's header shows
+the note's text.
 
 ## Export
 

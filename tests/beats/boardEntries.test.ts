@@ -7,7 +7,7 @@ import {
   placeOf,
   sameEntries,
   withCardAt,
-  withoutColumn,
+  withoutEmptiedColumns,
 } from "../../src/beats/boardEntries";
 import type { BoardEntry } from "../../src/beats/boardEntries";
 import type { Card } from "../../src/beats/boardText";
@@ -77,8 +77,8 @@ function outline(
   showUnnamed?: boolean,
 ): Record<string, string[]> {
   return Object.fromEntries(
-    columnsOf(list, "unnamed", showUnnamed).map(({ id, cards }) => [
-      id,
+    columnsOf(list, showUnnamed).map(({ id, cards }) => [
+      id ?? "unnamed",
       cards.map((entry) => entry.id),
     ]),
   );
@@ -108,10 +108,11 @@ describe("columnsOf", () => {
 
 describe("placeOf", () => {
   it("finds a card's column and its place in it", () => {
-    const columns = columnsOf(
-      [...entries("A"), column("One"), ...entries("B", "C")],
-      "unnamed",
-    );
+    const columns = columnsOf([
+      ...entries("A"),
+      column("One"),
+      ...entries("B", "C"),
+    ]);
     expect(placeOf(columns, "C")).toEqual({ column: 1, index: 1 });
     expect(placeOf(columns, "missing")).toBeNull();
   });
@@ -132,7 +133,7 @@ describe("movedTo", () => {
       list,
       id,
       to,
-      (all) => columnsOf(all, "unnamed"),
+      (all) => columnsOf(all),
       () => `new-${String((spots += 1))}`,
     ).map((entry) => entry.id);
   }
@@ -151,16 +152,29 @@ describe("movedTo", () => {
     expect(idsAfter("A", to)).toEqual(expected);
   });
 
-  it("starts a new column past the last one, with the card at its top", () => {
-    expect(idsAfter("A", { column: 3, index: 4 })).toEqual([
+  it("starts a new column past the last one, in the row it's dropped on", () => {
+    expect(idsAfter("A", { column: 3, index: 1 })).toEqual([
       "# One",
       "B",
       "# Two",
       "C",
       "# Three",
+      "new-2",
       "new-1",
       "A",
     ]);
+  });
+
+  it("doesn't swap a last column of one card for a new one", () => {
+    const own = [...entries("X"), column("Last"), ...entries("A")];
+    const moved = movedTo(
+      own,
+      "A",
+      { column: 2, index: 0 },
+      columnsOf,
+      () => "",
+    );
+    expect(moved).toBe(own);
   });
 
   it("leaves the board alone when the card is missing", () => {
@@ -183,26 +197,44 @@ describe("withCardAt", () => {
   ])(
     "puts a card at %i, filling an empty spot only if one is there",
     (index, ids) => {
-      const [column] = columnsOf(list, "unnamed");
-      if (!column) throw new Error("No column");
       const added = { id: "new", item: card("New") };
-      const after = withCardAt(list, column, index, added, () => "pad");
+      const after = withCardAt(
+        list,
+        columnsOf(list),
+        { column: 0, index },
+        added,
+        () => "pad",
+      );
       expect(after.map(({ id }) => id)).toEqual(ids);
     },
   );
 });
 
-describe("withoutColumn", () => {
+describe("withoutEmptiedColumns", () => {
   const list = [column("One"), ...entries("A"), column("Two"), ...entries("B")];
+  const without = (id: string, from: BoardEntry[]) =>
+    withoutEmptiedColumns(
+      from,
+      from.filter((entry) => entry.id !== id),
+    ).map((entry) => entry.id);
 
-  it.each([
-    [0, ["# Two", "B"]],
-    [1, ["# One", "A"]],
-  ])("takes column %i's cards with it", (index, left) => {
-    const removed = columnsOf(list, "unnamed")[index];
-    if (!removed) throw new Error("No column");
-    const kept = withoutColumn(list, removed, () => "new");
-    expect(kept.map((entry) => entry.id)).toEqual(left);
+  it("takes a column away with its last card", () => {
+    expect(without("A", list)).toEqual(["# Two", "B"]);
+    expect(without("B", list)).toEqual(["# One", "A"]);
+  });
+
+  it("keeps columns that were already empty, or have hidden text", () => {
+    expect(without("A", [column("Zero"), ...list])).toEqual([
+      "# Zero",
+      "# Two",
+      "B",
+    ]);
+    const noted = { id: "# One", item: { name: "One", hidden: "Note\n" } };
+    expect(without("A", [noted, ...list.slice(1)])).toEqual([
+      "# One",
+      "# Two",
+      "B",
+    ]);
   });
 });
 

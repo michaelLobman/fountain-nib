@@ -1,6 +1,4 @@
 import {
-  CARDS_TOP,
-  HEADER_HEIGHT,
   MARGIN,
   ROOM_BELOW,
   cardBox,
@@ -20,21 +18,9 @@ export class BoardScroll {
     scroller.scrollTop = scrolledTo(
       scroller.scrollTop,
       scroller.clientHeight,
-      y - CARDS_TOP,
+      y - MARGIN,
       y + height + ROOM_BELOW,
     );
-  }
-
-  revealHeader(layout: BoardLayout, index: number): void {
-    const column = layout.columns[index];
-    if (!column) return;
-    const { x, y, height } = column;
-    this.revealAcross(layout, x);
-    const { scrollTop, clientHeight } = this.scroller;
-    const inView =
-      scrollTop <= y + height - HEADER_HEIGHT &&
-      scrollTop + clientHeight >= y + HEADER_HEIGHT;
-    if (!inView) this.scroller.scrollTop = y;
   }
 
   // What stays put when the cards change size: the selected card, or else the

@@ -4,8 +4,6 @@ const PLUS_PATH = "M10 4v12M4 10h12";
 const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
-const ADD_BEFORE_PATH = "M12 4h5v12h-5zM5.5 7v6M2.5 10h6";
-const ADD_AFTER_PATH = "M3 4h5v12H3zM14.5 7v6M11.5 10h6";
 const MOVE_UP_PATH = "M10 16V4M5 9l5-5 5 5";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -108,18 +106,6 @@ export function createMoveUpButton(
   return moveUp;
 }
 
-export function createAddBesideButton(
-  doc: Document,
-  className: string,
-  side: "before" | "after",
-  label: string,
-): HTMLButtonElement {
-  const add = createButton(doc, `${className}-${side}`, label);
-  const path = side === "before" ? ADD_BEFORE_PATH : ADD_AFTER_PATH;
-  add.append(createIcon(doc, 20, path, 1.8));
-  return add;
-}
-
 export function createIcon(
   doc: Document,
   size: number,
@@ -151,16 +137,4 @@ export function onPress(button: HTMLElement, press: () => void): void {
     event.stopPropagation();
     press();
   });
-}
-
-// The toolbar appears under the pointer when a click selects the header, so
-// the second click of a double-click would press one of its buttons.
-export function ignoreRepeatClicks(toolbar: HTMLElement): void {
-  toolbar.addEventListener(
-    "click",
-    (event) => {
-      if (event.detail > 1) event.stopPropagation();
-    },
-    { capture: true },
-  );
 }

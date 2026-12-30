@@ -19,12 +19,10 @@ import {
   startsUnnamed,
   withCardAt,
   withItem,
-  withColumnAt,
-  withColumnMoved,
-  withoutColumn,
   withoutEntry,
-  withColumnName,
   withIdAt,
+  withNewColumn,
+  withoutEmptiedColumns,
   withSpotAt,
   withoutTrailingSpots,
 } from "./boardEntries";
@@ -56,7 +54,6 @@ export class BoardModel {
   private typing: Typing | null = null;
   private addedId: string | null = null;
   private nextId = 0;
-  private unnamedId = this.newId();
 
   get entries(): readonly BoardEntry[] {
     return this.current;
@@ -93,7 +90,7 @@ export class BoardModel {
   }
 
   readonly columnsIn = (entries: readonly BoardEntry[]): BoardColumn[] =>
-    columnsOf(entries, this.unnamedId, startsUnnamed(this.current));
+    columnsOf(entries, startsUnnamed(this.current));
 
   load(board: Board): void {
     this.typing = null;
@@ -127,7 +124,6 @@ export class BoardModel {
           : { id: kept.id, before: this.snapshot(), saved: [] };
       this.current = withItem(this.current, kept.id, kept.item);
     }
-    this.renewUnnamedId();
     return { keptTyping: kept !== null };
   }
 
@@ -166,7 +162,6 @@ export class BoardModel {
       this.normalize();
       this.recordTypingStep(typing);
     }
-    this.renewUnnamedId();
     return { leftBlank };
   }
 
@@ -176,25 +171,24 @@ export class BoardModel {
     this.current = withItem(this.current, id, changedCard(card, text));
   }
 
-  typeColumnName(id: string, name: string): void {
-    const before = this.typing?.before.entries ?? this.current;
-    const wasThere = before.some((entry) => entry.id === id);
-    this.current =
-      wasThere || name.trim() !== ""
-        ? withColumnName(this.current, id, name)
-        : before;
+  addCard(place: Place, color: CardColor = "sky"): string {
+    const card = this.newCard(color);
+    this.commit(
+      withCardAt(this.current, this.columns(), place, card, () => this.newId()),
+    );
+    this.addedId = card.id;
+    return card.id;
   }
 
-  addCard(place: Place, color: CardColor = "sky"): string | null {
-    const column = this.columns()[place.column];
-    if (!column) return null;
-    const id = this.newId();
-    const card = { id, item: { ...EMPTY_CARD, color } };
+  addCardInNewColumn(column: number, color: CardColor = "sky"): string {
+    const card = this.newCard(color);
     this.commit(
-      withCardAt(this.current, column, place.index, card, () => this.newId()),
+      withNewColumn(this.current, this.columns(), column, [card], () =>
+        this.newId(),
+      ),
     );
-    this.addedId = id;
-    return id;
+    this.addedId = card.id;
+    return card.id;
   }
 
   addSpot({ column: columnIndex, index }: Place): string | null {
@@ -205,12 +199,6 @@ export class BoardModel {
     return id;
   }
 
-  addColumn(index: number): string {
-    const id = this.newId();
-    this.commit(withColumnAt(this.current, this.columns(), index, id));
-    return id;
-  }
-
   remove(id: string): void {
     this.commit(withoutEntry(this.current, id));
   }
@@ -218,12 +206,6 @@ export class BoardModel {
   isNewAndBlank(id: string): boolean {
     const card = this.card(id);
     return id === this.addedId && card !== undefined && isBlank(card);
-  }
-
-  removeColumn(column: BoardColumn): void {
-    this.commitAsWritten(
-      withoutColumn(this.current, column, () => this.newId()),
-    );
   }
 
   paint(id: string, color: CardColor): boolean {
@@ -245,10 +227,6 @@ export class BoardModel {
     return movedTo(this.current, id, to, this.columnsIn, () => this.newId());
   }
 
-  moveColumn(id: string, to: number): boolean {
-    return this.reorder(withColumnMoved(this.current, this.columns(), id, to));
-  }
-
   reorder(entries: readonly BoardEntry[]): boolean {
     if (sameEntries(this.current, entries)) return false;
     this.commitAsWritten(entries);
@@ -265,27 +243,32 @@ export class BoardModel {
 
   private discardNewCard(id: string): void {
     if (this.restore(this.history.takeLast())) return;
-    this.current = withoutTrailingSpots(withoutEntry(this.current, id));
+    this.current = this.tidied(withoutEntry(this.current, id));
+  }
+
+  private newCard(color: CardColor): CardEntry {
+    return { id: this.newId(), item: { ...EMPTY_CARD, color } };
+  }
+
+  private tidied(next: readonly BoardEntry[]): readonly BoardEntry[] {
+    return withoutEmptiedColumns(this.current, withoutTrailingSpots(next));
   }
 
   private commit(next: readonly BoardEntry[]): void {
     this.history.record(this.snapshot());
-    this.current = withoutTrailingSpots(next);
-    this.renewUnnamedId();
+    this.current = this.tidied(next);
   }
 
   private commitAsWritten(next: readonly BoardEntry[]): void {
     this.history.record(this.snapshot());
-    this.current = withoutTrailingSpots(next);
+    this.current = this.tidied(next);
     this.normalize();
-    this.renewUnnamedId();
   }
 
   private restore(snapshot: Snapshot | undefined): boolean {
     if (!snapshot) return false;
     this.preamble = snapshot.preamble;
     this.current = snapshot.entries;
-    this.renewUnnamedId();
     return true;
   }
 
@@ -317,10 +300,6 @@ export class BoardModel {
     const versions = [...(before ? [before] : []), ...typing.saved];
     const index = nearestMatch(items, versions, position);
     return index === -1 ? null : { id: typing.id, index, item: typed };
-  }
-
-  private renewUnnamedId(): void {
-    if (this.indexOf(this.unnamedId) !== -1) this.unnamedId = this.newId();
   }
 
   private matched(items: readonly BoardItem[]): BoardEntry[] {
