@@ -16,12 +16,16 @@ export const CARD_COLORS = [
 
 export type CardColor = (typeof CARD_COLORS)[number];
 
+export const GAP_FILL = "gap";
+
+export type CardFill = CardColor | typeof GAP_FILL;
+
 const DEFAULT_CARD_COLOR: CardColor = "sky";
 
 export interface Card {
   readonly title: string;
   readonly description: string;
-  readonly color: CardColor;
+  readonly color: CardFill;
   readonly source?: string;
 }
 
@@ -45,7 +49,7 @@ interface Heading {
 
 export interface CardHeading {
   readonly line: number;
-  readonly color: CardColor;
+  readonly color: CardFill;
 }
 
 export const EMPTY_CARD: Card = {
@@ -108,6 +112,10 @@ export function isColumn(item: BoardItem): item is Column {
 
 export function isCard(item: BoardItem): item is Card {
   return !isColumn(item);
+}
+
+export function isGap(card: Card): boolean {
+  return card.color === GAP_FILL;
 }
 
 export function singleLineTitle(title: string): string {
@@ -207,9 +215,13 @@ function columnFrom(lines: readonly string[]): Column {
 
 function cardFrom(lines: readonly string[]): Card {
   const [heading = "", ...body] = lines;
+  const { title, color } = headingParts(withoutEnding(heading));
+  const description = descriptionFrom(body.map(withoutEnding));
   return {
-    ...headingParts(withoutEnding(heading)),
-    description: descriptionFrom(body.map(withoutEnding)),
+    title,
+    description,
+    color:
+      color === GAP_FILL && description !== "" ? DEFAULT_CARD_COLOR : color,
     source: lines.join(""),
   };
 }
@@ -217,10 +229,17 @@ function cardFrom(lines: readonly string[]): Card {
 function headingParts(line: string): Pick<Card, "title" | "color"> {
   const text = (CARD_HEADING.exec(line)?.[1] ?? "").trim();
   const marker = COLOR_MARKER.exec(text);
-  const color =
-    marker?.[1] === undefined ? undefined : cardColorNamed(marker[1]);
+  const color = cardFillNamed(marker?.[1] ?? "");
   if (!marker || !color) return { title: text, color: DEFAULT_CARD_COLOR };
-  return { title: text.slice(0, marker.index).trim(), color };
+  const title = text.slice(0, marker.index).trim();
+  return {
+    title,
+    color: color === GAP_FILL && title !== "" ? DEFAULT_CARD_COLOR : color,
+  };
+}
+
+function cardFillNamed(name: string): CardFill | undefined {
+  return name.toLowerCase() === GAP_FILL ? GAP_FILL : cardColorNamed(name);
 }
 
 function descriptionFrom(lines: readonly string[]): string {

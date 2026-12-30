@@ -593,6 +593,25 @@ body.is-phone .fn-script-view {
   mask-image: linear-gradient(#000 60%, transparent);
 }
 
+.fn-card[data-fn-card-color="gap"] {
+  --fn-card-tint: transparent;
+  border: 2px dashed #8888;
+}
+
+.fn-card[data-fn-card-color="gap"].fn-card-selected {
+  outline: none;
+  border-color: var(--fn-caret-color);
+}
+
+.fn-card[data-fn-card-color="gap"]:not(.fn-card-dragging) {
+  box-shadow: none;
+}
+
+.fn-card[data-fn-card-color="gap"]
+  :is(.fn-card-face, .fn-card-edit, .fn-card-color, .fn-card-flip) {
+  display: none;
+}
+
 .fn-card-toolbar {
   --no-tooltip: false;
   display: none;
@@ -642,12 +661,21 @@ body.is-phone .fn-script-view {
   display: none;
 }
 
-.fn-beat-board button:is(.fn-add-card, .fn-add-column) {
+.fn-beat-board button:is(.fn-add-card, .fn-add-gap, .fn-add-column) {
   position: absolute;
   width: 100%;
   height: 44px;
   border: 2px dashed #8888;
   border-radius: 4px;
+}
+
+.fn-beat-board button.fn-add-card {
+  width: calc(100% - 52px);
+}
+
+.fn-beat-board button.fn-add-gap {
+  right: 0;
+  width: 44px;
 }
 
 .fn-beat-board .fn-card .fn-card-edit[aria-pressed="true"] {

@@ -6,10 +6,11 @@ import { isCard, parseBoard, writeBoard } from "../../src/beats/boardText";
 import type { Board, Card } from "../../src/beats/boardText";
 import {
   CARDS_TOP,
-  cardPosition,
+  cardBox,
   clamp,
   layoutFor,
 } from "../../src/beats/columnLayout";
+import type { CardShape } from "../../src/beats/columnLayout";
 
 const SAMPLE: Card[] = [
   { title: "One", description: "First beat", color: "sky" },
@@ -21,6 +22,10 @@ const EMPTY: Card = { title: "", description: "", color: "sky" };
 
 function boardOf(cards: readonly Card[], preamble = ""): Board {
   return { preamble, items: cards };
+}
+
+function cards(...counts: number[]): CardShape[][] {
+  return counts.map((count) => Array.from({ length: count }, () => "card"));
 }
 
 let container: HTMLElement;
@@ -365,7 +370,7 @@ describe("BeatBoard", () => {
 
     it("offers an undo for the delete, so phones can bring a card back", () => {
       press(selectCard("Two"), "Delete");
-      expect(onDelete).toHaveBeenCalledWith("Two", expect.any(Function));
+      expect(onDelete).toHaveBeenCalledWith("“Two”", expect.any(Function));
       onDelete.mock.calls[0]?.[1]();
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
@@ -427,7 +432,7 @@ describe("BeatBoard", () => {
     it("scrolls a selected card into view, never past its top", () => {
       const scroller = scrollerOfHeight(200);
       press(selectCard("Two"), "ArrowDown");
-      const third = cardPosition(layoutFor({ width: 1000, height: 800 }, [3]), {
+      const third = cardBox(layoutFor({ width: 1000, height: 800 }, cards(3)), {
         column: 0,
         index: 2,
       });
@@ -644,7 +649,7 @@ describe("BeatBoard", () => {
         "## Loose\n## A\n## B\n# Act Two\n# Act Three\n## C\n",
       );
       expect(board.isTyping).toBe(false);
-      expect(onDelete).toHaveBeenCalledWith("Act One", expect.any(Function));
+      expect(onDelete).toHaveBeenCalledWith("“Act One”", expect.any(Function));
       onDelete.mock.calls[0]?.[1]();
       expect(text()).toBe(COLUMNS);
     });
@@ -766,7 +771,7 @@ describe("BeatBoard", () => {
       ]);
       expect(text()).toBe("## Loose\n# Act One\n#\n## A\n");
       pressButton(".fn-column-delete", column(2));
-      expect(onDelete).toHaveBeenCalledWith("Column 3", expect.any(Function));
+      expect(onDelete).toHaveBeenCalledWith("“Column 3”", expect.any(Function));
     });
 
     describe("dragging past the last column", () => {
@@ -857,6 +862,75 @@ describe("BeatBoard", () => {
       expect(text()).toBe(
         "# Act One\n## Loose\n## A\n## B\n# Act Two\n# Act Three\n## C\n",
       );
+    });
+  });
+
+  describe("gaps", () => {
+    const text = () => writeBoard(board.contents());
+    const selected = () => container.querySelector(".fn-card-selected");
+
+    beforeEach(() => {
+      board.load(parseBoard("# A\n## One\n## Two\n# B\n"));
+    });
+
+    it("adds one below the selected card with G, selected, as one undo step", () => {
+      press(selectCard("One"), "g");
+      expect(text()).toBe("# A\n## One\n## %%gap%%\n\n## Two\n# B\n");
+      expect(selected()?.getAttribute("aria-label")).toBe("Gap");
+      expect(board.isTyping).toBe(false);
+      board.undo();
+      expect(text()).toBe("# A\n## One\n## Two\n# B\n");
+    });
+
+    it("keeps adding below with G, then N adds a sky card under the gaps", () => {
+      press(selectCard("One"), "g");
+      press(selected() ?? container, "g");
+      press(selected() ?? container, "n");
+      expect(boardCards().map(({ color }) => color)).toEqual([
+        "sky",
+        "gap",
+        "gap",
+        "sky",
+        "sky",
+      ]);
+      expect(board.isTyping).toBe(true);
+    });
+
+    it("keeps typed text when the toolbar adds a gap", () => {
+      const card = cardElement("One");
+      startTyping(card);
+      type(field(card, "title"), "First");
+      click(card.querySelector(".fn-card-add-gap") ?? container);
+      expect(boardCards().map(({ title, color }) => [title, color])).toEqual([
+        ["First", "sky"],
+        ["", "gap"],
+        ["Two", "sky"],
+      ]);
+    });
+
+    it("starts an empty column with a gap, not counted in its header", () => {
+      const buttons = container.querySelectorAll(".fn-add-gap");
+      click(buttons[1] ?? container);
+      expect(text()).toBe("# A\n## One\n## Two\n# B\n## %%gap%%\n\n");
+      const counts = container.querySelectorAll(".fn-column-count");
+      expect([...counts].map((count) => count.textContent)).toEqual(["2", "0"]);
+    });
+
+    it("can't be typed in, colored, or flipped, and deletes with an undo", () => {
+      const note = "## One\n## %%gap%%\n## Two\n";
+      board.load(parseBoard(note));
+      const gap = cardElements()[1] ?? container;
+      gap.focus();
+      press(gap, "Enter");
+      gap.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      expect(board.isTyping).toBe(false);
+      press(gap, "2");
+      press(gap, "f");
+      expect(text()).toBe(note);
+      expect(gap.dataset.fnCardSide).toBe("front");
+      press(gap, "Delete");
+      expect(titles()).toEqual(["One", "Two"]);
+      expect(onDelete).toHaveBeenCalledWith("a gap", expect.any(Function));
     });
   });
 
@@ -1031,8 +1105,8 @@ describe("BeatBoard", () => {
   });
 
   describe("dragging", () => {
-    const thirdPlace = cardPosition(
-      layoutFor({ width: 1000, height: 800 }, [3]),
+    const thirdPlace = cardBox(
+      layoutFor({ width: 1000, height: 800 }, cards(3)),
       {
         column: 0,
         index: 2,

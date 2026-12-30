@@ -1,8 +1,10 @@
 import { defaultColumnName } from "./boardEntries";
+import { isGap } from "./boardText";
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
 import {
   createElement,
+  createGapButton,
   createPlusButton,
   createTrashButton,
   onPress,
@@ -17,6 +19,7 @@ export interface ColumnHost {
   readonly removeColumn: (id: string) => void;
   readonly addColumn: () => void;
   readonly addCardTo: (id: string) => void;
+  readonly addGapTo: (id: string) => void;
 }
 
 interface ColumnElement {
@@ -25,6 +28,7 @@ interface ColumnElement {
   readonly name: HTMLInputElement;
   readonly count: HTMLElement;
   readonly addCard: HTMLButtonElement;
+  readonly addGap: HTMLButtonElement;
 }
 
 const UNNAMED_CLASS = "fn-column-unnamed";
@@ -58,7 +62,9 @@ export class ColumnControls {
       const shown = column?.name ?? "";
       if (name.value !== shown) name.value = shown;
       name.placeholder = defaultColumnName(i);
-      count.textContent = String(cards.length);
+      count.textContent = String(
+        cards.filter(({ item }) => !isGap(item)).length,
+      );
       root.classList.toggle(UNNAMED_CLASS, column === null);
     }
   }
@@ -73,6 +79,7 @@ export class ColumnControls {
       style.width = pixels(layout.cardWidth);
       style.height = pixels(height);
       element.addCard.style.top = pixels(cardsEnd);
+      element.addGap.style.top = pixels(cardsEnd);
     });
     placeBox(this.addColumn, layout.addColumn);
   }
@@ -105,10 +112,15 @@ export class ColumnControls {
     onPress(addCard, () => {
       this.host.addCardTo(id);
     });
+    const addGap = createGapButton(doc, "fn-add-gap", "Add gap");
+    addGap.tabIndex = 0;
+    onPress(addGap, () => {
+      this.host.addGapTo(id);
+    });
     header.append(createBadge(doc, name, [trash, count]));
-    root.append(header, addCard);
+    root.append(header, addCard, addGap);
     this.board.append(root);
-    const element = { root, header, name, count, addCard };
+    const element = { root, header, name, count, addCard, addGap };
     this.elements.set(id, element);
     return element;
   }

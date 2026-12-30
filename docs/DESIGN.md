@@ -912,6 +912,13 @@ plugin:_ one install, and it shares the colors and how properties are read.
   size of a card) adds an empty column (**Add column**). _Why so tall:_ its shape
   says it adds a column, not a card. An empty board is one empty column with
   both, so it needs no hint.
+- **Gaps:** a gap is a blank spot in a column, there so the cards below it line
+  up with a row in the other columns, as on a timeline. It's an empty dashed
+  outline the size of a card, with no plus, so it doesn't look like **Add
+  card**. In the stacked list, where there are no rows to line up, it's a strip
+  44 high. Gaps aren't in a column's count and are blank on both sides. _Why
+  placed by hand and not rows across the whole board:_ rows would make every
+  board more rigid, and adding a card would have to move all of a row.
 - **Card sizes:** small (230 by 140), normal (300 by 180), and large (460 by
   276), with text at 0.9, 1, and 1.3 times the normal size. `-` and `=` (or
   `+`) step through them, and the header has an icon for each, with the one
@@ -942,6 +949,15 @@ plugin:_ one install, and it shares the colors and how properties are read.
   You're typing its title at once, keyboard up: a card you touch is a card
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion.
+- **New gap:** `G`, or the dashed square in a card's toolbar, adds a gap below
+  the selected card and selects it, so `G` again adds another and `N` adds a
+  card under it. The dashed square beside **Add card** adds one at the end of
+  its column: `G` alone couldn't put a gap in an empty column. A gap moves,
+  deletes, and undoes like a card. It stays a gap: it can't be typed in,
+  flipped, or colored, so its toolbar has only add gap and the trash can. When
+  it's selected its own dashes turn orange, instead of a second outline
+  around them. It isn't one of the toolbar's colors: picking it on a
+  card with text would have to hide or delete the text.
 - **Columns:** tap anywhere on a column's badge to type its name, and Enter,
   Esc, or a tap elsewhere stops. _Why the whole badge:_ the trash can appears
   while you type and shrinks the name, so a click beside the text used to end
@@ -984,7 +1000,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   Backspace deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both
   sides and on phones (never on hover), holds the pencil, the color dot,
-  flip, and a red trash can at the far end. The pencil shows orange while
+  flip, add gap, and a red trash can at the far end. The pencil shows orange while
   you type. Its buttons keep the cursor where it is, so the phone keyboard
   stays up. The dot swaps the toolbar's buttons for the five colors;
   picking one doesn't move or add the cursor.
@@ -1135,6 +1151,9 @@ He loses a page to autoformatting.
   nothing is lost, undo takes it back out (each undo step keeps the text
   above the first card as well as the cards), and the board stays empty
   until the comment or fence is closed in the text view.
+- **A gap** is a `##` heading with nothing but `%%gap%%`, read and hidden like
+  a color. If a title or description is written on one, it's shown as a sky
+  card, so no text is ever hidden, and its text in the note stays as it was.
 - **No title** is written as a bare `##`.
 - **Color** is a marker at the end of the heading: `%%orange%%`, the
   color's name in lower case (read in any case). Sky, the default, has no

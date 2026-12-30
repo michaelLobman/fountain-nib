@@ -3,11 +3,11 @@ import type { EditorState, Extension, Range } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
 import { CARD_COLORS, cardHeadings } from "../beats/boardText";
-import type { CardColor } from "../beats/boardText";
+import type { CardFill } from "../beats/boardText";
 
 export const recheckBeatsNote = StateEffect.define();
 
-const HEADING_DECORATIONS = new Map<CardColor, Decoration>(
+const HEADING_DECORATIONS = new Map<CardFill, Decoration>(
   CARD_COLORS.map((color) => [
     color,
     Decoration.line({

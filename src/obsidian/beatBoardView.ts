@@ -132,11 +132,9 @@ export class BeatBoardView extends TextFileView {
   }
 }
 
-function showDeletedNotice(title: string, undo: () => void): void {
+function showDeletedNotice(what: string, undo: () => void): void {
   const message = createFragment((fragment) => {
-    fragment.appendText(
-      title === "" ? "Deleted a card." : `Deleted “${title}”.`,
-    );
+    fragment.appendText(`Deleted ${what}.`);
     fragment
       .createEl("button", { text: "Undo", cls: "fn-notice-undo" })
       .addEventListener("click", undo);

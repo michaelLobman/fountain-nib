@@ -2,11 +2,12 @@ import {
   NEW_COLUMN,
   isCard,
   isColumn,
+  isGap,
   parseBoard,
   sameItem,
 } from "./boardText";
 import type { BoardItem, Card, Column } from "./boardText";
-import type { Place } from "./columnLayout";
+import type { CardShape, Place } from "./columnLayout";
 
 export interface BoardEntry {
   readonly id: string;
@@ -62,6 +63,10 @@ export function placeOf(
     if (index !== -1) return { column, index };
   }
   return null;
+}
+
+export function shapesOf({ cards }: BoardColumn): CardShape[] {
+  return cards.map(({ item }) => (isGap(item) ? "gap" : "card"));
 }
 
 export function matchEntries(

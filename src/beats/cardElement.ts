@@ -1,8 +1,9 @@
-import { CARD_COLORS } from "./boardText";
+import { CARD_COLORS, isGap } from "./boardText";
 import type { Card, CardColor } from "./boardText";
 import {
   createButton,
   createElement,
+  createGapButton,
   createIcon,
   createTrashButton,
   isDomElement,
@@ -25,6 +26,7 @@ export const TOOLBAR_CLASS = "fn-card-toolbar";
 export const EDIT_CLASS = "fn-card-edit";
 export const COLOR_BUTTON_CLASS = "fn-card-color";
 export const FLIP_CLASS = "fn-card-flip";
+export const ADD_GAP_CLASS = "fn-card-add-gap";
 export const DELETE_CLASS = "fn-card-delete";
 export const SWATCH_CLASS = "fn-card-swatch";
 const DESCRIPTION_CLASS = "fn-card-description";
@@ -38,6 +40,7 @@ const OVERFLOW_TOLERANCE = 2;
 const TITLE_PLACEHOLDER = "Add title";
 const DESCRIPTION_PLACEHOLDER = "Add description";
 const UNTITLED_CARD = "Untitled card";
+const GAP_LABEL = "Gap";
 
 export function createCardElement(doc: Document, id: string): CardElement {
   const root = createElement(doc, "article", CARD_CLASS);
@@ -76,6 +79,7 @@ function createToolbar(doc: Document): {
   const colorButton = createButton(doc, COLOR_BUTTON_CLASS, "Card color");
   const flip = createButton(doc, FLIP_CLASS, "Flip card (F)");
   flip.append(createIcon(doc, 20, FLIP_PATH, 1.8));
+  const addGap = createGapButton(doc, ADD_GAP_CLASS, "Add gap below (G)");
   const deleteButton = createTrashButton(doc, DELETE_CLASS, "Delete card");
   const palette = createElement(doc, "div", "fn-card-palette");
   palette.setAttribute("role", "group");
@@ -91,7 +95,7 @@ function createToolbar(doc: Document): {
     palette.append(swatch);
     swatches.set(color, swatch);
   });
-  toolbar.append(editButton, colorButton, flip, deleteButton, palette);
+  toolbar.append(editButton, colorButton, flip, addGap, deleteButton, palette);
   return { toolbar, editButton, swatches };
 }
 
@@ -110,11 +114,15 @@ export function showCard(element: CardElement, card: Card): boolean {
     element.description.value = card.description;
     showHasDescription(element);
   }
-  element.root.dataset.fnCardColor = card.color;
+  const { dataset } = element.root;
+  const fillChanged = dataset.fnCardColor !== card.color;
+  dataset.fnCardColor = card.color;
+  if (isGap(card)) element.root.setAttribute("aria-label", GAP_LABEL);
+  else if (fillChanged) showTitleText(element);
   for (const [color, swatch] of element.swatches) {
     swatch.setAttribute("aria-pressed", String(color === card.color));
   }
-  return titleChanged || descriptionChanged;
+  return titleChanged || descriptionChanged || fillChanged;
 }
 
 export function showTitleText(element: CardElement): void {

@@ -6,7 +6,7 @@ import {
   sameItems,
   savedForm,
 } from "./boardText";
-import type { Board, BoardItem, Card, CardColor } from "./boardText";
+import type { Board, BoardItem, Card, CardColor, CardFill } from "./boardText";
 import {
   columnsOf,
   inserted,
@@ -169,7 +169,7 @@ export class BoardModel {
         : before;
   }
 
-  addCard(at: number, color: CardColor = EMPTY_CARD.color): string {
+  addCard(at: number, color: CardFill = EMPTY_CARD.color): string {
     const entry = { id: this.newId(), item: { ...EMPTY_CARD, color } };
     this.commit(inserted(this.current, at, entry));
     return entry.id;

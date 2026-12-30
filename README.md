@@ -181,9 +181,14 @@ side by side. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z` redoes, and a deleted
 card or column can also be brought back from the notice that says it was
 deleted.
 
+To line up rows across columns, press `G` or use the dashed square in a card's
+toolbar to add a **gap** below it. A gap moves and deletes like a card. The dashed square beside **Add card**
+adds a gap at the end of a column.
+
 The board is still a plain note: each column is a `#` heading, each card is
 a `##` heading with its description under it, and a color is a comment at
-the end of the heading (`## The deadline %%orange%%`). **Show as text** in
+the end of the heading (`## The deadline %%orange%%`). A gap is
+`## %%gap%%`. **Show as text** in
 the board's header shows the note's text.
 
 ## Export

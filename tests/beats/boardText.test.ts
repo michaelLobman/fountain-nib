@@ -57,6 +57,22 @@ function edited(
 }
 
 describe("parseBoard", () => {
+  it("reads a heading with only %%gap%% as a gap", () => {
+    expect(cardsOf("## %%gap%%\n\n## A\n")).toEqual([
+      { title: "", description: "", color: "gap" },
+      { title: "A", description: "", color: "sky" },
+    ]);
+  });
+
+  it.each([
+    ["## A %%gap%%\n", "A", ""],
+    ["## %%gap%%\nText\n", "", "Text"],
+  ])("shows a gap with text as a card, keeping %j as written", (...args) => {
+    const [text, title, description] = args;
+    expect(cardsOf(text)).toEqual([{ title, description, color: "sky" }]);
+    expect(writeBoard(parseBoard(text))).toBe(text);
+  });
+
   it("reads each ## heading as a card with the text under it", () => {
     expect(cardsOf(NOTE)).toEqual([
       {

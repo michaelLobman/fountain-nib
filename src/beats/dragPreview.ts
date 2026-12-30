@@ -1,7 +1,7 @@
 import { placeOf } from "./boardEntries";
 import type { BoardColumn, BoardEntry } from "./boardEntries";
 import type { BoardModel } from "./boardModel";
-import { cardPosition, placeAt } from "./columnLayout";
+import { cardBox, placeAt } from "./columnLayout";
 import type { BoardLayout, Place, Point } from "./columnLayout";
 import { createElement, pixels, translate } from "./domElements";
 
@@ -43,9 +43,10 @@ export class DragPreview {
   show(root: HTMLElement, point: Point, layout: BoardLayout): void {
     root.style.transform = `${translate(point)} ${DRAG_TILT}`;
     if (!this.place) return;
-    this.slot.style.width = pixels(layout.cardWidth);
-    this.slot.style.height = pixels(layout.cardHeight);
-    this.slot.style.transform = translate(cardPosition(layout, this.place));
+    const box = cardBox(layout, this.place);
+    this.slot.style.width = pixels(box.width);
+    this.slot.style.height = pixels(box.height);
+    this.slot.style.transform = translate(box);
   }
 
   finish(): readonly BoardEntry[] | null {

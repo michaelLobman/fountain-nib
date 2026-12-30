@@ -1,8 +1,10 @@
-import type { AddColumnBox, Point } from "./columnLayout";
+import type { Box, Point } from "./columnLayout";
 
 const PLUS_PATH = "M10 4v12M4 10h12";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
+const GAP_PATH =
+  "M3 7V5h2.5M8.5 5h3M14.5 5H17v2M17 9v2M17 13v2h-2.5M11.5 15h-3M5.5 15H3v-2M3 11V9";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export type DomElement = Element & HTMLOrSVGElement;
@@ -30,7 +32,7 @@ export function setStyle(
   if (element.style[property] !== value) element.style[property] = value;
 }
 
-export function placeBox(element: HTMLElement, box: AddColumnBox): void {
+export function placeBox(element: HTMLElement, box: Box): void {
   const { style } = element;
   style.left = pixels(box.x);
   style.top = pixels(box.y);
@@ -80,6 +82,16 @@ export function createTrashButton(
   const trash = createButton(doc, className, label);
   trash.append(createIcon(doc, 20, TRASH_PATH, 1.8));
   return trash;
+}
+
+export function createGapButton(
+  doc: Document,
+  className: string,
+  label: string,
+): HTMLButtonElement {
+  const gap = createButton(doc, className, label);
+  gap.append(createIcon(doc, 20, GAP_PATH, 1.8));
+  return gap;
 }
 
 export function createIcon(
