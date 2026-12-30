@@ -5,6 +5,7 @@ import type { BoardLayout } from "./columnLayout";
 import {
   createElement,
   createGapButton,
+  createPencilButton,
   createPlusButton,
   createTrashButton,
   onPress,
@@ -13,9 +14,10 @@ import {
 } from "./domElements";
 
 export interface ColumnHost {
+  readonly select: (id: string) => void;
   readonly startNaming: (id: string) => void;
   readonly rename: (id: string, name: string) => void;
-  readonly stopNaming: () => void;
+  readonly stopNaming: (id: string) => void;
   readonly removeColumn: (id: string) => void;
   readonly addColumn: () => void;
   readonly addCardTo: (id: string) => void;
@@ -27,11 +29,15 @@ interface ColumnElement {
   readonly header: HTMLElement;
   readonly name: HTMLInputElement;
   readonly count: HTMLElement;
+  readonly editButton: HTMLButtonElement;
   readonly addCard: HTMLButtonElement;
   readonly addGap: HTMLButtonElement;
 }
 
+export const HEADER_CLASS = "fn-column-header";
 const UNNAMED_CLASS = "fn-column-unnamed";
+const SELECTED_CLASS = "fn-column-selected";
+const TYPING_CLASS = "fn-column-typing";
 
 export class ColumnControls {
   private readonly elements = new Map<string, ColumnElement>();
@@ -58,14 +64,23 @@ export class ColumnControls {
       root.remove();
     }
     for (const [i, { id, column, cards }] of columns.entries()) {
-      const { root, name, count } = this.elements.get(id) ?? this.create(id);
+      const { root, header, name, count } =
+        this.elements.get(id) ?? this.create(id);
       const shown = column?.name ?? "";
       if (name.value !== shown) name.value = shown;
       name.placeholder = defaultColumnName(i);
-      count.textContent = String(
-        cards.filter(({ item }) => !isGap(item)).length,
-      );
+      count.textContent = cardCount(cards);
+      header.setAttribute("aria-label", shown.trim() || name.placeholder);
       root.classList.toggle(UNNAMED_CLASS, column === null);
+    }
+  }
+
+  mark(selectedId: string | null, typingId: string | null): void {
+    for (const [id, { root, editButton }] of this.elements) {
+      const typing = id === typingId;
+      root.classList.toggle(SELECTED_CLASS, id === selectedId);
+      root.classList.toggle(TYPING_CLASS, typing);
+      editButton.setAttribute("aria-pressed", String(typing));
     }
   }
 
@@ -93,21 +108,22 @@ export class ColumnControls {
   }
 
   focusName(id: string): void {
-    this.elements.get(id)?.name.focus();
+    const name = this.elements.get(id)?.name;
+    if (!name || name.ownerDocument.activeElement === name) return;
+    name.focus();
+    name.setSelectionRange(name.value.length, name.value.length);
   }
 
   private create(id: string): ColumnElement {
     const doc = this.board.ownerDocument;
     const root = createElement(doc, "section", "fn-column");
-    const header = createElement(doc, "header", "fn-column-header");
+    const header = createElement(doc, "header", HEADER_CLASS);
+    header.tabIndex = 0;
+    header.dataset.id = id;
+    header.setAttribute("role", "group");
     const name = this.createName(id);
     const count = createElement(doc, "span", "fn-column-count");
-    const trash = createTrashButton(doc, "fn-column-delete", "Delete column");
-    trash.tabIndex = 0;
-    ignoreRepeatClicks(trash);
-    onPress(trash, () => {
-      this.host.removeColumn(id);
-    });
+    const { toolbar, editButton } = this.createToolbar(id, name);
     const addCard = createPlusButton(doc, "fn-add-card", "Add card");
     onPress(addCard, () => {
       this.host.addCardTo(id);
@@ -117,10 +133,18 @@ export class ColumnControls {
     onPress(addGap, () => {
       this.host.addGapTo(id);
     });
-    header.append(createBadge(doc, name, [trash, count]));
+    header.append(this.createBadge(id, name, [count, toolbar]));
     root.append(header, addCard, addGap);
     this.board.append(root);
-    const element = { root, header, name, count, addCard, addGap };
+    const element = {
+      root,
+      header,
+      name,
+      count,
+      editButton,
+      addCard,
+      addGap,
+    };
     this.elements.set(id, element);
     return element;
   }
@@ -130,6 +154,8 @@ export class ColumnControls {
     name.type = "text";
     name.className = "fn-column-name";
     name.spellcheck = true;
+    name.tabIndex = -1;
+    name.setAttribute("aria-label", "Column name");
     name.addEventListener("focus", () => {
       this.host.startNaming(id);
     });
@@ -140,36 +166,71 @@ export class ColumnControls {
       if (event.isComposing) return;
       if (event.key !== "Enter" && event.key !== "Escape") return;
       event.preventDefault();
-      this.host.stopNaming();
+      this.host.stopNaming(id);
     });
     return name;
   }
+
+  private createToolbar(
+    id: string,
+    name: HTMLInputElement,
+  ): { toolbar: HTMLElement; editButton: HTMLButtonElement } {
+    const doc = this.board.ownerDocument;
+    const toolbar = createElement(doc, "div", "fn-column-toolbar");
+    const editButton = createPencilButton(
+      doc,
+      "fn-column-edit",
+      "Rename column (Enter)",
+    );
+    const trash = createTrashButton(doc, "fn-column-delete", "Delete column");
+    ignoreRepeatClicks(toolbar);
+    onPress(editButton, () => {
+      if (doc.activeElement === name) this.host.stopNaming(id);
+      else this.focusName(id);
+    });
+    onPress(trash, () => {
+      this.host.removeColumn(id);
+    });
+    toolbar.append(editButton, trash);
+    return { toolbar, editButton };
+  }
+
+  private createBadge(
+    id: string,
+    name: HTMLInputElement,
+    rows: readonly HTMLElement[],
+  ): HTMLElement {
+    const doc = this.board.ownerDocument;
+    const badge = createElement(doc, "div", "fn-column-badge");
+    badge.append(name, ...rows);
+    badge.addEventListener("mousedown", (event) => {
+      if (event.target !== name) event.preventDefault();
+    });
+    badge.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (event.target === name && doc.activeElement === name) return;
+      this.host.select(id);
+    });
+    badge.addEventListener("dblclick", () => {
+      this.focusName(id);
+    });
+    return badge;
+  }
 }
 
-function createBadge(
-  doc: Document,
-  name: HTMLInputElement,
-  extras: readonly HTMLElement[],
-): HTMLElement {
-  const badge = createElement(doc, "div", "fn-column-badge");
-  badge.append(name, ...extras);
-  badge.addEventListener("mousedown", (event) => {
-    if (event.target !== name) event.preventDefault();
-  });
-  badge.addEventListener("click", (event) => {
-    event.stopPropagation();
-    if (doc.activeElement === name) return;
-    name.focus();
-    name.setSelectionRange(name.value.length, name.value.length);
-  });
-  return badge;
+function cardCount(cards: BoardColumn["cards"]): string {
+  const count = cards.filter(({ item }) => !isGap(item)).length;
+  return count === 1 ? "1 card" : `${String(count)} cards`;
 }
 
-// The trash can appears under the pointer when a click starts naming, so the
-// second click of a double-click would delete the column.
-function ignoreRepeatClicks(button: HTMLElement): void {
-  button.addEventListener("click", (event) => {
-    if (event.detail <= 1) return;
-    event.stopImmediatePropagation();
-  });
+// The toolbar appears under the pointer when a click selects the header, so
+// the second click of a double-click would press one of its buttons.
+function ignoreRepeatClicks(toolbar: HTMLElement): void {
+  toolbar.addEventListener(
+    "click",
+    (event) => {
+      if (event.detail > 1) event.stopPropagation();
+    },
+    { capture: true },
+  );
 }

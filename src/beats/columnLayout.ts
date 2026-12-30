@@ -52,7 +52,8 @@ const SPACING = 20;
 const PHONE_MARGIN = 16;
 const ADD_LINE_HEIGHT = 44;
 export const MARGIN = 20;
-export const CARDS_TOP = 52;
+export const HEADER_HEIGHT = 84;
+export const CARDS_TOP = HEADER_HEIGHT + 8;
 export const ROOM_BELOW = 150;
 
 export function layoutFor(

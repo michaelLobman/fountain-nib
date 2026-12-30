@@ -1,6 +1,7 @@
 import type { Box, Point } from "./columnLayout";
 
 const PLUS_PATH = "M10 4v12M4 10h12";
+const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
 const GAP_PATH =
@@ -72,6 +73,16 @@ export function createPlusButton(
   plus.tabIndex = 0;
   plus.append(createIcon(doc, 20, PLUS_PATH, 1.8));
   return plus;
+}
+
+export function createPencilButton(
+  doc: Document,
+  className: string,
+  label: string,
+): HTMLButtonElement {
+  const pencil = createButton(doc, className, label);
+  pencil.append(createIcon(doc, 20, PENCIL_PATH, 1.8));
+  return pencil;
 }
 
 export function createTrashButton(

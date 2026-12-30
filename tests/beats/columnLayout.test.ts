@@ -25,7 +25,7 @@ describe("columns side by side", () => {
   });
 
   it("is as tall as its longest column, with room for the add button", () => {
-    expect(layout.height).toBe(52 + 3 * 200 + 44 + 150);
+    expect(layout.height).toBe(92 + 3 * 200 + 44 + 150);
   });
 
   it("makes every column as tall as the board, so its header stays in view", () => {
@@ -37,12 +37,12 @@ describe("columns side by side", () => {
   it("puts Add column after the last column and Add card after each one's cards", () => {
     expect(layout.addColumn).toEqual({
       x: 980,
-      y: 52,
+      y: 92,
       width: 300,
       height: 400,
     });
     expect(layout.columns.map(({ cardsEnd }) => cardsEnd)).toEqual([
-      452, 52, 652,
+      492, 92, 692,
     ]);
   });
 
@@ -56,11 +56,11 @@ describe("columns side by side", () => {
   it("stacks a column's cards under its header", () => {
     expect(cardBox(layout, { column: 0, index: 0 })).toMatchObject({
       x: 20,
-      y: 52,
+      y: 92,
     });
     expect(cardBox(layout, { column: 2, index: 1 })).toMatchObject({
       x: 660,
-      y: 252,
+      y: 292,
     });
   });
 });
@@ -82,24 +82,24 @@ describe("columns stacked on a phone", () => {
 
   it("starts each column where the one before ends, so its divider lets go there", () => {
     expect(layout.columns.map(({ y, height }) => [y, height])).toEqual([
-      [0, 436],
-      [436, 116],
-      [552, 276],
+      [0, 476],
+      [476, 156],
+      [632, 316],
     ]);
     expect(cardBox(layout, { column: 2, index: 0 })).toMatchObject({
       x: 16,
-      y: 604,
+      y: 724,
     });
   });
 
   it("puts Add column under the last column, with room below", () => {
     expect(layout.addColumn).toEqual({
       x: 16,
-      y: 828,
+      y: 948,
       width: layout.cardWidth,
       height: 140,
     });
-    expect(layout.height).toBe(828 + 140 + 150);
+    expect(layout.height).toBe(948 + 140 + 150);
   });
 
   const from = { column: 0, index: 0 };
@@ -114,15 +114,15 @@ describe("columns stacked on a phone", () => {
       { column: 0, index: 1 },
     ],
     [
-      { x: 16, y: 380 },
+      { x: 16, y: 420 },
       { column: 1, index: 0 },
     ],
     [
-      { x: 16, y: 560 },
+      { x: 16, y: 640 },
       { column: 2, index: 0 },
     ],
     [
-      { x: 16, y: 700 },
+      { x: 16, y: 820 },
       { column: 2, index: 1 },
     ],
     [
@@ -262,11 +262,11 @@ describe("gaps", () => {
   it("are thin strips in the stacked list", () => {
     const { columns } = layoutFor(PHONE, COLUMNS);
     expect(columns[0]?.cards.map(({ y, height }) => [y, height])).toEqual([
-      [52, 140],
-      [212, 44],
-      [276, 140],
+      [92, 140],
+      [252, 44],
+      [316, 140],
     ]);
-    expect(columns[1]?.y).toBe(276 + 140 + 20 + 44 + 20);
+    expect(columns[1]?.y).toBe(316 + 140 + 20 + 44 + 20);
   });
 
   it("keep a dragged card or gap where it lands in the stacked list", () => {

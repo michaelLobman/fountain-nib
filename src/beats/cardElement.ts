@@ -5,6 +5,7 @@ import {
   createElement,
   createGapButton,
   createIcon,
+  createPencilButton,
   createTrashButton,
   isDomElement,
 } from "./domElements";
@@ -32,7 +33,6 @@ export const SWATCH_CLASS = "fn-card-swatch";
 const DESCRIPTION_CLASS = "fn-card-description";
 const HAS_DESCRIPTION_CLASS = "fn-card-has-description";
 
-const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
 const FLIP_PATH = "M3 7h13l-3.5-3.5M17 13H4l3.5 3.5";
 const LINES_PATH = "M3 4.5h10M3 8h10M3 11.5h6";
 const PLUS_PATH = "M13 3v20M3 13h20";
@@ -74,8 +74,7 @@ function createToolbar(doc: Document): {
   swatches: Map<CardColor, HTMLButtonElement>;
 } {
   const toolbar = createElement(doc, "div", TOOLBAR_CLASS);
-  const editButton = createButton(doc, EDIT_CLASS, "Edit card (Enter)");
-  editButton.append(createIcon(doc, 20, PENCIL_PATH, 1.8));
+  const editButton = createPencilButton(doc, EDIT_CLASS, "Edit card (Enter)");
   const colorButton = createButton(doc, COLOR_BUTTON_CLASS, "Card color");
   const flip = createButton(doc, FLIP_CLASS, "Flip card (F)");
   flip.append(createIcon(doc, 20, FLIP_PATH, 1.8));

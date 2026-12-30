@@ -877,9 +877,14 @@ plugin:_ one install, and it shares the colors and how properties are read.
   full-width cards, 140 high so more fit on screen. Each column's header is
   a divider that sticks to the top until the next one reaches it, and
   **Add column** is at the end.
-- A column's header is a badge as wide as its cards, showing the column's
-  name and, muted at the right, how many cards it has. A long name ends in "…". Names are 1.3em against the cards' 1.1em
+- A column's header is a badge as wide as its cards, 84px tall, in two rows:
+  the column's name, and under it, muted, how many cards it has. Selecting the
+  header swaps the count for its toolbar. _Why two rows:_ the toolbar never
+  covers or moves a card, and a name gets the full width, at the cost of 40px
+  of the board while scrolling. A long name ends in "…". Names are 1.3em against the cards' 1.1em
   titles, so a column reads as the level above its cards.
+- Selecting a header outlines only the header. A tint behind the whole column
+  and an outline around it were both tried on 2026-12-30 and dropped.
 - The unnamed first column exists only while it holds cards (or the note has
   no `#`). While its last card is being dragged it stays, so the other
   columns don't shift under the card.
@@ -942,15 +947,15 @@ plugin:_ one install, and it shares the colors and how properties are read.
 
 ### Using it
 
-- **New card:** **+** or `N` adds a card after the selected one, in its color, or a
-  sky card at the end of the last column if none is selected. **Add card**
+- **New card:** **+** or `N` adds a card after the selected one, in its color,
+  a sky card at the top of the column if a header is selected, or a sky card
+  at the end of the last column if nothing is. **Add card**
   adds one at the end of its column, in the selected card's color if that
   card is in the same column, and sky otherwise.
   You're typing its title at once, keyboard up: a card you touch is a card
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion.
-- **New gap:** `G`, or the dashed square in a card's toolbar, adds a gap below
-  the selected card and selects it, so `G` again adds another and `N` adds a
+- **New gap:** `G`, or the dashed square in a card's toolbar, adds a gap below the selected card (`G` on a selected header, at the top of its column) and selects it, so `G` again adds another and `N` adds a
   card under it. The dashed square beside **Add card** adds one at the end of
   its column: `G` alone couldn't put a gap in an empty column. A gap moves,
   deletes, and undoes like a card. It stays a gap: it can't be typed in,
@@ -958,17 +963,20 @@ plugin:_ one install, and it shares the colors and how properties are read.
   it's selected its own dashes turn orange, instead of a second outline
   around them. It isn't one of the toolbar's colors: picking it on a
   card with text would have to hide or delete the text.
-- **Columns:** tap anywhere on a column's badge to type its name, and Enter,
-  Esc, or a tap elsewhere stops. _Why the whole badge:_ the trash can appears
-  while you type and shrinks the name, so a click beside the text used to end
-  up outside it and stop the typing it had just started. A column with no name is called
+- **Columns:** a header works like a card. One tap or click selects it, with the
+  orange outline and a toolbar holding a pencil and a red trash can, and never
+  brings up the keyboard. The pencil, Enter, or a double-click types its name;
+  Enter, Esc, the pencil again, or a click elsewhere on the header stops and
+  leaves it selected. _Why not type on one click:_ that was the rule until
+  2026-12-30, but it made cards and columns work differently, and the header
+  will be what you drag to move a column. The toolbar appears under the
+  pointer, so it ignores the second click of a double-click, which would
+  otherwise delete the column. A column with no name is called
   **Column 1**, **Column 2**, and so on, by its place on the board. That
   name isn't written in the note, so opening a board never changes it, and
   the numbers stay in order when a column is added or deleted. Naming the first column of cards that have no `#` above them
   writes one there; clearing that name before you stop typing takes it out
-  again. **Add column** adds the column and starts typing its name. A trash
-  can shows only while you type a name, so there's nothing to select and no
-  toolbar; the unnamed first column has none, since it has no `#` line to
+  again. **Add column** adds the column and starts typing its name. The unnamed first column has no trash can, since it has no `#` line to
   delete. Deleting a column removes its `#` line and the hidden text under
   it, and its cards join the column before (the next one, for the first
   column). Cards that a comment left open in its name had hidden come back. Columns can't be reordered.
@@ -992,10 +1000,11 @@ plugin:_ one install, and it shares the colors and how properties are read.
   one line in the note, so it can't hold a line break: pasted ones become
   spaces. A title too long for the card scrolls while you type in it, with
   no scroll bar.
-- **Arrows:** Up and Down stay in the column. Left and Right select the card
+- **Arrows:** Up and Down stay in the column, and Up from its first card selects the header. Left and Right select the card
   at the same height in the next column that has cards, or its last card.
-  `Alt/Option` + arrows move the selected card the same way, but into the
-  very next column, empty or not.
+  `Alt/Option` + arrows move the selected card the same way, but into the very next column, empty or not. From a header, Down selects the
+  first card, and Left and Right the next header, empty columns included.
+- **Selected header:** Enter types its name, Delete or Backspace deletes the column, and Esc deselects.
 - **Selected card:** Enter types on the side shown, `F` flips it, Delete or
   Backspace deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both

@@ -7,7 +7,8 @@ import {
   sameItem,
 } from "./boardText";
 import type { BoardItem, Card, Column } from "./boardText";
-import type { CardShape, Place } from "./columnLayout";
+import { placeToSelect } from "./columnLayout";
+import type { CardShape, Direction, Place } from "./columnLayout";
 
 export interface BoardEntry {
   readonly id: string;
@@ -63,6 +64,33 @@ export function placeOf(
     if (index !== -1) return { column, index };
   }
   return null;
+}
+
+export function idToSelect(
+  columns: readonly BoardColumn[],
+  from: string,
+  direction: Direction,
+): string | null {
+  const header = columns.findIndex(({ id }) => id === from);
+  if (header !== -1) return idFromHeader(columns, header, direction);
+  const place = placeOf(columns, from);
+  if (!place) return null;
+  if (direction === "up" && place.index === 0) {
+    return columns[place.column]?.id ?? null;
+  }
+  const counts = columns.map(({ cards }) => cards.length);
+  const to = placeToSelect(counts, place, direction);
+  return to && (columns[to.column]?.cards[to.index]?.id ?? null);
+}
+
+function idFromHeader(
+  columns: readonly BoardColumn[],
+  header: number,
+  direction: Direction,
+): string | null {
+  if (direction === "up") return null;
+  if (direction === "down") return columns[header]?.cards[0]?.id ?? null;
+  return columns[header + (direction === "left" ? -1 : 1)]?.id ?? null;
 }
 
 export function shapesOf({ cards }: BoardColumn): CardShape[] {
