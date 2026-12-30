@@ -892,7 +892,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   except on the toolbar's buttons. A small muted lines icon in its bottom right
   corner says the back has text; it's hidden while you type. The
   **back** shows only the description, as tall as its text; an empty one
-  shows a faint **Add description**, as an empty front shows **Add title**. _Why no title on the back:_ the order and
+  shows a faint **Add description**, as an empty front shows **Add title**; both disappear once you're typing there, leaving just the cursor. _Why no title on the back:_ the order and
   color tell cards apart, and the description gets the room. A description
   too long for the card fades out at the bottom; it scrolls while you type
   in it.

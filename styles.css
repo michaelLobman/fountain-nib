@@ -552,6 +552,10 @@ body.is-phone .fn-script-view {
   opacity: 1;
 }
 
+.fn-beat-board .fn-card textarea:focus::placeholder {
+  color: transparent;
+}
+
 .fn-beat-board .fn-card.fn-card-typing textarea {
   pointer-events: auto;
   user-select: text;
