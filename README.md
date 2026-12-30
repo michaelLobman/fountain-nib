@@ -175,13 +175,13 @@ its name (**Column 1**, until you do), the two buttons beside it to add a
 column before or after (`Shift+N` also adds one after), or its trash can to
 delete it and its cards. A selected card's toolbar has a pencil to type in it
 (or double-click the card), flips it to its description on the back, gives it
-one of five colors, or deletes it. The small button above **+** (or `Shift+F`)
-flips every card. On a phone or tablet, **+** and flip all are in the board's
-header. Cards come in three sizes: press `-` or `=`, or use the header's icons.
-On a phone, a header icon switches between one list and small cards in columns
-side by side. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z` redoes, and deleting a
-card or column asks first. It can also be brought back from the notice that
-says it was deleted.
+one of five colors, adds a card below it, or deletes it. The small button above
+**+** (or `Shift+F`) flips every card. On a phone or tablet, **+** and flip all
+are in the board's header. Cards come in three sizes: press `-` or `=`, or use
+the header's icons. On a phone, a header icon switches between one list and
+small cards in columns side by side. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z`
+redoes, and deleting a card or column asks first. It can also be brought back
+from the notice that says it was deleted.
 
 To line up rows across columns, press `G` or use the dashed square in a card's
 toolbar to add a **gap** below it. A gap moves and deletes like a card. The dashed square beside **Add card**

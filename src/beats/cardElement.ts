@@ -6,6 +6,7 @@ import {
   createGapButton,
   createIcon,
   createPencilButton,
+  createPlusButton,
   createTrashButton,
   isDomElement,
 } from "./domElements";
@@ -27,6 +28,7 @@ export const TOOLBAR_CLASS = "fn-card-toolbar";
 export const EDIT_CLASS = "fn-card-edit";
 export const COLOR_BUTTON_CLASS = "fn-card-color";
 export const FLIP_CLASS = "fn-card-flip";
+export const ADD_CARD_CLASS = "fn-card-add-card";
 export const ADD_GAP_CLASS = "fn-card-add-gap";
 export const DELETE_CLASS = "fn-card-delete";
 export const SWATCH_CLASS = "fn-card-swatch";
@@ -78,6 +80,8 @@ function createToolbar(doc: Document): {
   const colorButton = createButton(doc, COLOR_BUTTON_CLASS, "Card color");
   const flip = createButton(doc, FLIP_CLASS, "Flip card (F)");
   flip.append(createIcon(doc, 20, FLIP_PATH, 1.8));
+  const addCard = createPlusButton(doc, ADD_CARD_CLASS, "Add card below (N)");
+  addCard.tabIndex = -1;
   const addGap = createGapButton(doc, ADD_GAP_CLASS, "Add gap below (G)");
   const deleteButton = createTrashButton(doc, DELETE_CLASS, "Delete card");
   const palette = createElement(doc, "div", "fn-card-palette");
@@ -94,7 +98,15 @@ function createToolbar(doc: Document): {
     palette.append(swatch);
     swatches.set(color, swatch);
   });
-  toolbar.append(editButton, colorButton, flip, addGap, deleteButton, palette);
+  toolbar.append(
+    editButton,
+    colorButton,
+    flip,
+    addCard,
+    addGap,
+    deleteButton,
+    palette,
+  );
   return { toolbar, editButton, swatches };
 }
 

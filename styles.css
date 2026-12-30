@@ -463,9 +463,15 @@ body.is-phone .fn-script-view {
 }
 
 .fn-board-slot {
-  border: 2px dashed var(--fn-card-sky);
+  border: 2px dashed var(--fn-card-color);
   opacity: 0.6;
   pointer-events: none;
+}
+
+.fn-board-slot[data-fn-card-color="gap"] {
+  border-color: #8888;
+  background-color: #8882;
+  opacity: 1;
 }
 
 .fn-card {
@@ -693,6 +699,12 @@ body.is-phone .fn-script-view {
 .fn-card-palette {
   display: flex;
   align-items: center;
+}
+
+/* Small cards are too narrow for six full-width buttons. */
+.fn-beat-board .fn-card-toolbar > button {
+  flex: 0 1 44px;
+  min-width: 0;
 }
 
 .fn-card.fn-card-picking .fn-card-toolbar > button,

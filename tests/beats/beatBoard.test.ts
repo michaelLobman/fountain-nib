@@ -278,6 +278,22 @@ describe("BeatBoard", () => {
       expect(onChange).toHaveBeenCalledTimes(1);
     });
 
+    it("adds a card below with the toolbar's plus, keeping what was typed", () => {
+      const card = cardElement("Two");
+      startTyping(card);
+      type(field(card, "title"), "Two!");
+      click(card.querySelector(".fn-card-add-card") ?? card);
+      expect(boardCards().map(({ title, color }) => [title, color])).toEqual([
+        ["One", "sky"],
+        ["Two!", "orange"],
+        ["", "orange"],
+        ["Three", "sky"],
+      ]);
+      const added = cardElements()[2];
+      if (!added) throw new Error("No new card");
+      expect(document.activeElement).toBe(field(added, "title"));
+    });
+
     it("adds at the end with + when no card is selected", () => {
       const add = container.querySelector(".fn-board-add");
       if (!add) throw new Error("No add button");
@@ -1589,6 +1605,21 @@ describe("BeatBoard", () => {
       expect(onChange).toHaveBeenCalledTimes(1);
       board.undo();
       expect(titles()).toEqual(["One", "Two", "Three"]);
+    });
+
+    it("shows where it will land in the dragged card's color, or as a gap", () => {
+      const slot = () =>
+        container.querySelector<HTMLElement>(".fn-board-slot")?.dataset
+          .fnCardColor;
+      startDrag("Two");
+      expect(slot()).toBe("orange");
+      pointer("pointerup", document, thirdPlace);
+      press(selectCard("One"), "g");
+      const gap = cardElements()[1];
+      if (!gap) throw new Error("No gap");
+      pointer("pointerdown", gap, 0);
+      pointer("pointermove", document, thirdPlace);
+      expect(slot()).toBe("gap");
     });
 
     it("puts the card back and saves nothing when Escape cancels", () => {

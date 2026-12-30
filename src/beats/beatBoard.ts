@@ -17,6 +17,7 @@ import {
 import type { BoardColumn } from "./boardEntries";
 import { BoardModel } from "./boardModel";
 import {
+  ADD_CARD_CLASS,
   ADD_GAP_CLASS,
   CARD_CLASS,
   COLOR_BUTTON_CLASS,
@@ -850,7 +851,7 @@ export class BeatBoard {
   private lift(id: string): void {
     this.pickingId = null;
     this.finishTyping();
-    if (!this.columnOf(id)) this.preview.start();
+    if (!this.columnOf(id)) this.preview.start(id);
     this.selectInPlace(id);
     this.arrange();
   }
@@ -916,6 +917,8 @@ export class BeatBoard {
       this.askToRemoveCard(id);
     } else if (target.closest(`.${FLIP_CLASS}`)) {
       this.flipCard(id);
+    } else if (target.closest(`.${ADD_CARD_CLASS}`)) {
+      this.addCard();
     } else if (target.closest(`.${ADD_GAP_CLASS}`)) {
       this.addGap();
     } else if (target.closest(`.${COLOR_BUTTON_CLASS}`)) {

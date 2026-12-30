@@ -23,8 +23,9 @@ export class DragPreview {
     return this.model.columnsIn(this.order ?? this.model.entries);
   }
 
-  start(): void {
+  start(id: string): void {
     this.order = this.model.entries;
+    this.slot.dataset.fnCardColor = this.model.card(id)?.color;
     this.slot.hidden = false;
   }
 

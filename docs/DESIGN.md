@@ -949,7 +949,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
 
 ### Using it
 
-- **New card:** **+** or `N` adds a card after the selected one, in its color,
+- **New card:** **+**, `N`, or the plus in a card's toolbar adds a card after the selected one, in its color,
   a sky card at the top of the column if a header is selected, or a sky card
   at the end of the last column if nothing is. **Add card**
   adds one at the end of its column, in the selected card's color if that
@@ -961,7 +961,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   card under it. The dashed square beside **Add card** adds one at the end of
   its column: `G` alone couldn't put a gap in an empty column. A gap moves,
   deletes, and undoes like a card. It stays a gap: it can't be typed in,
-  flipped, or colored, so its toolbar has only add gap and the trash can. When
+  flipped, or colored, so its toolbar has only add card, add gap, and the trash can. When
   it's selected its own dashes turn orange, instead of a second outline
   around them. It isn't one of the toolbar's colors: picking it on a
   card with text would have to hide or delete the text.
@@ -1028,7 +1028,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   Backspace deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both
   sides and on phones (never on hover), holds the pencil, the color dot,
-  flip, add gap, and a red trash can at the far end. The pencil shows orange while
+  flip, add card, add gap, and a red trash can at the far end. On small
+  cards the buttons narrow from 44px to 37px so all six fit. The pencil shows orange while
   you type. Its buttons keep the cursor where it is, so the phone keyboard
   stays up. The dot swaps the toolbar's buttons for the five colors;
   picking one doesn't move or add the cursor.
@@ -1045,8 +1046,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
   left) over the bottom of every view, on top of ours. The header is
   Obsidian's public place for a view's actions, so nothing covers it.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
-  a quick swipe still scrolls. The other cards slide aside as it moves, and
-  the board scrolls when the card nears any of its edges. Picking a card up
+  a quick swipe still scrolls. The other cards slide aside as it moves, and a dashed
+  outline shows where it will land: in the card's own color, or, for a gap, the
+  gray dashes it will have there with a faint gray fill, so it isn't taken for a
+  gap already on the board. The board scrolls when the card nears any of its edges. Picking a card up
   doesn't scroll the board, and on touch the edges scroll only once the
   finger moves, so a card held and let go stays where it was. Dragging past the last
   column (in the stacked list, below it) puts the card in a new column there, in the
