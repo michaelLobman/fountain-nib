@@ -1,13 +1,11 @@
-import { CARD_COLORS, isGap } from "./boardText";
+import { CARD_COLORS } from "./boardText";
 import type { Card, CardColor } from "./boardText";
 import {
   createButton,
   createElement,
-  createMoveCardsButton,
   createIcon,
   createPencilButton,
   createPlusButton,
-  createPlusIcon,
   createTrashButton,
   isDomElement,
 } from "./domElements";
@@ -30,10 +28,6 @@ export const EDIT_CLASS = "fn-card-edit";
 export const COLOR_BUTTON_CLASS = "fn-card-color";
 export const FLIP_CLASS = "fn-card-flip";
 export const ADD_CARD_CLASS = "fn-card-add-card";
-export const MOVE_DOWN_CLASS = "fn-card-move-down";
-export const MOVE_UP_CLASS = "fn-card-move-up";
-const CLOSE_SPOT_CLASS = "fn-card-close-spot";
-const MOVE_UP_LABEL = "Move cards up (Delete)";
 export const DELETE_CLASS = "fn-card-delete";
 export const SWATCH_CLASS = "fn-card-swatch";
 const DESCRIPTION_CLASS = "fn-card-description";
@@ -46,7 +40,6 @@ const OVERFLOW_TOLERANCE = 2;
 const TITLE_PLACEHOLDER = "Add title";
 const DESCRIPTION_PLACEHOLDER = "Add description";
 const UNTITLED_CARD = "Untitled card";
-const EMPTY_SPOT_LABEL = "Empty spot";
 
 export function createCardElement(doc: Document, id: string): CardElement {
   const root = createElement(doc, "article", CARD_CLASS);
@@ -70,15 +63,7 @@ export function createCardElement(doc: Document, id: string): CardElement {
   const back = createElement(doc, "div", "fn-card-face fn-card-back");
   back.append(description);
   const { toolbar, editButton, swatches } = createToolbar(doc);
-  const spotPlus = createPlusIcon(doc);
-  spotPlus.classList.add("fn-card-spot-plus");
-  const closeSpot = createMoveCardsButton(
-    doc,
-    `${MOVE_UP_CLASS} ${CLOSE_SPOT_CLASS}`,
-    "up",
-    MOVE_UP_LABEL,
-  );
-  root.append(front, back, toolbar, spotPlus, closeSpot);
+  root.append(front, back, toolbar);
   return { root, title, description, frontTitle, editButton, swatches };
 }
 
@@ -94,18 +79,6 @@ function createToolbar(doc: Document): {
   flip.append(createIcon(doc, 20, FLIP_PATH, 1.8));
   const addCard = createPlusButton(doc, ADD_CARD_CLASS, "Add card below (N)");
   addCard.tabIndex = -1;
-  const moveDown = createMoveCardsButton(
-    doc,
-    MOVE_DOWN_CLASS,
-    "down",
-    "Move cards down (G)",
-  );
-  const moveUp = createMoveCardsButton(
-    doc,
-    MOVE_UP_CLASS,
-    "up",
-    "Move cards up",
-  );
   const deleteButton = createTrashButton(doc, DELETE_CLASS, "Delete card");
   const palette = createElement(doc, "div", "fn-card-palette");
   palette.setAttribute("role", "group");
@@ -121,24 +94,12 @@ function createToolbar(doc: Document): {
     palette.append(swatch);
     swatches.set(color, swatch);
   });
-  toolbar.append(
-    editButton,
-    colorButton,
-    flip,
-    addCard,
-    moveDown,
-    moveUp,
-    deleteButton,
-    palette,
-  );
+  toolbar.append(editButton, colorButton, flip, addCard, deleteButton, palette);
   return { toolbar, editButton, swatches };
 }
 
 export function isCardControl(target: EventTarget | null): boolean {
-  return (
-    isDomElement(target) &&
-    target.closest(`.${TOOLBAR_CLASS}, .${CLOSE_SPOT_CLASS}`) !== null
-  );
+  return isDomElement(target) && target.closest(`.${TOOLBAR_CLASS}`) !== null;
 }
 
 export function showCard(element: CardElement, card: Card): boolean {
@@ -153,14 +114,11 @@ export function showCard(element: CardElement, card: Card): boolean {
     showHasDescription(element);
   }
   const { dataset } = element.root;
-  const fillChanged = dataset.fnCardColor !== card.color;
   dataset.fnCardColor = card.color;
-  if (isGap(card)) element.root.setAttribute("aria-label", EMPTY_SPOT_LABEL);
-  else if (fillChanged) showTitleText(element);
   for (const [color, swatch] of element.swatches) {
     swatch.setAttribute("aria-pressed", String(color === card.color));
   }
-  return titleChanged || descriptionChanged || fillChanged;
+  return titleChanged || descriptionChanged;
 }
 
 export function showTitleText(element: CardElement): void {

@@ -19,12 +19,8 @@ export class UndoHistory<T> {
     this.remember(state);
   }
 
-  get last(): T | undefined {
-    return this.past.at(-1);
-  }
-
-  forgetLast(): void {
-    this.past.pop();
+  takeLast(): T | undefined {
+    return this.past.pop();
   }
 
   undo(current: T): T | undefined {

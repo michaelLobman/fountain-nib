@@ -20,8 +20,8 @@ describe("columns side by side", () => {
 
   it("gives every column the same fixed width, 20 apart", () => {
     expect(layout.cardWidth).toBe(300);
-    expect(layout.columns.map(({ x }) => x)).toEqual([60, 380, 700]);
-    expect(layout.width).toBe(1340);
+    expect(layout.columns.map(({ x }) => x)).toEqual([20, 340, 660]);
+    expect(layout.width).toBe(1300);
   });
 
   it("is as tall as its longest column, plus an empty row", () => {
@@ -36,7 +36,7 @@ describe("columns side by side", () => {
 
   it("puts Add column after the last column", () => {
     expect(layout.addColumn).toEqual({
-      x: 1020,
+      x: 980,
       y: 92,
       width: 300,
       height: 400,
@@ -66,11 +66,11 @@ describe("columns side by side", () => {
 
   it("stacks a column's cards under its header", () => {
     expect(cardBox(layout, { column: 0, index: 0 })).toMatchObject({
-      x: 60,
+      x: 20,
       y: 92,
     });
     expect(cardBox(layout, { column: 2, index: 1 })).toMatchObject({
-      x: 700,
+      x: 660,
       y: 292,
     });
   });
@@ -192,7 +192,7 @@ describe("placeAt", () => {
     ],
     [
       { x: 5000, y: 5000 },
-      { column: 3, index: 3 },
+      { column: 3, index: 0 },
     ],
     [
       { x: -500, y: -500 },
@@ -217,7 +217,7 @@ describe("card sizes", () => {
   ] as const)("makes %s cards %i by %i", (size, cardWidth, cardHeight) => {
     const layout = layoutFor(WIDE, cards(2, 1), size);
     expect(layout).toMatchObject({ size, cardWidth, cardHeight });
-    expect(layout.columns[1]?.x).toBe(60 + cardWidth + 20);
+    expect(layout.columns[1]?.x).toBe(20 + cardWidth + 20);
   });
 
   it("puts small cards side by side on a phone, and stacks the rest", () => {

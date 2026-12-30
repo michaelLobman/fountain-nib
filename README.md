@@ -165,41 +165,40 @@ by a template or the Web Clipper; rename or remove those in script notes.
 ## Beat board
 
 Plan a story on index cards before the script exists. Run **Make this note a
-beat board**, or add `beats: true` to a note's properties, and from then on the
-note opens as a board. Press **+** or `N` for a new card, tap a card to select
-it, and drag cards to reorder them or move them to another column (on a phone,
-hold, then drag). Dragging a card past the last column, or **Add column**,
-starts a new column. Drag a column by its header to move it, when columns are
-side by side. Tap a column's header to select it, then use its pencil to change
-its name (**Column 1**, until you do), the two buttons beside it to add a
-column before or after (`Shift+N` also adds one after), or its trash can to
-delete it and its cards. A selected card's toolbar has a pencil to type in it
-(or double-click the card), flips it to its description on the back, gives it
-one of five colors, adds a card below it, or deletes it. The small button above
-**+** (or `Shift+F`) flips every card. On a phone or tablet, **+** and flip all
-are in the board's header. Cards come in three sizes: press `-` or `=`, or use
-the header's icons. On a phone, a header icon switches between one list and
-small cards in columns side by side. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z`
-redoes, and deleting a card or column asks first. It can also be brought back
-from the notice that says it was deleted.
+beat board**, or add `beats: true` to a note's properties, and the note opens
+as a board.
 
-Every column has the same rows, like a timeline, with an **empty spot** wherever
-there's no card. Click one to write a card there, or drop a card on it; nothing
-else moves. A card dropped on another pushes it down, only as far as the next
-empty spot. Deleting a card, or moving it to another column, leaves its spot
-empty. To move the cards below a spot up into it, point at it and press the up
-arrow, or on a phone tap it and press the blank card's up arrow. To open a spot
-below a card, press `G` or the down arrow in the card's toolbar.
+Each column is an act, a sequence, or whatever you like. The story runs down
+one column, then on from the top of the next, and you decide how long each
+column is. Cards have a title on the front, a description on the back, and one
+of five colors, handy for following a character, subplot, or theme.
 
-Rows are numbered down the left side when columns are side by side. Tap a
-number to select its row, then add a row above or below it or delete it with its
-cards. Drag a number to move the whole row.
+- **Add** a card by clicking an empty spot, or with **+**.
+- **Select** a card or a column's header to see its buttons. Double-click to
+  type.
+- **Move** cards and columns by dragging (on a phone, hold first). Dropping a
+  card past the last column starts a new one.
+- **Leave room** for a scene you haven't worked out by placing a card lower
+  down. Otherwise a column closes up when a card leaves it.
+- **On a phone**, columns stack into one list. The header's columns icon shows
+  them side by side.
 
-The board is still a plain note: each column is a `#` heading, each card is
-a `##` heading with its description under it, and a color is a comment at
-the end of the heading (`## The deadline %%orange%%`). An empty
-spot above a card is `## %%gap%%`. **Show as text** in
-the board's header shows the note's text.
+| Key                     | Does                                            |
+| ----------------------- | ----------------------------------------------- |
+| `N` / `Shift+N`         | New card / new column                           |
+| `Enter`                 | Type in the selected card or column name        |
+| `F` / `Shift+F`         | Flip the card / flip them all                   |
+| `1` to `5`              | Color the card                                  |
+| `G`                     | Leave an empty spot below the card              |
+| `Delete`                | Delete a card or column, or close an empty spot |
+| Arrows / `Alt` + arrows | Select / move                                   |
+| `-` / `=`               | Smaller / larger cards                          |
+| `Cmd/Ctrl+Z`            | Undo (`Cmd/Ctrl+Shift+Z` redoes)                |
+
+The board is still a plain note: each column is a `#` heading, and each card is
+a `##` heading with its description under it. A color is a comment at the end
+of the heading (`## The deadline %%orange%%`), and an empty spot above a card is
+`## %%gap%%`. **Show as text** in the board's header shows the note's text.
 
 ## Export
 

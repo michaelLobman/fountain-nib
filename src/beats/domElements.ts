@@ -7,7 +7,6 @@ const TRASH_PATH =
 const ADD_BEFORE_PATH = "M12 4h5v12h-5zM5.5 7v6M2.5 10h6";
 const ADD_AFTER_PATH = "M3 4h5v12H3zM14.5 7v6M11.5 10h6";
 const MOVE_UP_PATH = "M10 16V4M5 9l5-5 5 5";
-const MOVE_DOWN_PATH = "M10 4v12M5 11l5 5 5-5";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export const DRAG_TILT = "rotate(1.5deg)";
@@ -75,12 +74,8 @@ export function createPlusButton(
 ): HTMLButtonElement {
   const plus = createButton(doc, className, label);
   plus.tabIndex = 0;
-  plus.append(createPlusIcon(doc));
+  plus.append(createIcon(doc, 20, PLUS_PATH, 1.8));
   return plus;
-}
-
-export function createPlusIcon(doc: Document): SVGSVGElement {
-  return createIcon(doc, 20, PLUS_PATH, 1.8);
 }
 
 export function createPencilButton(
@@ -103,16 +98,14 @@ export function createTrashButton(
   return trash;
 }
 
-export function createMoveCardsButton(
+export function createMoveUpButton(
   doc: Document,
   className: string,
-  direction: "up" | "down",
   label: string,
 ): HTMLButtonElement {
-  const move = createButton(doc, className, label);
-  const path = direction === "up" ? MOVE_UP_PATH : MOVE_DOWN_PATH;
-  move.append(createIcon(doc, 20, path, 1.8));
-  return move;
+  const moveUp = createButton(doc, className, label);
+  moveUp.append(createIcon(doc, 20, MOVE_UP_PATH, 1.8));
+  return moveUp;
 }
 
 export function createAddBesideButton(

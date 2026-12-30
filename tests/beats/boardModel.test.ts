@@ -23,7 +23,7 @@ function idOf(title: string): string {
 
 describe("BoardModel", () => {
   it("moves a card to another column, and undoes and redoes it", () => {
-    const moved = "# Act One\n## %%gap%%\n\n## B\n# Act Two\n## C\n## A\n";
+    const moved = "# Act One\n## B\n# Act Two\n## C\n## A\n";
     model.reorder(model.withCardMoved(idOf("A"), { column: 1, index: 1 }));
     expect(text()).toBe(moved);
     expect(model.undo()).toBe(true);
@@ -54,16 +54,30 @@ describe("BoardModel", () => {
     expect(model.canUndo).toBe(false);
   });
 
-  it("turns a new card left blank back into an empty spot, with no undo step", () => {
+  it("takes back a new card left blank, with no undo step", () => {
     const note = "## A\n## %%gap%%\n## B\n";
     model.load(parseBoard(note));
+    for (const index of [0, 1, 3]) {
+      const id = model.addCard({ column: 0, index }) ?? "";
+      model.startTyping(id);
+      model.typeInCard(id, { title: " ", description: "" });
+      expect(model.finishTyping().leftBlank).toBe(true);
+      expect(text()).toBe(note);
+      expect(model.canUndo).toBe(false);
+    }
+  });
+
+  it("takes back a blank card even after a change elsewhere cleared undo", () => {
     const id = model.addCard({ column: 0, index: 1 }) ?? "";
     model.startTyping(id);
-    model.typeInCard(id, { title: " ", description: "" });
+    model.show(parseBoard(`${text()}## New\n`));
     expect(model.finishTyping().leftBlank).toBe(true);
-    expect(model.isEmptySpot(id)).toBe(true);
-    expect(model.cards()).toHaveLength(3);
-    expect(model.canUndo).toBe(false);
+    expect(model.cards().map(({ item }) => item.title)).toEqual([
+      "A",
+      "B",
+      "C",
+      "New",
+    ]);
   });
 
   it("keeps a card whose text was erased", () => {

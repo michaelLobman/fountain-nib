@@ -1,6 +1,5 @@
 import {
   EMPTY_CARD,
-  EMPTY_SPOT,
   changedCard,
   isBlank,
   isGap,
@@ -20,12 +19,10 @@ import {
   startsUnnamed,
   withCardAt,
   withItem,
-  withRowAt,
-  withRowMoved,
   withColumnAt,
   withColumnMoved,
   withoutColumn,
-  withoutRow,
+  withoutEntry,
   withColumnName,
   withIdAt,
   withSpotAt,
@@ -164,7 +161,7 @@ export class BoardModel {
     this.typing = null;
     this.addedId = null;
     if (leftBlank) {
-      this.emptySpot(typing.id);
+      this.discardNewCard(typing.id);
     } else {
       this.normalize();
       this.recordTypingStep(typing);
@@ -191,8 +188,7 @@ export class BoardModel {
   addCard(place: Place, color: CardColor = "sky"): string | null {
     const column = this.columns()[place.column];
     if (!column) return null;
-    const there = column.cards[place.index];
-    const id = there && !isTaken(there) ? there.id : this.newId();
+    const id = this.newId();
     const card = { id, item: { ...EMPTY_CARD, color } };
     this.commit(
       withCardAt(this.current, column, place.index, card, () => this.newId()),
@@ -215,29 +211,13 @@ export class BoardModel {
     return id;
   }
 
-  removeCard(id: string): void {
-    this.commit(withItem(this.current, id, EMPTY_SPOT));
+  remove(id: string): void {
+    this.commit(withoutEntry(this.current, id));
   }
 
   isNewAndBlank(id: string): boolean {
     const card = this.card(id);
     return id === this.addedId && card !== undefined && isBlank(card);
-  }
-
-  discardNewCard(id: string): void {
-    this.typing = null;
-    this.addedId = null;
-    const before = this.history.last;
-    if (this.emptySpot(id) || !before) {
-      if (this.indexOf(id) !== -1) this.closeSpot(id);
-      return;
-    }
-    this.history.forgetLast();
-    this.restore(before);
-  }
-
-  closeSpot(id: string): void {
-    this.commit(this.current.filter((entry) => entry.id !== id));
   }
 
   removeColumn(column: BoardColumn): void {
@@ -269,23 +249,6 @@ export class BoardModel {
     return this.reorder(withColumnMoved(this.current, this.columns(), id, to));
   }
 
-  addRow(row: number): void {
-    this.commitAsWritten(
-      withRowAt(this.current, this.columns(), row, () => this.newId()),
-    );
-  }
-
-  removeRow(row: number): void {
-    this.commitAsWritten(withoutRow(this.current, this.columns(), row));
-  }
-
-  moveRow(from: number, to: number): boolean {
-    if (from === to) return false;
-    return this.reorder(
-      withRowMoved(this.current, this.columns(), from, to, () => this.newId()),
-    );
-  }
-
   reorder(entries: readonly BoardEntry[]): boolean {
     if (sameEntries(this.current, entries)) return false;
     this.commitAsWritten(entries);
@@ -300,21 +263,9 @@ export class BoardModel {
     return { preamble: this.preamble, entries: this.current };
   }
 
-  // Says whether the card had filled a spot, rather than pushing others down.
-  private emptySpot(id: string): boolean {
-    const emptied = withoutTrailingSpots(
-      withItem(this.current, id, EMPTY_SPOT),
-    );
-    const { last } = this.history;
-    const before = last && withoutTrailingSpots(last.entries);
-    if (!before || !sameEntries(before, emptied)) {
-      this.current = emptied;
-      return false;
-    }
-    // These also keep the spot as it was written in the note.
-    this.current = before;
-    this.history.forgetLast();
-    return true;
+  private discardNewCard(id: string): void {
+    if (this.restore(this.history.takeLast())) return;
+    this.current = withoutTrailingSpots(withoutEntry(this.current, id));
   }
 
   private commit(next: readonly BoardEntry[]): void {

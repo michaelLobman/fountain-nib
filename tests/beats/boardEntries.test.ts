@@ -139,51 +139,27 @@ describe("movedTo", () => {
 
   it.each([
     [{ column: 0, index: 1 }, ["# One", "B", "A", "# Two", "C", "# Three"]],
-    [
-      { column: 1, index: 0 },
-      ["# One", "new-1", "B", "# Two", "A", "C", "# Three"],
-    ],
-    [
-      { column: 1, index: 1 },
-      ["# One", "new-1", "B", "# Two", "C", "A", "# Three"],
-    ],
-    [
-      { column: 2, index: 0 },
-      ["# One", "new-1", "B", "# Two", "C", "# Three", "A"],
-    ],
+    [{ column: 0, index: 2 }, ["# One", "B", "A", "# Two", "C", "# Three"]],
+    [{ column: 1, index: 0 }, ["# One", "B", "# Two", "A", "C", "# Three"]],
+    [{ column: 1, index: 1 }, ["# One", "B", "# Two", "C", "A", "# Three"]],
+    [{ column: 2, index: 0 }, ["# One", "B", "# Two", "C", "# Three", "A"]],
     [
       { column: 2, index: 1 },
-      ["# One", "new-1", "B", "# Two", "C", "# Three", "new-2", "A"],
+      ["# One", "B", "# Two", "C", "# Three", "new-1", "A"],
     ],
-    [
-      { column: 0, index: 2 },
-      ["# One", "new-1", "B", "A", "# Two", "C", "# Three"],
-    ],
-  ])("moves a card to %j", (to, expected) => {
+  ])("moves a card to %j, closing up where it was", (to, expected) => {
     expect(idsAfter("A", to)).toEqual(expected);
   });
 
-  it("moves a card past the last column into a new one", () => {
-    expect(idsAfter("A", { column: 3, index: 0 })).toEqual([
+  it("starts a new column past the last one, with the card at its top", () => {
+    expect(idsAfter("A", { column: 3, index: 4 })).toEqual([
       "# One",
+      "B",
+      "# Two",
+      "C",
+      "# Three",
       "new-1",
-      "B",
-      "# Two",
-      "C",
-      "# Three",
-      "new-2",
       "A",
-    ]);
-  });
-
-  it("leaves no empty spot when a column's last card leaves it", () => {
-    expect(idsAfter("B", { column: 1, index: 1 })).toEqual([
-      "# One",
-      "A",
-      "# Two",
-      "C",
-      "B",
-      "# Three",
     ]);
   });
 
@@ -199,13 +175,13 @@ describe("withCardAt", () => {
   const list = [...entries("A", "B"), spot, ...entries("C")];
 
   it.each([
-    [0, ["new", "A", "B", "C"]],
-    [1, ["A", "new", "B", "C"]],
+    [0, ["new", "A", "B", "spot", "C"]],
+    [1, ["A", "new", "B", "spot", "C"]],
     [2, ["A", "B", "new", "C"]],
     [3, ["A", "B", "spot", "new", "C"]],
     [5, ["A", "B", "spot", "C", "pad", "new"]],
   ])(
-    "puts a card at %i, pushing others only to the next empty spot",
+    "puts a card at %i, filling an empty spot only if one is there",
     (index, ids) => {
       const [column] = columnsOf(list, "unnamed");
       if (!column) throw new Error("No column");

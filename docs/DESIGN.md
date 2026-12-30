@@ -873,6 +873,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
   unnamed column. _Why not columns that stretch, wrap, or scroll on their
   own:_ a card stays where you left it whatever the pane's width, and one
   board with one scroll is easier to follow.
+- A column is the only grouping: an act, a sequence, or anything else, as long
+  as you make it. Cards line up across columns only because they're the same
+  size; sharing a row means nothing. _Why:_ see
+  [Numbered rows](#beat-board-1).
 - In a pane narrower than 600px (a phone), at the normal size, the columns stack into one list of
   full-width cards, 140 high so more fit on screen. Each column's header is
   a divider that sticks to the top until the next one reaches it, and
@@ -913,20 +917,17 @@ plugin:_ one install, and it shares the colors and how properties are read.
   to reduce motion). _Why not a 3D flip:_ it needs a wrapper around each
   card, clashes with the transforms that place and drag cards, and iOS
   renders text badly during it.
-- **Empty spots:** every column has the same rows, down to one row past the
-  longest column, and a row with no card in it shows an empty spot: a dashed
-  outline the size of a card. Every spot looks the same, on computers and
-  phones: faint, so a big board stays calm, with nothing in it. Pointing at one
-  brightens it and shows a plus, and, if a card is below it, a gray up arrow in
-  the bottom right corner (**Move cards up**). While a card is dragged
-  they all brighten. _Why nothing at rest:_ at first some had a plus, some an x,
-  and some nothing, which on a phone, with no hover to explain it, was only
-  confusing. In the stacked list, where there are no rows to line up, a spot is a
-  strip 44 high, and only one shows below a column's last card. Empty spots
-  aren't in a column's count. _Why:_ until 2026-12-30 a gap was placed by hand,
-  selected, and moved like a card. With spots everywhere there's nothing to
-  make first, and cards go where they belong. An empty board is one column
-  with one spot, so it needs no hint.
+- **Empty spots:** every column is filled with empty spots, down to one row past
+  the longest column: a dashed outline the size of a card. Every spot looks the
+  same, on computers and phones: faint, so a big board stays calm, with nothing
+  in it. Pointing at one brightens it and shows a plus, and, if a card is below
+  it, a gray up arrow in the bottom right corner (**Move cards up**). While a
+  card is dragged they all brighten. On a board with no cards the first spot
+  shows its plus all the time, since **Add column** beside it does too. _Why
+  nothing at rest otherwise:_ at first some had a plus, some an x, and some
+  nothing, which on a phone, with no hover to explain it, was only confusing. In
+  the stacked list a spot is a strip 44 high, and only one shows below a column's
+  last card. Empty spots aren't in a column's count.
 - Only spots with a card below them are in the note. The rest are drawn, so a
   long column doesn't fill the note with blank headings. Spots left at the
   end of a column in an older note are taken out by the next change to the
@@ -951,7 +952,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
 - Resizing keeps the selected card where it is on screen, or the card nearest
   the middle when none is selected or it's out of view, and moves it only
   as far as needed to show it whole. Cards jump to their new size instead of
-  sliding. It stops typing, isn't an undo step, and isn't saved: a board
+  sliding. A board at its start with nothing selected stays there. It stops typing, isn't an undo step, and isn't saved: a board
   always opens at normal, as it always opens on the fronts.
 - Nothing else is on the board: no arrows between cards, and no
   resizing one card on its own.
@@ -965,26 +966,26 @@ plugin:_ one install, and it shares the colors and how properties are read.
   if that card is in the same column, and sky otherwise.
   You're typing its title at once, keyboard up: a card you touch is a card
   you're typing in. It fades in where it belongs (180 ms), or appears at
-  once when the device is set to reduce motion. A new card left blank goes
-  back to being an empty spot, so a stray click leaves nothing behind.
-- **Pushing down:** a card added or dropped where another one is pushes it and
-  those below down, but only until an empty spot takes up the shift, so the
-  rows under that stay lined up.
-- **Opening and closing a spot:** `G`, or the down arrow in a card's toolbar (**Move cards down**),
-  opens an empty spot below the selected card (`G` on a selected header, at the
-  top of its column) and selects it, pushing the whole rest of the column down
-  a row. Below a column's last card it does nothing, as the spots there are
-  already empty, and the arrow is hidden. A spot with a card below it can be
-  closed, which moves the cards below up: point at it and press its up arrow,
-  press Delete while it's selected, or tap it and press the up arrow on the blank
-  card that opens. That last way is the one for phones. The up arrow takes the
-  down arrow's place only on a new card with no text yet, and if that card pushed
-  others down, it puts them back. That card's trash can only empties the spot.
-  _Why an arrow and not a trash can:_ nothing is lost, cards only move, so red
-  is kept for what really goes away.
-  It happens at once, with no question or notice. A spot is selected with the
-  arrow keys, which turns its dashes orange. It can't be dragged, flipped, or
-  colored.
+  once when the device is set to reduce motion. A new card left blank is
+  taken back, as if it was never added, so a stray click leaves nothing behind.
+- **Where a card lands:** on the row it's dropped on. If an empty spot is there,
+  the card fills it; if a card is there, that card and those below move down. A
+  spot further up or down stays where it is among its neighbors, because it was
+  left there on purpose.
+- **Closing up:** a column closes up when a card is deleted or moved to another
+  column. _Why:_ for part of 2026-12-30 the card left an empty spot, to keep
+  rows lined up across columns. Without rows that was only a second step after
+  every delete.
+- **Leaving a spot:** a spot between cards says something goes there. Dropping or
+  starting a card further down leaves the spots above it, and `G` opens one
+  below the selected card (on a selected header, at the top of its column) and
+  selects it. Below a column's last card `G` does nothing, as the spots there are
+  already empty. To close one, point at it and press its up arrow, or press
+  Delete while it's selected. On a phone, tap it and press the trash can of the
+  blank card that opens. It happens at once, with no question or notice, since
+  nothing is lost. The arrow is gray because red is kept for what really goes
+  away. A spot is selected with the arrow keys, which turns its dashes orange. It
+  can't be dragged, flipped, or colored.
 - **Columns:** a header works like a card. One tap or click selects it, with the
   orange outline and a toolbar holding a pencil, add before, add after, and a red trash can at
   the far end, and never
@@ -1019,18 +1020,6 @@ plugin:_ one install, and it shares the colors and how properties are read.
   the first column, a `#` is written for them. It's off in the stacked list,
   where columns aren't side by side. _Why a line and not columns sliding aside,
   as cards do:_ whole columns shifting under the pointer is too much movement.
-- **Rows:** a strip down the left edge numbers each row, down to the last one
-  with a card. It stays put when the board scrolls sideways, as the headers do
-  when it scrolls down. A number works like a header: one tap or click selects
-  it, outlines the row's cards, and swaps the number for its buttons (add
-  above, add below, and a red trash can), so they cover nothing. Dragging it, or
-  `Alt/Option`+Up or Down, moves the whole row, with an orange line showing where
-  it will land. Deleting a row takes its cards, closes it up, and asks first if
-  it has any. `N` on a selected row fills its first empty spot. Left from a card
-  in the first column selects its row, and Right from a row its first card.
-  Each is one undo step. The last row has no add below, as the row under it is
-  already empty. A number is only the row's place, so nothing about rows is in
-  the note. The stacked list has no rows, so it has no strip.
 - **Selecting:** one tap or click selects a card, with an orange outline
   (the caret's color) and its toolbar, and never brings up the keyboard.
   Tapping the empty board deselects. On a computer a click never scrolls the
@@ -1053,15 +1042,14 @@ plugin:_ one install, and it shares the colors and how properties are read.
   no scroll bar.
 - **Arrows:** Up and Down stay in the column, and Up from its first card selects the header. Left and Right select the card
   or empty spot in the same row of the next column that has cards, or its last card.
-  `Alt/Option` + arrows move the selected card the same way, but into the very next column, empty or not. From a header, Down selects the
+  `Alt/Option` + arrows move the selected card the same way, but into the very next column, empty or not, and at its end if it's shorter. From a header, Down selects the
   first card, and Left and Right the next header, empty columns included.
 - **Selected header:** Enter types its name, Delete or Backspace deletes the column and its cards, and Esc deselects.
 - **Selected card:** Enter types on the side shown, `F` flips it, Delete or
   Backspace deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both
   sides and on phones (never on hover), holds the pencil, the color dot,
-  flip, add card, move cards down, and a red trash can at the far end. On small
-  cards the buttons narrow from 44px to 37px so all six fit. The pencil shows orange while
+  flip, add card, and a red trash can at the far end. The pencil shows orange while
   you type. Its buttons keep the cursor where it is, so the phone keyboard
   stays up. The dot swaps the toolbar's buttons for the five colors;
   picking one doesn't move or add the cursor.
@@ -1079,9 +1067,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   Obsidian's public place for a view's actions, so nothing covers it.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
   a quick swipe still scrolls. The other cards slide aside as it moves, and a dashed
-  outline shows where it will land: in the card's own color. On an empty spot
-  it fills it and nothing else moves; reordering cards within a column leaves
-  no hole. The rows don't grow while dragging, so the board can't scroll down
+  outline shows where it will land: in the card's own color. The rows don't grow while dragging, so the board can't scroll down
   forever. The board scrolls when the card nears any of its edges. Picking a card up
   doesn't scroll the board, and on touch the edges scroll only once the
   finger moves, so a card held and let go stays where it was. Dragging past the last
@@ -1109,9 +1095,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
 - **Deleting:** the trash can and the Delete key ask first, on computers and
   phones: **Delete "Title"?**, with **Cancel** and **Delete** (Enter deletes,
   Esc cancels). A blank card and a column with no cards go at once,
-  since nothing is lost. A deleted card leaves an empty spot, and so does one
-  moved to another column. _Why not close up:_ one delete would knock every row
-  below it out of line. A second Delete closes the spot. If the note changes while it's asking, nothing is
+  since nothing is lost. If the note changes while it's asking, nothing is
   deleted. _Why ask:_ until 2026-12-30 nothing did, but a column now takes its
   cards with it, and cards ask too so both are safe. Then a notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
   The button undoes the deletion only while it's still the last change
@@ -1278,9 +1262,9 @@ src/
                 DOM), the column layout, which view a pane should switch to
                 (`paneSwitch`), and the board itself (`BeatBoard`, DOM only), with
                 dragging in `itemDrag`, what's shown while a card or column is
-                dragged in `dragPreview` and `columnDragPreview`, the
-                column headers and the Add card and Add column controls in
-                `columnControls`.
+                dragged in `dragPreview` and `headerDragPreview`, scrolling in
+                `boardScroll`, and the column headers, empty spots, and Add
+                column in `columnControls`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on
                 Enter. Asks a host-supplied predicate whether a note is a script.
   reading/      DOM and Obsidian's DOM helpers (createSpan, setCssProps), no other
@@ -1418,6 +1402,15 @@ built after. Weighed and not chosen:
 - **New cards always sky:** the rule until 2026-12-29. A new card now takes
   the selected card's color, so a run of cards in one color needs no
   recoloring.
+- **Numbered rows:** built on 2026-12-30 and removed the same day. A strip
+  numbered the rows, and a whole row could be selected, moved, added, or
+  deleted. That suits storylines running side by side, with each row one moment,
+  but here columns follow one another, so row 3 of one act has nothing to do
+  with row 3 of the next. The common index card methods agree: they give each
+  act or sequence its own column (or line) of about 5 to 15 cards, and keep
+  character, subplot, and theme on the card, by color or in a note. Plot down
+  one column with threads beside it was also weighed, but it makes a very tall
+  board with mostly empty columns.
 - **Undo:** whole-board snapshots, because they're simple. If
   `Cmd/Ctrl+Z` turns out not to reach the board reliably, the fallback is
   to ship without undo and ask before deleting a card. Phones got the

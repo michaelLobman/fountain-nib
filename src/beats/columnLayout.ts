@@ -57,8 +57,6 @@ const PHONE_WIDTH = 600;
 const SPACING = 20;
 const PHONE_MARGIN = 16;
 export const MARGIN = 20;
-export const ROW_HEADER_LEFT = 9;
-export const GRID_LEFT = 60;
 const LINE_WIDTH = 4;
 export const HEADER_HEIGHT = 84;
 export const HEADER_OVERHANG = 10;
@@ -105,7 +103,7 @@ function sideBySideLayout(
   const card = CARD_SIZES[size];
   const stepX = card.width + SPACING;
   const columns = shapes.map((column, i) => {
-    const x = GRID_LEFT + i * stepX;
+    const x = MARGIN + i * stepX;
     const boxes = columnBoxes(
       { x, y: 0 },
       card.width,
@@ -121,7 +119,7 @@ function sideBySideLayout(
     stacked: false,
     cardWidth: card.width,
     cardHeight: card.height,
-    width: GRID_LEFT + (shapes.length + 1) * stepX,
+    width: MARGIN + (shapes.length + 1) * stepX,
     height,
     columns: columns.map(({ x, y, cards, spots }) => ({
       x,
@@ -131,7 +129,7 @@ function sideBySideLayout(
       spots,
     })),
     addColumn: {
-      x: GRID_LEFT + shapes.length * stepX,
+      x: MARGIN + shapes.length * stepX,
       y: CARDS_TOP,
       width: card.width,
       height: Math.max(card.height, Math.round(paneHeight / 2)),
@@ -232,13 +230,9 @@ export function placeAt(
   newColumn: number,
 ): Place {
   const column = clamp(columnAt(layout, cardTopLeft), 0, newColumn);
-  return { column, index: rowNearest(rowsOf(layout, column), cardTopLeft.y) };
-}
-
-function rowsOf(layout: BoardLayout, column: number): readonly Box[] {
-  const { columns, stacked } = layout;
-  const box = columns[column] ?? (stacked ? undefined : columns[0]);
-  return box ? placesIn(box) : [];
+  const box = layout.columns[column];
+  const rows = box ? placesIn(box) : [];
+  return { column, index: rowNearest(rows, cardTopLeft.y) };
 }
 
 function rowNearest(rows: readonly Box[], top: number): number {
@@ -256,7 +250,7 @@ function rowNearest(rows: readonly Box[], top: number): number {
 function columnAt(layout: BoardLayout, cardTopLeft: Point): number {
   const { stacked, cardWidth, cardHeight, columns, addColumn } = layout;
   if (!stacked) {
-    return Math.round((cardTopLeft.x - GRID_LEFT) / (cardWidth + SPACING));
+    return Math.round((cardTopLeft.x - MARGIN) / (cardWidth + SPACING));
   }
   const middle = cardTopLeft.y + cardHeight / 2;
   return [...columns, addColumn].filter(({ y }) => y <= middle).length - 1;
@@ -271,8 +265,9 @@ export function columnDrop(
   const { cardWidth, columns, height } = layout;
   const step = cardWidth + SPACING;
   const left = headerTopLeft.x + HEADER_OVERHANG;
-  const nearest = Math.round((left - GRID_LEFT) / step);
+  const nearest = Math.round((left - MARGIN) / step);
   const to = clamp(nearest, 0, columns.length - 1);
+  const before = to > from ? to + 1 : to;
   return {
     to,
     shift: {
@@ -283,49 +278,12 @@ export function columnDrop(
       to === from
         ? null
         : {
-            x: GRID_LEFT + lineOffset(from, to, step),
+            x: MARGIN + before * step - (SPACING + LINE_WIDTH) / 2,
             y: 0,
             width: LINE_WIDTH,
             height,
           },
   };
-}
-
-export function rowTop({ cardHeight }: BoardLayout, row: number): number {
-  return CARDS_TOP + row * (cardHeight + SPACING);
-}
-
-export function rowDrop(
-  layout: BoardLayout,
-  from: number,
-  headerTopLeft: Point,
-  scrollLeft: number,
-  rowCount: number,
-): HeaderDrop {
-  const step = layout.cardHeight + SPACING;
-  const nearest = Math.round((headerTopLeft.y - CARDS_TOP) / step);
-  const to = clamp(nearest, 0, rowCount - 1);
-  return {
-    to,
-    shift: {
-      x: headerTopLeft.x - scrollLeft - ROW_HEADER_LEFT,
-      y: headerTopLeft.y - rowTop(layout, from),
-    },
-    line:
-      to === from
-        ? null
-        : {
-            x: 0,
-            y: CARDS_TOP + lineOffset(from, to, step),
-            width: layout.width,
-            height: LINE_WIDTH,
-          },
-  };
-}
-
-function lineOffset(from: number, to: number, step: number): number {
-  const before = to > from ? to + 1 : to;
-  return before * step - (SPACING + LINE_WIDTH) / 2;
 }
 
 export function placeToSelect(

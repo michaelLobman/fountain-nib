@@ -8,7 +8,7 @@ import { DRAG_TILT, createElement, pixels, translate } from "./domElements";
 export class DragPreview {
   private readonly slot: HTMLElement;
   private order: readonly BoardEntry[] | null = null;
-  private place: Place | null = null;
+  private over: Place | null = null;
 
   constructor(
     board: HTMLElement,
@@ -30,19 +30,20 @@ export class DragPreview {
   }
 
   moveTo(id: string, point: Point, layout: BoardLayout): boolean {
-    const from = placeOf(this.columns(), id);
-    if (!this.order || !from) return false;
+    if (!this.order) return false;
     const to = placeAt(layout, point, this.model.columns().length);
-    this.place = to;
-    if (to.column === from.column && to.index === from.index) return false;
+    const { over } = this;
+    if (to.column === over?.column && to.index === over.index) return false;
+    this.over = to;
     this.order = this.model.withCardMoved(id, to);
     return true;
   }
 
-  show(root: HTMLElement, point: Point, layout: BoardLayout): void {
+  show(id: string, root: HTMLElement, point: Point, layout: BoardLayout): void {
     root.style.transform = `${translate(point)} ${DRAG_TILT}`;
-    if (!this.place) return;
-    const box = cardBox(layout, this.place);
+    const place = placeOf(this.columns(), id);
+    if (!place) return;
+    const box = cardBox(layout, place);
     this.slot.style.width = pixels(box.width);
     this.slot.style.height = pixels(box.height);
     this.slot.style.transform = translate(box);
@@ -51,7 +52,7 @@ export class DragPreview {
   finish(): readonly BoardEntry[] | null {
     const { order } = this;
     this.order = null;
-    this.place = null;
+    this.over = null;
     this.slot.hidden = true;
     return order;
   }
