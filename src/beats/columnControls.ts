@@ -1,13 +1,14 @@
-import { countedCards, defaultColumnName } from "./boardEntries";
+import { countedCards, defaultColumnName, isTaken } from "./boardEntries";
 import type { BoardColumn } from "./boardEntries";
-import type { BoardLayout } from "./columnLayout";
+import { placesIn } from "./columnLayout";
+import type { BoardLayout, Box, ColumnBox } from "./columnLayout";
 import {
-  createAddColumnButton,
+  createAddBesideButton,
   createElement,
-  createGapButton,
   createPencilButton,
   createPlusButton,
   createTrashButton,
+  ignoreRepeatClicks,
   onPress,
   pixels,
   placeBox,
@@ -22,8 +23,7 @@ export interface ColumnHost {
   readonly addColumn: () => void;
   readonly addColumnBefore: (id: string) => void;
   readonly addColumnAfter: (id: string) => void;
-  readonly addCardTo: (id: string) => void;
-  readonly addGapTo: (id: string) => void;
+  readonly fillSpot: (id: string, index: number) => void;
 }
 
 interface ColumnElement {
@@ -32,8 +32,7 @@ interface ColumnElement {
   readonly name: HTMLInputElement;
   readonly count: HTMLElement;
   readonly editButton: HTMLButtonElement;
-  readonly addCard: HTMLButtonElement;
-  readonly addGap: HTMLButtonElement;
+  readonly spots: Map<number, HTMLButtonElement>;
 }
 
 export const HEADER_CLASS = "fn-column-header";
@@ -41,6 +40,7 @@ const NOTHING_TO_DELETE_CLASS = "fn-column-nothing-to-delete";
 const SELECTED_CLASS = "fn-column-selected";
 const TYPING_CLASS = "fn-column-typing";
 const DRAGGING_CLASS = "fn-column-dragging";
+const SPOT_CLASS = "fn-spot";
 const STACKED_CLASS = "fn-board-stacked";
 
 export class ColumnControls {
@@ -97,19 +97,56 @@ export class ColumnControls {
   }
 
   place(columns: readonly BoardColumn[], layout: BoardLayout): void {
-    layout.columns.forEach(({ x, y, height, cardsEnd }, i) => {
-      const element = this.elements.get(columns[i]?.id ?? "");
+    layout.columns.forEach((box, i) => {
+      const { x, y, height } = box;
+      const column = columns[i];
+      const element = column && this.elements.get(column.id);
       if (!element) return;
       const { style } = element.root;
       style.left = pixels(x);
       style.top = pixels(y);
       style.width = pixels(layout.cardWidth);
       style.height = pixels(height);
-      element.addCard.style.top = pixels(cardsEnd);
-      element.addGap.style.top = pixels(cardsEnd);
+      this.placeSpots(element, column, box);
     });
     this.board.classList.toggle(STACKED_CLASS, layout.stacked);
     placeBox(this.addColumn, layout.addColumn);
+  }
+
+  // Spots are kept by row, so the one under the pointer stays the same element
+  // when another is filled or emptied between pressing and letting go.
+  private placeSpots(
+    { root, spots }: ColumnElement,
+    { id, cards }: BoardColumn,
+    column: ColumnBox,
+  ): void {
+    const empty = new Map<number, Box>(
+      [...placesIn(column).entries()].filter(([i]) => !isTaken(cards[i])),
+    );
+    for (const [index, spot] of spots) {
+      if (empty.has(index)) continue;
+      spot.remove();
+      spots.delete(index);
+    }
+    for (const [index, box] of empty) {
+      const spot = spots.get(index) ?? this.createSpot(id, index);
+      if (!spots.has(index)) {
+        spots.set(index, spot);
+        root.append(spot);
+      }
+      spot.style.top = pixels(box.y - column.y);
+      spot.style.height = pixels(box.height);
+      spot.tabIndex = index === cards.length ? 0 : -1;
+    }
+  }
+
+  private createSpot(id: string, index: number): HTMLButtonElement {
+    const doc = this.board.ownerDocument;
+    const spot = createPlusButton(doc, SPOT_CLASS, "Add card");
+    onPress(spot, () => {
+      this.host.fillSpot(id, index);
+    });
+    return spot;
   }
 
   rootOf(id: string): HTMLElement | undefined {
@@ -137,17 +174,8 @@ export class ColumnControls {
     const name = this.createName(id);
     const count = createElement(doc, "span", "fn-column-count");
     const { toolbar, editButton } = this.createToolbar(id, name);
-    const addCard = createPlusButton(doc, "fn-add-card", "Add card");
-    onPress(addCard, () => {
-      this.host.addCardTo(id);
-    });
-    const addGap = createGapButton(doc, "fn-add-gap", "Add gap");
-    addGap.tabIndex = 0;
-    onPress(addGap, () => {
-      this.host.addGapTo(id);
-    });
     header.append(this.createBadge(id, name, [count, toolbar]));
-    root.append(header, addCard, addGap);
+    root.append(header);
     this.board.append(root);
     const element = {
       root,
@@ -155,8 +183,7 @@ export class ColumnControls {
       name,
       count,
       editButton,
-      addCard,
-      addGap,
+      spots: new Map<number, HTMLButtonElement>(),
     };
     this.elements.set(id, element);
     return element;
@@ -195,9 +222,15 @@ export class ColumnControls {
       "fn-column-edit",
       "Rename column (Enter)",
     );
-    const addBefore = createAddColumnButton(doc, "before", "Add column before");
-    const addAfter = createAddColumnButton(
+    const addBefore = createAddBesideButton(
       doc,
+      "fn-column-add",
+      "before",
+      "Add column before",
+    );
+    const addAfter = createAddBesideButton(
+      doc,
+      "fn-column-add",
       "after",
       "Add column after (Shift+N)",
     );
@@ -245,16 +278,4 @@ export class ColumnControls {
     });
     return badge;
   }
-}
-
-// The toolbar appears under the pointer when a click selects the header, so
-// the second click of a double-click would press one of its buttons.
-function ignoreRepeatClicks(toolbar: HTMLElement): void {
-  toolbar.addEventListener(
-    "click",
-    (event) => {
-      if (event.detail > 1) event.stopPropagation();
-    },
-    { capture: true },
-  );
 }

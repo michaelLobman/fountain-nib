@@ -23,8 +23,8 @@ function idOf(title: string): string {
 
 describe("BoardModel", () => {
   it("moves a card to another column, and undoes and redoes it", () => {
-    const moved = "# Act One\n## B\n# Act Two\n## C\n## A\n";
-    model.reorder(model.withCardAt(idOf("A"), { column: 1, index: 1 }));
+    const moved = "# Act One\n## %%gap%%\n\n## B\n# Act Two\n## C\n## A\n";
+    model.reorder(model.withCardMoved(idOf("A"), { column: 1, index: 1 }));
     expect(text()).toBe(moved);
     expect(model.undo()).toBe(true);
     expect(text()).toBe(NOTE);
@@ -38,7 +38,7 @@ describe("BoardModel", () => {
   });
 
   it("doesn't change the board when a move is only previewed", () => {
-    model.withCardAt(idOf("A"), { column: 1, index: 0 });
+    model.withCardMoved(idOf("A"), { column: 1, index: 0 });
     expect(text()).toBe(NOTE);
   });
 
@@ -52,6 +52,34 @@ describe("BoardModel", () => {
     model.undo();
     expect(text()).toBe(NOTE);
     expect(model.canUndo).toBe(false);
+  });
+
+  it("turns a new card left blank back into an empty spot, with no undo step", () => {
+    const note = "## A\n## %%gap%%\n## B\n";
+    model.load(parseBoard(note));
+    const id = model.addCard({ column: 0, index: 1 }) ?? "";
+    model.startTyping(id);
+    model.typeInCard(id, { title: " ", description: "" });
+    expect(model.finishTyping().leftBlank).toBe(true);
+    expect(model.isEmptySpot(id)).toBe(true);
+    expect(model.cards()).toHaveLength(3);
+    expect(model.canUndo).toBe(false);
+  });
+
+  it("keeps a card whose text was erased", () => {
+    const id = idOf("A");
+    model.startTyping(id);
+    model.typeInCard(id, { title: "", description: "" });
+    expect(model.finishTyping().leftBlank).toBe(false);
+    expect(model.isEmptySpot(id)).toBe(false);
+  });
+
+  it("drops empty spots with no card below them, but only on a change", () => {
+    const note = "# One\n## A\n## %%gap%%\n# Two\n## B\n";
+    model.load(parseBoard(note));
+    expect(text()).toBe(note);
+    model.paint(idOf("B"), "green");
+    expect(text()).toBe("# One\n## A\n# Two\n## B %%green%%\n\n");
   });
 
   it("says whether typing survived a change from elsewhere", () => {

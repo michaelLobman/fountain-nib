@@ -165,9 +165,9 @@ describe("BeatBoard", () => {
   it("shows an empty board as one unnamed column to add cards to", () => {
     board.show(boardOf([]));
     expect(container.querySelectorAll(".fn-column")).toHaveLength(1);
-    const addCard = container.querySelector(".fn-add-card");
-    if (!addCard) throw new Error("No add card line");
-    click(addCard);
+    const spots = container.querySelectorAll(".fn-spot");
+    expect(spots).toHaveLength(1);
+    click(spots[0] ?? container);
     expect(titles()).toEqual([""]);
     expect(board.isTyping).toBe(true);
   });
@@ -298,9 +298,11 @@ describe("BeatBoard", () => {
       const add = container.querySelector(".fn-board-add");
       if (!add) throw new Error("No add button");
       click(add);
-      click(add);
-      expect(titles()).toEqual(["One", "Two", "Three", "", ""]);
+      expect(titles()).toEqual(["One", "Two", "Three", ""]);
       expect(boardCards()[3]?.color).toBe("sky");
+      click(add);
+      expect(titles()).toEqual(["One", "Two", "Three", ""]);
+      expect(board.isTyping).toBe(true);
     });
 
     describe("on a phone", () => {
@@ -349,9 +351,9 @@ describe("BeatBoard", () => {
       board.undo();
       expect(titles()).toEqual(["One", "Two", "Three"]);
       board.redo();
-      expect(titles()).toEqual(["One", "Three"]);
+      expect(titles()).toEqual(["One", "", "Three"]);
       board.redo();
-      expect(boardCards()[1]?.color).toBe("orange");
+      expect(boardCards()[2]?.color).toBe("orange");
       onChange.mockClear();
       board.redo();
       expect(onChange).not.toHaveBeenCalled();
@@ -385,9 +387,76 @@ describe("BeatBoard", () => {
   describe("deleting", () => {
     it("deletes the selected card and undo brings it back", () => {
       press(selectCard("Two"), "Delete");
-      expect(titles()).toEqual(["One", "Three"]);
+      expect(boardCards().map(({ color }) => color)).toEqual([
+        "sky",
+        "gap",
+        "sky",
+      ]);
       board.undo();
       expect(boardCards()).toEqual(SAMPLE);
+    });
+
+    it("closes the empty spot a card left with a second Delete", () => {
+      press(selectCard("Two"), "Delete");
+      press(document.activeElement ?? container, "Delete");
+      expect(titles()).toEqual(["One", "Three"]);
+      expect(document.activeElement).toBe(cardElement("Three"));
+      expect(onDelete).toHaveBeenCalledTimes(1);
+      board.undo();
+      board.undo();
+      expect(boardCards()).toEqual(SAMPLE);
+    });
+
+    it("closes a spot with the up arrow on the blank card started there", () => {
+      board.load(parseBoard("## One\n## %%gap%%\n## Two\n"));
+      const spot = cardElements()[1] ?? container;
+      click(spot);
+      expect(spot.classList.contains("fn-card-new-and-blank")).toBe(true);
+      click(spot.querySelector(".fn-card-move-up") ?? container);
+      expect(titles()).toEqual(["One", "Two"]);
+      expect(document.activeElement).toBe(cardElement("Two"));
+      expect(board.isTyping).toBe(false);
+      expect(confirmDelete).not.toHaveBeenCalled();
+      board.undo();
+      expect(boardCards()[1]?.color).toBe("gap");
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("puts pushed cards back with the up arrow on a new blank card", () => {
+      const note = "## One\n## Two\n## %%gap%%\n## Three\n";
+      board.load(parseBoard(note));
+      press(selectCard("One"), "n");
+      const added = cardElements()[1] ?? container;
+      click(added.querySelector(".fn-card-move-up") ?? container);
+      expect(writeBoard(board.contents())).toBe(note);
+      expect(document.activeElement).toBe(cardElement("Two"));
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("only empties the spot with the trash can on a new blank card", () => {
+      const note = "## One\n## %%gap%%\n## Two\n";
+      board.load(parseBoard(note));
+      const spot = cardElements()[1] ?? container;
+      click(spot);
+      click(spot.querySelector(".fn-card-delete") ?? container);
+      expect(writeBoard(board.contents())).toBe(note);
+      expect(document.activeElement).toBe(spot);
+      expect(confirmDelete).not.toHaveBeenCalled();
+    });
+
+    it("swaps the up arrow for the down arrow once a new card has text", () => {
+      press(selectCard("One"), "n");
+      const added = cardElements()[1] ?? container;
+      type(field(added, "title"), "New");
+      expect(added.classList.contains("fn-card-new-and-blank")).toBe(false);
+    });
+
+    it("takes away a new blank card at the end with its trash can", () => {
+      press(selectCard("Three"), "n");
+      const added = cardElements()[3] ?? container;
+      click(added.querySelector(".fn-card-delete") ?? container);
+      expect(titles()).toEqual(["One", "Two", "Three"]);
+      expect(document.activeElement).toBe(cardElement("Three"));
     });
 
     it("offers an undo for the delete, so phones can bring a card back", () => {
@@ -401,8 +470,8 @@ describe("BeatBoard", () => {
       press(selectCard("Two"), "Delete");
       press(selectCard("Three"), "2");
       onDelete.mock.calls[0]?.[1]();
-      expect(titles()).toEqual(["One", "Three"]);
-      expect(boardCards()[1]?.color).toBe("orange");
+      expect(titles()).toEqual(["One", "", "Three"]);
+      expect(boardCards()[2]?.color).toBe("orange");
     });
 
     describe("asking first", () => {
@@ -426,7 +495,7 @@ describe("BeatBoard", () => {
         );
         expect(titles()).toEqual(["One", "Two", "Three"]);
         answer(true);
-        expect(titles()).toEqual(["One", "Three"]);
+        expect(titles()).toEqual(["One", "", "Three"]);
       });
 
       it("keeps the card, selected, when that's cancelled", () => {
@@ -477,7 +546,7 @@ describe("BeatBoard", () => {
       const trash = card.querySelector(".fn-card-delete");
       if (!trash) throw new Error("No trash can");
       click(trash);
-      expect(titles()).toEqual(["Two", "Three"]);
+      expect(titles()).toEqual(["", "Two", "Three"]);
     });
   });
 
@@ -543,10 +612,13 @@ describe("BeatBoard", () => {
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
 
-    it("doesn't move a card past the end", () => {
-      press(selectCard("Three"), "ArrowDown", { altKey: true });
-      expect(titles()).toEqual(["One", "Two", "Three"]);
+    it("moves the last card down into the empty row, and not above the first", () => {
+      press(selectCard("One"), "ArrowUp", { altKey: true });
       expect(board.canUndo).toBe(false);
+      press(selectCard("Three"), "ArrowDown", { altKey: true });
+      expect(titles()).toEqual(["One", "Two", "", "Three"]);
+      press(selectCard("Three"), "ArrowUp", { altKey: true });
+      expect(titles()).toEqual(["One", "Two", "Three"]);
     });
   });
 
@@ -611,10 +683,10 @@ describe("BeatBoard", () => {
       expect(document.activeElement).toBe(cardElement("A"));
     });
 
-    it("moves a card into the next column with Alt+Right, empty ones included", () => {
+    it("moves a card along its row into the next column with Alt+Right", () => {
       press(selectCard("B"), "ArrowRight", { altKey: true });
       expect(text()).toBe(
-        "## Loose\n# Act One\n## A\n# Act Two\n## B\n# Act Three\n## C\n",
+        "## Loose\n# Act One\n## A\n# Act Two\n## %%gap%%\n\n## B\n# Act Three\n## C\n",
       );
       expect(document.activeElement).toBe(cardElement("B"));
       board.undo();
@@ -626,10 +698,13 @@ describe("BeatBoard", () => {
       expect(headers()[0]).toBe("Act One: 3");
     });
 
-    it("selects the next card in the column after a delete, else the one before", () => {
+    it("selects the spot a deleted card left, else the card above", () => {
+      press(selectCard("B"), "Delete");
+      expect(document.activeElement).toBe(cardElement("A"));
+      board.undo();
       press(selectCard("A"), "Delete");
-      expect(document.activeElement).toBe(cardElement("B"));
-      press(cardElement("B"), "Delete");
+      expect(document.activeElement).toBe(cardElements()[1]);
+      press(selectCard("B"), "Delete");
       expect(document.activeElement).toBe(boardElement());
     });
 
@@ -809,7 +884,7 @@ describe("BeatBoard", () => {
       const outlined = () =>
         cardElements()
           .filter(({ classList }) =>
-            classList.contains("fn-card-in-selected-column"),
+            classList.contains("fn-card-in-selected-group"),
           )
           .map((card) => field(card, "title").value);
       pressButton(".fn-column-badge", column(1));
@@ -997,8 +1072,8 @@ describe("BeatBoard", () => {
       expect(titles()).toEqual(["Loose", "A", "B", "C"]);
     });
 
-    it("adds a card at the end of the column whose Add card line is pressed", () => {
-      pressButton(".fn-add-card", column(1));
+    it("adds a card in the empty spot that is pressed", () => {
+      pressButton(".fn-spot", column(1));
       expect(text()).toBe(COLUMNS.replace("## B\n", "## B\n##\n\n"));
       expect(board.isTyping).toBe(true);
       expect(headers()[1]).toBe("Act One: 3");
@@ -1038,7 +1113,7 @@ describe("BeatBoard", () => {
 
     it("keeps Add column last in Tab order", () => {
       const buttons = container.querySelectorAll(
-        ".fn-add-column, .fn-add-card, .fn-column-header, .fn-card",
+        ".fn-add-column, .fn-spot, .fn-column-header, .fn-card",
       );
       expect(buttons[buttons.length - 1]?.className).toBe("fn-add-column");
     });
@@ -1046,7 +1121,7 @@ describe("BeatBoard", () => {
     it("scrolls sideways to a card selected in a column out of view", () => {
       press(selectCard("B"), "ArrowRight");
       const scroller = container.querySelector(".fn-board-scroller");
-      expect(scroller?.scrollLeft).toBe(300);
+      expect(scroller?.scrollLeft).toBe(340);
     });
 
     it("scrolls sideways while a card is held near the right edge", () => {
@@ -1108,7 +1183,7 @@ describe("BeatBoard", () => {
       }
 
       function line(): HTMLElement {
-        const found = container.querySelector<HTMLElement>(".fn-column-line");
+        const found = container.querySelector<HTMLElement>(".fn-drop-line");
         if (!found) throw new Error("No line");
         return found;
       }
@@ -1118,7 +1193,7 @@ describe("BeatBoard", () => {
         board.load(parseBoard(note));
         pressButton(".fn-column-badge", column(0));
         press(headerElement(0), "ArrowRight", { altKey: true });
-        expect(text()).toBe("# Two\n## B\n# One\nHidden\n## A\n## %%gap%%\n");
+        expect(text()).toBe("# Two\n## B\n# One\nHidden\n## A\n");
         expect(document.activeElement).toBe(headerElement(1));
         press(headerElement(1), "ArrowRight", { altKey: true });
         expect(names()).toEqual(["Two", "One"]);
@@ -1146,7 +1221,7 @@ describe("BeatBoard", () => {
         expect(line().hidden).toBe(true);
         point("pointermove", document, 660);
         expect(line().hidden).toBe(false);
-        expect(line().style.transform).toBe("translate(968px, 0px)");
+        expect(line().style.transform).toBe("translate(1008px, 0px)");
         const along = (title: string) =>
           cardElement(title).classList.contains("fn-card-moving-along");
         expect(["A", "B", "C"].map(along)).toEqual([true, true, false]);
@@ -1248,7 +1323,9 @@ describe("BeatBoard", () => {
         drag(1300, 3000);
         expect(headers()).toHaveLength(5);
         point("pointerup", document, 3000);
-        expect(text()).toBe(`${COLUMNS.replace("## A\n", "")}#\n\n## A\n`);
+        expect(text()).toBe(
+          `${COLUMNS.replace("## A\n", "## %%gap%%\n\n")}#\n\n## A\n`,
+        );
         expect(nameField(4).placeholder).toBe("Column 5");
         expect(cardElement("A").classList.contains("fn-card-selected")).toBe(
           true,
@@ -1270,15 +1347,15 @@ describe("BeatBoard", () => {
       });
     });
 
-    it("gives a card from a column's plus the selected card's color, only in its column", () => {
+    it("gives a card in an empty spot the selected card's color, only in its column", () => {
       const colored = COLUMNS.replace("## A", "## A %%purple%%");
       board.load(parseBoard(colored));
       selectCard("A");
-      pressButton(".fn-add-card", column(1));
+      pressButton(".fn-spot", column(1));
       expect(boardCards()[3]?.color).toBe("purple");
       board.load(parseBoard(colored));
       selectCard("A");
-      pressButton(".fn-add-card", column(3));
+      pressButton(".fn-spot", column(3));
       expect(boardCards()[4]?.color).toBe("sky");
     });
 
@@ -1317,7 +1394,7 @@ describe("BeatBoard", () => {
     });
   });
 
-  describe("gaps", () => {
+  describe("empty spots", () => {
     const text = () => writeBoard(board.contents());
     const selected = () => container.querySelector(".fn-card-selected");
 
@@ -1328,19 +1405,18 @@ describe("BeatBoard", () => {
     it("adds one below the selected card with G, selected, as one undo step", () => {
       press(selectCard("One"), "g");
       expect(text()).toBe("# A\n## One\n## %%gap%%\n\n## Two\n# B\n");
-      expect(selected()?.getAttribute("aria-label")).toBe("Gap");
+      expect(selected()?.getAttribute("aria-label")).toBe("Empty spot");
       expect(board.isTyping).toBe(false);
       board.undo();
       expect(text()).toBe("# A\n## One\n## Two\n# B\n");
     });
 
-    it("keeps adding below with G, then N adds a sky card under the gaps", () => {
+    it("keeps adding below with G, then N fills the selected one", () => {
       press(selectCard("One"), "g");
       press(selected() ?? container, "g");
       press(selected() ?? container, "n");
       expect(boardCards().map(({ color }) => color)).toEqual([
         "sky",
-        "gap",
         "gap",
         "sky",
         "sky",
@@ -1348,11 +1424,17 @@ describe("BeatBoard", () => {
       expect(board.isTyping).toBe(true);
     });
 
-    it("keeps typed text when the toolbar adds a gap", () => {
+    it("adds none with G below the last card, where the column is empty anyway", () => {
+      press(selectCard("Two"), "g");
+      expect(board.canUndo).toBe(false);
+      expect(document.activeElement).toBe(cardElement("Two"));
+    });
+
+    it("keeps typed text when the toolbar's down arrow opens a spot", () => {
       const card = cardElement("One");
       startTyping(card);
       type(field(card, "title"), "First");
-      click(card.querySelector(".fn-card-add-gap") ?? container);
+      click(card.querySelector(".fn-card-move-down") ?? container);
       expect(boardCards().map(({ title, color }) => [title, color])).toEqual([
         ["First", "sky"],
         ["", "gap"],
@@ -1360,32 +1442,250 @@ describe("BeatBoard", () => {
       ]);
     });
 
-    it("starts an empty column with a gap, not counted in its header", () => {
-      const buttons = container.querySelectorAll(".fn-add-gap");
-      click(buttons[1] ?? container);
-      expect(text()).toBe("# A\n## One\n## Two\n# B\n## %%gap%%\n\n");
-      const counts = container.querySelectorAll(".fn-column-count");
-      expect([...counts].map((count) => count.textContent)).toEqual([
-        "2 cards",
-        "0 cards",
-      ]);
+    const spotsIn = (index: number): HTMLElement[] => {
+      const column = container.querySelectorAll(".fn-column")[index];
+      return [...(column?.querySelectorAll<HTMLElement>(".fn-spot") ?? [])];
+    };
+
+    it("shows every column's empty spots, down to one row past the longest", () => {
+      expect([spotsIn(0).length, spotsIn(1).length]).toEqual([1, 3]);
     });
 
-    it("can't be typed in, colored, or flipped, and deletes with an undo", () => {
-      const note = "## One\n## %%gap%%\n## Two\n";
-      board.load(parseBoard(note));
-      const gap = cardElements()[1] ?? container;
-      gap.focus();
-      press(gap, "Enter");
-      gap.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-      expect(board.isTyping).toBe(false);
-      press(gap, "2");
-      press(gap, "f");
-      expect(text()).toBe(note);
-      expect(gap.dataset.fnCardSide).toBe("front");
-      press(gap, "Delete");
+    it("starts a card in the row clicked, saving the spots above it", () => {
+      click(spotsIn(1)[2] ?? container);
+      const title = document.activeElement as HTMLTextAreaElement;
+      type(title, "Late");
+      press(title, "Escape");
+      expect(text()).toBe(
+        "# A\n## One\n## Two\n# B\n## %%gap%%\n\n## %%gap%%\n\n## Late\n\n",
+      );
+      const counts = container.querySelectorAll(".fn-column-count");
+      expect(counts[1]?.textContent).toBe("1 card");
+    });
+
+    it("goes back to an empty spot, saved as before, when a new card is left blank", () => {
+      const before = text();
+      click(spotsIn(1)[2] ?? container);
+      onChange.mockClear();
+      click(boardElement());
+      expect(text()).toBe(before);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("selects the card above when a new card at the end is left blank", () => {
+      press(selectCard("Two"), "n");
+      press(document.activeElement ?? container, "Escape");
       expect(titles()).toEqual(["One", "Two"]);
-      expect(onDelete).toHaveBeenCalledWith("a gap", expect.any(Function));
+      expect(document.activeElement).toBe(cardElement("Two"));
+    });
+
+    it("lets N push cards down only as far as the next empty spot", () => {
+      board.load(parseBoard("## One\n## Two\n## %%gap%%\n## Three\n"));
+      press(selectCard("One"), "n");
+      expect(titles()).toEqual(["One", "", "Two", "Three"]);
+    });
+
+    describe("between cards", () => {
+      const note = "## One\n## %%gap%%\n## Two\n";
+      const gap = () => cardElements()[1] ?? container;
+
+      beforeEach(() => {
+        board.load(parseBoard(note));
+      });
+
+      it("starts a card when clicked, and a double-click keeps typing", () => {
+        const spot = gap();
+        click(spot);
+        spot.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, detail: 2 }),
+        );
+        spot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        expect(board.isTyping).toBe(true);
+        expect(document.activeElement).toBe(field(spot, "title"));
+      });
+
+      it("can move cards up only with a card below it", () => {
+        board.load(parseBoard("## %%gap%%\n## One\n## %%gap%%\n"));
+        const nothingBelow = cardElements().map((card) =>
+          card.classList.contains("fn-card-nothing-below"),
+        );
+        expect(nothingBelow).toEqual([false, true, true]);
+      });
+
+      it("starts a card with Enter", () => {
+        gap().focus();
+        press(gap(), "Enter");
+        expect(board.isTyping).toBe(true);
+      });
+
+      it("closes with its up arrow, without asking or a notice", () => {
+        click(gap().querySelector(".fn-card-close-spot") ?? container);
+        expect(text()).toBe("## One\n## Two\n");
+        expect(confirmDelete).not.toHaveBeenCalled();
+        expect(onDelete).not.toHaveBeenCalled();
+        board.undo();
+        expect(text()).toBe(note);
+      });
+
+      it("can't be colored or flipped", () => {
+        gap().focus();
+        press(gap(), "2");
+        press(gap(), "f");
+        expect(text()).toBe(note);
+        expect(gap().dataset.fnCardSide).toBe("front");
+      });
+    });
+  });
+
+  describe("rows", () => {
+    const NOTE = "# A\n## A1\n## A2\n## A3\n# B\n## B1\n## %%gap%%\n## B3\n";
+    const text = () => writeBoard(board.contents());
+    const rows = () => [
+      ...container.querySelectorAll<HTMLElement>(".fn-row-header"),
+    ];
+    const row = (number: number): HTMLElement => {
+      const found = rows()[number - 1];
+      if (!found) throw new Error(`No row ${String(number)}`);
+      return found;
+    };
+    const pressRowButton = (number: number, name: string) => {
+      click(row(number));
+      click(row(number).querySelector(`.fn-row-${name}`) ?? container);
+    };
+    // Each column's titles, with "-" for an empty spot.
+    const grid = () => {
+      const columns: string[][] = [];
+      for (const item of board.contents().items) {
+        if (!isCard(item)) columns.push([]);
+        else columns.at(-1)?.push(item.color === "gap" ? "-" : item.title);
+      }
+      return columns.map((titles) => titles.join(" "));
+    };
+
+    beforeEach(() => {
+      board.load(parseBoard(NOTE));
+    });
+
+    it("numbers each row down to the last card", () => {
+      expect(rows().map((element) => element.textContent)).toEqual([
+        "1",
+        "2",
+        "3",
+      ]);
+      board.load(parseBoard(""));
+      expect(rows()).toHaveLength(0);
+    });
+
+    it("outlines a selected row's cards", () => {
+      click(row(1));
+      expect(row(1).classList.contains("fn-row-selected")).toBe(true);
+      const outlined = cardElements().filter((card) =>
+        card.classList.contains("fn-card-in-selected-group"),
+      );
+      expect(outlined).toEqual([cardElement("A1"), cardElement("B1")]);
+      press(row(1), "Escape");
+      expect(row(1).classList.contains("fn-row-selected")).toBe(false);
+    });
+
+    it("adds an empty row above or below, selected, as one undo step", () => {
+      pressRowButton(2, "add-before");
+      expect(grid()).toEqual(["A1 - A2 A3", "B1 - - B3"]);
+      expect(document.activeElement).toBe(row(2));
+      board.undo();
+      expect(text()).toBe(NOTE);
+      pressRowButton(1, "add-after");
+      expect(grid()).toEqual(["A1 - A2 A3", "B1 - - B3"]);
+    });
+
+    it("deletes a row with its cards once that's confirmed, as one undo step", () => {
+      pressRowButton(1, "delete");
+      expect(confirmDelete).toHaveBeenCalledWith(
+        "row 1 and its 2 cards",
+        expect.any(Function),
+      );
+      expect(grid()).toEqual(["A2 A3", "- B3"]);
+      expect(container.querySelector(".fn-row-selected")).toBeNull();
+      onDelete.mock.calls[0]?.[1]();
+      expect(text()).toBe(NOTE);
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("deletes an empty row without asking", () => {
+      board.load(parseBoard("# A\n## A1\n## %%gap%%\n## A3\n"));
+      row(2).focus();
+      press(row(2), "Delete");
+      expect(grid()).toEqual(["A1 A3"]);
+      expect(confirmDelete).not.toHaveBeenCalled();
+    });
+
+    it("moves with Alt and an arrow, stopping at the ends", () => {
+      row(1).focus();
+      press(row(1), "ArrowUp", { altKey: true });
+      expect(board.canUndo).toBe(false);
+      press(row(1), "ArrowDown", { altKey: true });
+      expect(grid()).toEqual(["A2 A1 A3", "- B1 B3"]);
+      expect(document.activeElement).toBe(row(2));
+    });
+
+    it("moves past the end of a shorter column, keeping its cards in their rows", () => {
+      board.load(parseBoard("# A\n## A1\n## A2\n## A3\n# B\n## B1\n"));
+      row(1).focus();
+      press(row(1), "ArrowDown", { altKey: true });
+      expect(grid()).toEqual(["A2 A1 A3", "- B1"]);
+      press(row(2), "ArrowUp", { altKey: true });
+      expect(grid()).toEqual(["A1 A2 A3", "B1"]);
+    });
+
+    it("goes between rows and cards with the arrows", () => {
+      press(selectCard("A2"), "ArrowLeft");
+      expect(document.activeElement).toBe(row(2));
+      press(row(2), "ArrowUp");
+      expect(document.activeElement).toBe(row(1));
+      press(row(1), "ArrowRight");
+      expect(document.activeElement).toBe(cardElement("A1"));
+    });
+
+    it("fills the selected row's first empty spot with N", () => {
+      row(2).focus();
+      press(row(2), "n");
+      expect(grid()).toEqual(["A1 A2 A3", "B1  B3"]);
+      expect(board.isTyping).toBe(true);
+    });
+
+    it("moves where the line shows when its number is dragged", () => {
+      const line = container.querySelector<HTMLElement>(".fn-drop-line");
+      const point = (type: string, target: EventTarget, y: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            buttons: type === "pointerup" ? 0 : 1,
+            pointerId: 1,
+            clientX: 10,
+            clientY: y,
+          }),
+        );
+      point("pointerdown", row(1), 0);
+      point("pointermove", document, 492);
+      expect(line?.hidden).toBe(false);
+      expect(line?.style.transform).toBe("translate(0px, 680px)");
+      expect(text()).toBe(NOTE);
+      point("pointerup", document, 492);
+      expect(grid()).toEqual(["A2 A3 A1", "- B3 B1"]);
+      expect(line?.hidden).toBe(true);
+      board.undo();
+      expect(text()).toBe(NOTE);
+    });
+
+    it("hides in the stacked list, which has no rows", () => {
+      click(row(1));
+      showPaneAt(390);
+      board.show(parseBoard(`${NOTE}## New\n`));
+      const strip = container.querySelector<HTMLElement>(".fn-rows");
+      expect(strip?.hidden).toBe(true);
+      expect(container.querySelector(".fn-row-selected")).toBeNull();
+      press(selectCard("A1"), "ArrowLeft");
+      expect(document.activeElement).toBe(cardElement("A1"));
     });
   });
 
@@ -1546,7 +1846,7 @@ describe("BeatBoard", () => {
       const place = () => cardElement("B").style.transform;
       const stacked = place();
       board.toggleSmallCards();
-      expect(place()).toBe("translate(270px, 92px)");
+      expect(place()).toBe("translate(310px, 92px)");
       board.toggleSmallCards();
       expect(place()).toBe(stacked);
     });
@@ -1607,19 +1907,37 @@ describe("BeatBoard", () => {
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
 
-    it("shows where it will land in the dragged card's color, or as a gap", () => {
-      const slot = () =>
-        container.querySelector<HTMLElement>(".fn-board-slot")?.dataset
-          .fnCardColor;
+    it("shows where it will land in the dragged card's color", () => {
       startDrag("Two");
-      expect(slot()).toBe("orange");
+      const slot = container.querySelector<HTMLElement>(".fn-board-slot");
+      expect(slot?.dataset.fnCardColor).toBe("orange");
+    });
+
+    it("fills an empty spot without moving anything else", () => {
+      board.load(parseBoard("## One\n## Two\n## %%gap%%\n## Three\n"));
+      startDrag("One");
       pointer("pointerup", document, thirdPlace);
-      press(selectCard("One"), "g");
-      const gap = cardElements()[1];
-      if (!gap) throw new Error("No gap");
+      expect(titles()).toEqual(["", "Two", "One", "Three"]);
+    });
+
+    it("doesn't pick up an empty spot", () => {
+      board.load(parseBoard("## One\n## %%gap%%\n## Three\n"));
+      const gap = cardElements()[1] ?? container;
       pointer("pointerdown", gap, 0);
       pointer("pointermove", document, thirdPlace);
-      expect(slot()).toBe("gap");
+      pointer("pointerup", document, thirdPlace);
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("offers no more rows as a card is dragged down, so the board can't run away", () => {
+      const card = startDrag("Three");
+      const height = () => (boardElement() as HTMLElement).style.height;
+      const before = height();
+      pointer("pointermove", document, 5000);
+      expect(height()).toBe(before);
+      pointer("pointerup", document, 5000);
+      expect(titles()).toEqual(["One", "Two", "", "Three"]);
+      expect(card.classList.contains("fn-card-selected")).toBe(true);
     });
 
     it("puts the card back and saves nothing when Escape cancels", () => {
@@ -1915,7 +2233,6 @@ describe("BeatBoard", () => {
       flipAll();
       press(selectCard("One"), "Delete");
       press(boardElement(), "n");
-      press(boardElement(), "Escape");
       expect(sides()).toEqual(["front"]);
     });
 
@@ -1932,7 +2249,6 @@ describe("BeatBoard", () => {
       board.show(boardOf([]));
       press(boardElement(), "F", { shiftKey: true });
       press(boardElement(), "n");
-      press(boardElement(), "Escape");
       expect(sides()).toEqual(["front"]);
     });
 

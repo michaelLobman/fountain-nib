@@ -32,10 +32,10 @@ export class DragPreview {
   moveTo(id: string, point: Point, layout: BoardLayout): boolean {
     const from = placeOf(this.columns(), id);
     if (!this.order || !from) return false;
-    const to = placeAt(layout, point, from, this.model.columns().length);
+    const to = placeAt(layout, point, this.model.columns().length);
     this.place = to;
     if (to.column === from.column && to.index === from.index) return false;
-    this.order = this.model.withCardAt(id, to);
+    this.order = this.model.withCardMoved(id, to);
     return true;
   }
 

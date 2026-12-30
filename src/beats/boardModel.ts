@@ -1,26 +1,35 @@
 import {
   EMPTY_CARD,
+  EMPTY_SPOT,
   changedCard,
+  isBlank,
+  isGap,
   normalizeBoard,
   sameItems,
   savedForm,
 } from "./boardText";
-import type { Board, BoardItem, Card, CardColor, CardFill } from "./boardText";
+import type { Board, BoardItem, Card, CardColor } from "./boardText";
 import {
   columnsOf,
-  inserted,
   isCardEntry,
+  isTaken,
   matchEntries,
   movedTo,
   nearestMatch,
   sameEntries,
   startsUnnamed,
+  withCardAt,
   withItem,
+  withRowAt,
+  withRowMoved,
   withColumnAt,
   withColumnMoved,
   withoutColumn,
+  withoutRow,
   withColumnName,
   withIdAt,
+  withSpotAt,
+  withoutTrailingSpots,
 } from "./boardEntries";
 import type { BoardColumn, BoardEntry, CardEntry } from "./boardEntries";
 import type { Place } from "./columnLayout";
@@ -48,6 +57,7 @@ export class BoardModel {
   private current: readonly BoardEntry[] = [];
   private readonly history = new UndoHistory<Snapshot>();
   private typing: Typing | null = null;
+  private addedId: string | null = null;
   private nextId = 0;
   private unnamedId = this.newId();
 
@@ -90,6 +100,7 @@ export class BoardModel {
 
   load(board: Board): void {
     this.typing = null;
+    this.addedId = null;
     this.history.clear();
     this.show(board);
   }
@@ -146,13 +157,20 @@ export class BoardModel {
     this.typing = { id, before: this.snapshot(), saved: [] };
   }
 
-  finishTyping(): void {
+  finishTyping(): { leftBlank: boolean } {
     const typing = this.typing;
-    if (!typing) return;
+    if (!typing) return { leftBlank: false };
+    const leftBlank = this.isNewAndBlank(typing.id);
     this.typing = null;
-    this.normalize();
-    this.recordTypingStep(typing);
+    this.addedId = null;
+    if (leftBlank) {
+      this.emptySpot(typing.id);
+    } else {
+      this.normalize();
+      this.recordTypingStep(typing);
+    }
     this.renewUnnamedId();
+    return { leftBlank };
   }
 
   typeInCard(id: string, text: Pick<Card, "title" | "description">): void {
@@ -170,10 +188,25 @@ export class BoardModel {
         : before;
   }
 
-  addCard(at: number, color: CardFill = EMPTY_CARD.color): string {
-    const entry = { id: this.newId(), item: { ...EMPTY_CARD, color } };
-    this.commit(inserted(this.current, at, entry));
-    return entry.id;
+  addCard(place: Place, color: CardColor = "sky"): string | null {
+    const column = this.columns()[place.column];
+    if (!column) return null;
+    const there = column.cards[place.index];
+    const id = there && !isTaken(there) ? there.id : this.newId();
+    const card = { id, item: { ...EMPTY_CARD, color } };
+    this.commit(
+      withCardAt(this.current, column, place.index, card, () => this.newId()),
+    );
+    this.addedId = id;
+    return id;
+  }
+
+  addSpot({ column: columnIndex, index }: Place): string | null {
+    const column = this.columns()[columnIndex];
+    if (!column?.cards.slice(index).some(isTaken)) return null;
+    const id = this.newId();
+    this.commit(withSpotAt(this.current, column, index, id));
+    return id;
   }
 
   addColumn(index: number): string {
@@ -183,6 +216,27 @@ export class BoardModel {
   }
 
   removeCard(id: string): void {
+    this.commit(withItem(this.current, id, EMPTY_SPOT));
+  }
+
+  isNewAndBlank(id: string): boolean {
+    const card = this.card(id);
+    return id === this.addedId && card !== undefined && isBlank(card);
+  }
+
+  discardNewCard(id: string): void {
+    this.typing = null;
+    this.addedId = null;
+    const before = this.history.last;
+    if (this.emptySpot(id) || !before) {
+      if (this.indexOf(id) !== -1) this.closeSpot(id);
+      return;
+    }
+    this.history.forgetLast();
+    this.restore(before);
+  }
+
+  closeSpot(id: string): void {
     this.commit(this.current.filter((entry) => entry.id !== id));
   }
 
@@ -196,17 +250,40 @@ export class BoardModel {
     const card = this.card(id);
     if (!card || card.color === color) return false;
     if (this.typing) this.recordTypingStep(this.typing);
+    this.addedId = null;
     this.commit(withItem(this.current, id, changedCard(card, { color })));
     if (this.typing) this.typing = { ...this.typing, before: this.snapshot() };
     return true;
   }
 
-  withCardAt(id: string, to: Place): readonly BoardEntry[] {
+  isEmptySpot(id: string | null): boolean {
+    const card = this.card(id);
+    return card !== undefined && isGap(card);
+  }
+
+  withCardMoved(id: string, to: Place): readonly BoardEntry[] {
     return movedTo(this.current, id, to, this.columnsIn, () => this.newId());
   }
 
   moveColumn(id: string, to: number): boolean {
     return this.reorder(withColumnMoved(this.current, this.columns(), id, to));
+  }
+
+  addRow(row: number): void {
+    this.commitAsWritten(
+      withRowAt(this.current, this.columns(), row, () => this.newId()),
+    );
+  }
+
+  removeRow(row: number): void {
+    this.commitAsWritten(withoutRow(this.current, this.columns(), row));
+  }
+
+  moveRow(from: number, to: number): boolean {
+    if (from === to) return false;
+    return this.reorder(
+      withRowMoved(this.current, this.columns(), from, to, () => this.newId()),
+    );
   }
 
   reorder(entries: readonly BoardEntry[]): boolean {
@@ -223,15 +300,32 @@ export class BoardModel {
     return { preamble: this.preamble, entries: this.current };
   }
 
+  // Says whether the card had filled a spot, rather than pushing others down.
+  private emptySpot(id: string): boolean {
+    const emptied = withoutTrailingSpots(
+      withItem(this.current, id, EMPTY_SPOT),
+    );
+    const { last } = this.history;
+    const before = last && withoutTrailingSpots(last.entries);
+    if (!before || !sameEntries(before, emptied)) {
+      this.current = emptied;
+      return false;
+    }
+    // These also keep the spot as it was written in the note.
+    this.current = before;
+    this.history.forgetLast();
+    return true;
+  }
+
   private commit(next: readonly BoardEntry[]): void {
     this.history.record(this.snapshot());
-    this.current = next;
+    this.current = withoutTrailingSpots(next);
     this.renewUnnamedId();
   }
 
   private commitAsWritten(next: readonly BoardEntry[]): void {
     this.history.record(this.snapshot());
-    this.current = next;
+    this.current = withoutTrailingSpots(next);
     this.normalize();
     this.renewUnnamedId();
   }

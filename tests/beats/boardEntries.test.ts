@@ -6,6 +6,7 @@ import {
   movedTo,
   placeOf,
   sameEntries,
+  withCardAt,
   withoutColumn,
 } from "../../src/beats/boardEntries";
 import type { BoardEntry } from "../../src/beats/boardEntries";
@@ -126,20 +127,38 @@ describe("movedTo", () => {
   ];
 
   function idsAfter(id: string, to: { column: number; index: number }) {
+    let spots = 0;
     return movedTo(
       list,
       id,
       to,
       (all) => columnsOf(all, "unnamed"),
-      () => "new",
+      () => `new-${String((spots += 1))}`,
     ).map((entry) => entry.id);
   }
 
   it.each([
     [{ column: 0, index: 1 }, ["# One", "B", "A", "# Two", "C", "# Three"]],
-    [{ column: 1, index: 0 }, ["# One", "B", "# Two", "A", "C", "# Three"]],
-    [{ column: 1, index: 1 }, ["# One", "B", "# Two", "C", "A", "# Three"]],
-    [{ column: 2, index: 0 }, ["# One", "B", "# Two", "C", "# Three", "A"]],
+    [
+      { column: 1, index: 0 },
+      ["# One", "new-1", "B", "# Two", "A", "C", "# Three"],
+    ],
+    [
+      { column: 1, index: 1 },
+      ["# One", "new-1", "B", "# Two", "C", "A", "# Three"],
+    ],
+    [
+      { column: 2, index: 0 },
+      ["# One", "new-1", "B", "# Two", "C", "# Three", "A"],
+    ],
+    [
+      { column: 2, index: 1 },
+      ["# One", "new-1", "B", "# Two", "C", "# Three", "new-2", "A"],
+    ],
+    [
+      { column: 0, index: 2 },
+      ["# One", "new-1", "B", "A", "# Two", "C", "# Three"],
+    ],
   ])("moves a card to %j", (to, expected) => {
     expect(idsAfter("A", to)).toEqual(expected);
   });
@@ -147,12 +166,24 @@ describe("movedTo", () => {
   it("moves a card past the last column into a new one", () => {
     expect(idsAfter("A", { column: 3, index: 0 })).toEqual([
       "# One",
+      "new-1",
       "B",
       "# Two",
       "C",
       "# Three",
-      "new",
+      "new-2",
       "A",
+    ]);
+  });
+
+  it("leaves no empty spot when a column's last card leaves it", () => {
+    expect(idsAfter("B", { column: 1, index: 1 })).toEqual([
+      "# One",
+      "A",
+      "# Two",
+      "C",
+      "B",
+      "# Three",
     ]);
   });
 
@@ -161,6 +192,28 @@ describe("movedTo", () => {
       list.map((entry) => entry.id),
     );
   });
+});
+
+describe("withCardAt", () => {
+  const spot = { id: "spot", item: { ...card(""), color: "gap" as const } };
+  const list = [...entries("A", "B"), spot, ...entries("C")];
+
+  it.each([
+    [0, ["new", "A", "B", "C"]],
+    [1, ["A", "new", "B", "C"]],
+    [2, ["A", "B", "new", "C"]],
+    [3, ["A", "B", "spot", "new", "C"]],
+    [5, ["A", "B", "spot", "C", "pad", "new"]],
+  ])(
+    "puts a card at %i, pushing others only to the next empty spot",
+    (index, ids) => {
+      const [column] = columnsOf(list, "unnamed");
+      if (!column) throw new Error("No column");
+      const added = { id: "new", item: card("New") };
+      const after = withCardAt(list, column, index, added, () => "pad");
+      expect(after.map(({ id }) => id)).toEqual(ids);
+    },
+  );
 });
 
 describe("withoutColumn", () => {

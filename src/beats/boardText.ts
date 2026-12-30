@@ -58,6 +58,12 @@ export const EMPTY_CARD: Card = {
   color: DEFAULT_CARD_COLOR,
 };
 
+export const EMPTY_SPOT: Card = {
+  title: "",
+  description: "",
+  color: GAP_FILL,
+};
+
 export const NEW_COLUMN: Column = { name: "", hidden: "\n" };
 
 const COLUMN_HEADING = /^ {0,3}#(?:[ \t](.*))?$/s;
@@ -116,6 +122,10 @@ export function isCard(item: BoardItem): item is Card {
 
 export function isGap(card: Card): boolean {
   return card.color === GAP_FILL;
+}
+
+export function isBlank(card: Card): boolean {
+  return card.title.trim() === "" && card.description.trim() === "";
 }
 
 export function singleLineTitle(title: string): string {

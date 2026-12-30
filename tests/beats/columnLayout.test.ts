@@ -20,12 +20,12 @@ describe("columns side by side", () => {
 
   it("gives every column the same fixed width, 20 apart", () => {
     expect(layout.cardWidth).toBe(300);
-    expect(layout.columns.map(({ x }) => x)).toEqual([20, 340, 660]);
-    expect(layout.width).toBe(1300);
+    expect(layout.columns.map(({ x }) => x)).toEqual([60, 380, 700]);
+    expect(layout.width).toBe(1340);
   });
 
-  it("is as tall as its longest column, with room for the add button", () => {
-    expect(layout.height).toBe(92 + 3 * 200 + 44 + 150);
+  it("is as tall as its longest column, plus an empty row", () => {
+    expect(layout.height).toBe(92 + 4 * 200 + 150);
   });
 
   it("makes every column as tall as the board, so its header stays in view", () => {
@@ -34,16 +34,27 @@ describe("columns side by side", () => {
     }
   });
 
-  it("puts Add column after the last column and Add card after each one's cards", () => {
+  it("puts Add column after the last column", () => {
     expect(layout.addColumn).toEqual({
-      x: 980,
+      x: 1020,
       y: 92,
       width: 300,
       height: 400,
     });
-    expect(layout.columns.map(({ cardsEnd }) => cardsEnd)).toEqual([
-      492, 92, 692,
+  });
+
+  it("fills every column with empty spots, down to one row past the longest", () => {
+    expect(layout.columns.map(({ spots }) => spots.map(({ y }) => y))).toEqual([
+      [492, 692],
+      [92, 292, 492, 692],
+      [692],
     ]);
+  });
+
+  it("can keep its number of rows while a card is dragged", () => {
+    const pane = { width: 1000, height: 800 };
+    const { columns } = layoutFor(pane, cards(1, 1), "normal", 4);
+    expect(columns.map(({ spots }) => spots.length)).toEqual([3, 3]);
   });
 
   it("makes Add column half the pane's height, never shorter than a card", () => {
@@ -55,11 +66,11 @@ describe("columns side by side", () => {
 
   it("stacks a column's cards under its header", () => {
     expect(cardBox(layout, { column: 0, index: 0 })).toMatchObject({
-      x: 20,
+      x: 60,
       y: 92,
     });
     expect(cardBox(layout, { column: 2, index: 1 })).toMatchObject({
-      x: 660,
+      x: 700,
       y: 292,
     });
   });
@@ -102,7 +113,11 @@ describe("columns stacked on a phone", () => {
     expect(layout.height).toBe(948 + 140 + 150);
   });
 
-  const from = { column: 0, index: 0 };
+  it("shows one thin empty spot under each column's cards", () => {
+    expect(
+      layout.columns.map(({ spots }) => spots.map(({ height }) => height)),
+    ).toEqual([[44], [44], [44]]);
+  });
 
   it.each([
     [
@@ -130,7 +145,7 @@ describe("columns stacked on a phone", () => {
       { column: 3, index: 0 },
     ],
   ])("finds the place for a card dragged to %j", (point, place) => {
-    expect(placeAt(layout, point, from, 3)).toEqual(place);
+    expect(placeAt(layout, point, 3)).toEqual(place);
   });
 
   it("keeps a card where it lands once the columns shift around it", () => {
@@ -144,7 +159,6 @@ describe("columns stacked on a phone", () => {
         place = placeAt(
           layoutFor({ width: 390, height: 800 }, cards(...shown)),
           { x: 16, y },
-          from,
           3,
         );
         return place.column !== from.column || place.index !== from.index;
@@ -158,7 +172,6 @@ describe("columns stacked on a phone", () => {
 
 describe("placeAt", () => {
   const layout = layoutFor({ width: 1000, height: 800 }, cards(2, 0, 3));
-  const from = { column: 0, index: 0 };
 
   it.each([
     [
@@ -167,7 +180,7 @@ describe("placeAt", () => {
     ],
     [
       { x: 350, y: 700 },
-      { column: 1, index: 0 },
+      { column: 1, index: 3 },
     ],
     [
       { x: 650, y: 260 },
@@ -179,25 +192,19 @@ describe("placeAt", () => {
     ],
     [
       { x: 5000, y: 5000 },
-      { column: 3, index: 0 },
+      { column: 3, index: 3 },
     ],
     [
       { x: -500, y: -500 },
       { column: 0, index: 0 },
     ],
   ])("finds the nearest place to %j", (point, place) => {
-    expect(placeAt(layout, point, from, 3)).toEqual(place);
-  });
-
-  it("never leaves a gap at the end of the card's own column", () => {
-    expect(placeAt(layout, { x: 20, y: 5000 }, from, 3)).toEqual({
-      column: 0,
-      index: 1,
-    });
+    expect(placeAt(layout, point, 3)).toEqual(place);
   });
 });
 
 const COUNTS = [3, 0, 1];
+const SLOTS = [4, 4, 4];
 
 describe("card sizes", () => {
   const WIDE = { width: 1000, height: 800 };
@@ -210,7 +217,7 @@ describe("card sizes", () => {
   ] as const)("makes %s cards %i by %i", (size, cardWidth, cardHeight) => {
     const layout = layoutFor(WIDE, cards(2, 1), size);
     expect(layout).toMatchObject({ size, cardWidth, cardHeight });
-    expect(layout.columns[1]?.x).toBe(20 + cardWidth + 20);
+    expect(layout.columns[1]?.x).toBe(60 + cardWidth + 20);
   });
 
   it("puts small cards side by side on a phone, and stacks the rest", () => {
@@ -269,25 +276,23 @@ describe("gaps", () => {
     expect(columns[1]?.y).toBe(316 + 140 + 20 + 44 + 20);
   });
 
-  it("keep a dragged card or gap where it lands in the stacked list", () => {
-    for (const dragged of ["card", "gap"] as const) {
-      for (let y = -100; y < 1000; y += 5) {
-        const others: CardShape[][] = [["gap", "card"], ["gap"]];
-        let place = { column: 0, index: 0 };
-        let moves = 0;
-        for (; moves < 6; moves++) {
-          const shown = place.column === 2 ? [...others, []] : others;
-          const shapes = shown.map((column, i) =>
-            i === place.column
-              ? inserted(column, place.index, dragged)
-              : column,
-          );
-          const to = placeAt(layoutFor(PHONE, shapes), { x: 16, y }, place, 2);
-          if (to.column === place.column && to.index === place.index) break;
-          place = to;
-        }
-        expect([dragged, y, moves < 6]).toEqual([dragged, y, true]);
+  it("keep a dragged card where it lands in the stacked list", () => {
+    for (let y = -100; y < 1000; y += 5) {
+      const others: CardShape[][] = [["gap", "card"], ["gap"]];
+      let place = { column: 0, index: 0 };
+      let moves = 0;
+      for (; moves < 6; moves++) {
+        const shown = place.column === 2 ? [...others, []] : others;
+        const shapes = shown.map((column, i) =>
+          i === place.column
+            ? inserted(column, place.index, "card" as const)
+            : column,
+        );
+        const to = placeAt(layoutFor(PHONE, shapes), { x: 16, y }, 2);
+        if (to.column === place.column && to.index === place.index) break;
+        place = to;
       }
+      expect([y, moves < 6]).toEqual([y, true]);
     }
   });
 });
@@ -311,16 +316,16 @@ describe("placeToSelect", () => {
 describe("placeToMove", () => {
   it.each([
     [{ column: 0, index: 1 }, "down", { column: 0, index: 2 }],
-    [{ column: 0, index: 2 }, "down", null],
-    [{ column: 0, index: 2 }, "right", { column: 1, index: 0 }],
+    [{ column: 0, index: 3 }, "down", null],
+    [{ column: 0, index: 2 }, "right", { column: 1, index: 2 }],
     [{ column: 2, index: 0 }, "left", { column: 1, index: 0 }],
     [{ column: 2, index: 0 }, "right", null],
   ] as const)("from %j going %s is %j", (from, direction, expected) => {
-    expect(placeToMove(COUNTS, from, direction)).toEqual(expected);
+    expect(placeToMove(SLOTS, from, direction)).toEqual(expected);
   });
 
-  it("moves past a shorter column's last card, to its end", () => {
-    expect(placeToMove([3, 1], { column: 0, index: 2 }, "right")).toEqual({
+  it("stops at a shorter column's empty spot", () => {
+    expect(placeToMove([4, 2], { column: 0, index: 2 }, "right")).toEqual({
       column: 1,
       index: 1,
     });

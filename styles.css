@@ -408,7 +408,7 @@ body.is-phone .fn-script-view {
   opacity: 0.4;
 }
 
-.fn-column-line {
+.fn-drop-line {
   position: absolute;
   left: 0;
   top: 0;
@@ -418,7 +418,7 @@ body.is-phone .fn-script-view {
   pointer-events: none;
 }
 
-.fn-column-line[hidden] {
+.fn-drop-line[hidden] {
   display: none;
 }
 
@@ -454,6 +454,75 @@ body.is-phone .fn-script-view {
   display: flex;
 }
 
+/* The row numbers stay at the left edge, over the cards scrolling sideways. */
+.fn-rows {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  width: 55px;
+  height: 100%;
+  background-color: var(--fn-board-background);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.fn-rows[hidden] {
+  display: none;
+}
+
+.fn-rows-corner {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 84px;
+  background-color: var(--fn-board-background);
+}
+
+.fn-row-header {
+  --no-tooltip: true;
+  position: absolute;
+  left: 9px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background-color: var(--fn-card-background);
+  color: var(--fn-card-placeholder-color);
+  cursor: grab;
+  outline: none;
+}
+
+.fn-row-header.fn-row-selected {
+  outline: 2px solid var(--fn-caret-color);
+  outline-offset: -2px;
+}
+
+.fn-row-header.fn-row-dragging {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: 0 12px 28px #0008;
+}
+
+.fn-row-toolbar {
+  --no-tooltip: false;
+  display: none;
+}
+
+.fn-row-selected .fn-row-toolbar {
+  display: grid;
+}
+
+.fn-row-selected .fn-row-number,
+.fn-beat-board .fn-row-last .fn-row-add-after {
+  display: none;
+}
+
+.fn-beat-board .fn-row-toolbar > button {
+  width: 42px;
+}
+
 :is(.fn-card, .fn-board-slot) {
   position: absolute;
   left: 0;
@@ -466,12 +535,6 @@ body.is-phone .fn-script-view {
   border: 2px dashed var(--fn-card-color);
   opacity: 0.6;
   pointer-events: none;
-}
-
-.fn-board-slot[data-fn-card-color="gap"] {
-  border-color: #8888;
-  background-color: #8882;
-  opacity: 1;
 }
 
 .fn-card {
@@ -500,7 +563,7 @@ body.is-phone .fn-script-view {
   outline: none;
 }
 
-.fn-card:is(.fn-card-selected, .fn-card-in-selected-column) {
+.fn-card:is(.fn-card-selected, .fn-card-in-selected-group) {
   outline: 2px solid var(--fn-caret-color);
   outline-offset: 2px;
 }
@@ -659,26 +722,51 @@ body.is-phone .fn-script-view {
   mask-image: linear-gradient(#000 60%, transparent);
 }
 
+/* An empty spot between cards. Its dashes are the .fn-spot under it. */
 .fn-card[data-fn-card-color="gap"] {
   --fn-card-tint: transparent;
-  border: 2px dashed #8888;
-}
-
-.fn-card[data-fn-card-color="gap"]:is(
-    .fn-card-selected,
-    .fn-card-in-selected-column
-  ) {
-  outline: none;
-  border-color: var(--fn-caret-color);
-}
-
-.fn-card[data-fn-card-color="gap"]:not(.fn-card-dragging) {
   box-shadow: none;
+  cursor: pointer;
 }
 
-.fn-card[data-fn-card-color="gap"]
-  :is(.fn-card-face, .fn-card-edit, .fn-card-color, .fn-card-flip) {
+.fn-card[data-fn-card-color="gap"].fn-card-in-selected-group {
+  outline: none;
+}
+
+.fn-card[data-fn-card-color="gap"].fn-card-selected {
+  outline: 2px dashed var(--fn-caret-color);
+  outline-offset: -2px;
+}
+
+.fn-card[data-fn-card-color="gap"] :is(.fn-card-face, .fn-card-toolbar) {
   display: none;
+}
+
+.fn-card-spot-plus,
+.fn-beat-board .fn-card .fn-card-close-spot {
+  display: none;
+}
+
+.fn-card-spot-plus {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: var(--fn-card-placeholder-color);
+}
+
+.fn-beat-board .fn-card .fn-card-close-spot {
+  --no-tooltip: false;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+.fn-beat-board
+  .fn-card[data-fn-card-color="gap"].fn-card-selected:not(
+    .fn-card-nothing-below
+  )
+  .fn-card-close-spot {
+  display: grid;
 }
 
 .fn-card-toolbar {
@@ -695,7 +783,7 @@ body.is-phone .fn-script-view {
   cursor: auto;
 }
 
-.fn-card.fn-card-selected .fn-card-toolbar,
+.fn-card.fn-card-selected:not([data-fn-card-color="gap"]) .fn-card-toolbar,
 .fn-card-palette {
   display: flex;
   align-items: center;
@@ -707,6 +795,13 @@ body.is-phone .fn-script-view {
   min-width: 0;
 }
 
+.fn-beat-board .fn-card-nothing-below .fn-card-toolbar > .fn-card-move-down,
+.fn-beat-board .fn-card-nothing-below .fn-card-toolbar > .fn-card-move-up,
+.fn-beat-board .fn-card-new-and-blank .fn-card-toolbar > .fn-card-move-down,
+.fn-beat-board
+  .fn-card:not(.fn-card-new-and-blank)
+  .fn-card-toolbar
+  > .fn-card-move-up,
 .fn-card.fn-card-picking .fn-card-toolbar > button,
 .fn-card:not(.fn-card-picking) .fn-card-palette {
   display: none;
@@ -727,12 +822,14 @@ body.is-phone .fn-script-view {
 }
 
 .fn-beat-board .fn-card .fn-card-delete,
-.fn-beat-board .fn-column .fn-column-delete {
+.fn-beat-board .fn-column .fn-column-delete,
+.fn-beat-board .fn-rows .fn-row-delete {
   color: var(--fn-card-delete-color);
 }
 
-/* Columns stack here, so before and after are above and below. */
-.fn-board-stacked :is(.fn-column-add-before, .fn-column-add-after) svg {
+/* Before and after are above and below for rows and stacked columns. */
+.fn-board-stacked :is(.fn-column-add-before, .fn-column-add-after) svg,
+:is(.fn-row-add-before, .fn-row-add-after) svg {
   transform: rotate(90deg);
 }
 
@@ -740,21 +837,55 @@ body.is-phone .fn-script-view {
   display: none;
 }
 
-.fn-beat-board button:is(.fn-add-card, .fn-add-gap, .fn-add-column) {
+.fn-beat-board button:is(.fn-spot, .fn-add-column) {
   position: absolute;
   width: 100%;
-  height: 44px;
   border: 2px dashed #8888;
   border-radius: 4px;
 }
 
-.fn-beat-board button.fn-add-card {
-  width: calc(100% - 52px);
+/* Every empty spot looks the same until it's pointed at. */
+.fn-beat-board button.fn-spot {
+  border-color: #8884;
 }
 
-.fn-beat-board button.fn-add-gap {
-  right: 0;
-  width: 44px;
+.fn-spot svg {
+  opacity: 0;
+}
+
+.fn-board-dragging button.fn-spot,
+.fn-beat-board button.fn-spot:focus-visible {
+  border-color: #8888;
+}
+
+.fn-spot:focus-visible svg {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .fn-beat-board button.fn-spot:hover {
+    border-color: #8888;
+  }
+
+  .fn-board:not(.fn-board-dragging) .fn-spot:hover svg {
+    opacity: 1;
+  }
+
+  .fn-board:not(.fn-board-dragging) .fn-card[data-fn-card-color="gap"]:hover {
+    border: 2px dashed #8888;
+  }
+
+  .fn-board:not(.fn-board-dragging)
+    .fn-card[data-fn-card-color="gap"]:hover
+    .fn-card-spot-plus {
+    display: block;
+  }
+
+  .fn-board:not(.fn-board-dragging)
+    .fn-card[data-fn-card-color="gap"]:not(.fn-card-nothing-below):hover
+    .fn-card-close-spot {
+    display: grid;
+  }
 }
 
 .fn-beat-board :is(.fn-card-edit, .fn-column-edit)[aria-pressed="true"] {

@@ -1,9 +1,11 @@
 import type { Point } from "./columnLayout";
 
+export type ScrollAxis = "both" | "across" | "down";
+
 export interface PressedItem {
   readonly id: string;
   readonly element: HTMLElement;
-  readonly sideways: boolean;
+  readonly scrolls: ScrollAxis;
 }
 
 export interface ItemDragHost {
@@ -26,7 +28,7 @@ interface Press {
 
 interface Drag {
   readonly id: string;
-  readonly sideways: boolean;
+  readonly scrolls: ScrollAxis;
   readonly pointerId: number;
   readonly offset: Point;
   readonly start: Point;
@@ -192,7 +194,7 @@ export class ItemDrag {
     const box = press.item.element.getBoundingClientRect();
     this.drag = {
       id: press.item.id,
-      sideways: press.item.sideways,
+      scrolls: press.item.scrolls,
       pointerId: press.pointerId,
       offset: { x: press.start.x - box.left, y: press.start.y - box.top },
       start: press.current,
@@ -229,11 +231,13 @@ export class ItemDrag {
     });
   }
 
-  private scrollTowards({ pointer, sideways }: Drag): void {
+  private scrollTowards({ pointer, scrolls }: Drag): void {
     const box = this.scroller.getBoundingClientRect();
     const { scrollLeft, scrollTop } = this.scroller;
-    const across = this.edgeStep(pointer.x, box.left, box.right);
-    const down = sideways ? 0 : this.edgeStep(pointer.y, box.top, box.bottom);
+    const across =
+      scrolls === "down" ? 0 : this.edgeStep(pointer.x, box.left, box.right);
+    const down =
+      scrolls === "across" ? 0 : this.edgeStep(pointer.y, box.top, box.bottom);
     if (across !== 0) this.scroller.scrollLeft += across;
     if (down !== 0) this.scroller.scrollTop += down;
     if (

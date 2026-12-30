@@ -1,4 +1,5 @@
 import {
+  EMPTY_SPOT,
   NEW_COLUMN,
   isCard,
   isColumn,
@@ -56,7 +57,7 @@ export function defaultColumnName(index: number): string {
 }
 
 export function countedCards(cards: readonly CardEntry[]): string {
-  const count = cards.filter(({ item }) => !isGap(item)).length;
+  const count = cards.filter(isTaken).length;
   return count === 1 ? "1 card" : `${String(count)} cards`;
 }
 
@@ -171,6 +172,27 @@ export function inserted<T>(items: readonly T[], at: number, item: T): T[] {
   return [...items.slice(0, at), item, ...items.slice(at)];
 }
 
+export function withCardAt(
+  entries: readonly BoardEntry[],
+  column: BoardColumn,
+  index: number,
+  card: CardEntry,
+  newId: () => string,
+): BoardEntry[] {
+  const cards = cardsWith(column.cards, index, card, newId);
+  return withCardsIn(entries, column, cards);
+}
+
+export function withSpotAt(
+  entries: readonly BoardEntry[],
+  column: BoardColumn,
+  index: number,
+  id: string,
+): BoardEntry[] {
+  const spot = { id, item: EMPTY_SPOT };
+  return withCardsIn(entries, column, inserted(column.cards, index, spot));
+}
+
 export function movedTo(
   entries: readonly BoardEntry[],
   id: string,
@@ -178,13 +200,149 @@ export function movedTo(
   columnsIn: (entries: readonly BoardEntry[]) => readonly BoardColumn[],
   newId: () => string,
 ): readonly BoardEntry[] {
-  const entry = entries.find((candidate) => candidate.id === id);
-  if (!entry) return entries;
-  const others = entries.filter((candidate) => candidate !== entry);
-  const start = columnsIn(others)[to.column]?.start;
-  return start === undefined
-    ? [...others, { id: newId(), item: NEW_COLUMN }, entry]
-    : inserted(others, start + to.index, entry);
+  const columns = columnsIn(entries);
+  const from = placeOf(columns, id);
+  const card = from && columns[from.column]?.cards[from.index];
+  if (!card) return entries;
+  const sameColumn = to.column === from.column;
+  if (sameColumn && to.index === from.index) return entries;
+  const own = columns[to.column];
+  if (own && sameColumn && isTaken(own.cards[to.index])) {
+    const others = own.cards.filter((other) => other !== card);
+    return withCardsIn(entries, own, inserted(others, to.index, card));
+  }
+  const left = withItem(entries, id, EMPTY_SPOT).map((entry) =>
+    entry.id === id ? { id: newId(), item: entry.item } : entry,
+  );
+  const target = columnsIn(left)[to.column];
+  return withoutTrailingSpots(
+    target
+      ? withCardAt(left, target, to.index, card, newId)
+      : [
+          ...left,
+          { id: newId(), item: NEW_COLUMN },
+          ...cardsWith([], to.index, card, newId),
+        ],
+  );
+}
+
+export function withoutTrailingSpots(
+  entries: readonly BoardEntry[],
+): BoardEntry[] {
+  let cardBelow = false;
+  return [...entries]
+    .reverse()
+    .filter((entry) => {
+      cardBelow = isCardEntry(entry) && (cardBelow || !isGap(entry.item));
+      return cardBelow || !isCardEntry(entry);
+    })
+    .reverse();
+}
+
+export function isTaken(entry: CardEntry | undefined): boolean {
+  return entry !== undefined && !isGap(entry.item);
+}
+
+// A card put on another pushes it and those below down, only as far as the
+// next empty spot, so the rows under that stay lined up.
+function cardsWith(
+  cards: readonly CardEntry[],
+  index: number,
+  card: CardEntry,
+  newId: () => string,
+): CardEntry[] {
+  const padded = paddedTo(cards, index, newId);
+  const nextSpot = padded.findIndex(
+    (entry, i) => i >= index && !isTaken(entry),
+  );
+  const others = padded.filter((_, i) => i !== nextSpot);
+  return inserted(others, index, card);
+}
+
+function withCardsIn(
+  entries: readonly BoardEntry[],
+  { start, cards }: BoardColumn,
+  next: readonly CardEntry[],
+): BoardEntry[] {
+  return [
+    ...entries.slice(0, start),
+    ...next,
+    ...entries.slice(start + cards.length),
+  ];
+}
+
+export function cardsInRow(
+  columns: readonly BoardColumn[],
+  row: number,
+): CardEntry[] {
+  return columns.flatMap(({ cards }) => cards[row] ?? []);
+}
+
+export function withRowAt(
+  entries: readonly BoardEntry[],
+  columns: readonly BoardColumn[],
+  row: number,
+  newId: () => string,
+): BoardEntry[] {
+  return withEachColumn(entries, columns, (cards) =>
+    row < cards.length
+      ? inserted(cards, row, { id: newId(), item: EMPTY_SPOT })
+      : cards,
+  );
+}
+
+export function withoutRow(
+  entries: readonly BoardEntry[],
+  columns: readonly BoardColumn[],
+  row: number,
+): BoardEntry[] {
+  return withEachColumn(entries, columns, (cards) =>
+    cards.filter((_, i) => i !== row),
+  );
+}
+
+export function withRowMoved(
+  entries: readonly BoardEntry[],
+  columns: readonly BoardColumn[],
+  from: number,
+  to: number,
+  newId: () => string,
+): BoardEntry[] {
+  return withEachColumn(entries, columns, (cards) => {
+    const rows = paddedTo(cards, Math.max(from, to) + 1, newId);
+    const moved = rows[from];
+    if (!moved) return cards;
+    return inserted(
+      rows.filter((card) => card !== moved),
+      to,
+      moved,
+    );
+  });
+}
+
+// Goes from the last column to the first, so each column's start still holds.
+function withEachColumn(
+  entries: readonly BoardEntry[],
+  columns: readonly BoardColumn[],
+  change: (cards: readonly CardEntry[]) => readonly CardEntry[],
+): BoardEntry[] {
+  return columns.reduceRight<BoardEntry[]>(
+    (changed, column) => withCardsIn(changed, column, change(column.cards)),
+    [...entries],
+  );
+}
+
+function paddedTo(
+  cards: readonly CardEntry[],
+  length: number,
+  newId: () => string,
+): CardEntry[] {
+  const missing = Math.max(0, length - cards.length);
+  const spots = Array.from({ length: missing }, () => ({
+    id: newId(),
+    item: EMPTY_SPOT,
+  }));
+  return [...cards, ...spots];
 }
 
 export function withColumnAt(

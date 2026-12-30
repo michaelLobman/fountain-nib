@@ -183,14 +183,22 @@ small cards in columns side by side. `Cmd/Ctrl+Z` undoes and `Cmd/Ctrl+Shift+Z`
 redoes, and deleting a card or column asks first. It can also be brought back
 from the notice that says it was deleted.
 
-To line up rows across columns, press `G` or use the dashed square in a card's
-toolbar to add a **gap** below it. A gap moves and deletes like a card. The dashed square beside **Add card**
-adds a gap at the end of a column.
+Every column has the same rows, like a timeline, with an **empty spot** wherever
+there's no card. Click one to write a card there, or drop a card on it; nothing
+else moves. A card dropped on another pushes it down, only as far as the next
+empty spot. Deleting a card, or moving it to another column, leaves its spot
+empty. To move the cards below a spot up into it, point at it and press the up
+arrow, or on a phone tap it and press the blank card's up arrow. To open a spot
+below a card, press `G` or the down arrow in the card's toolbar.
+
+Rows are numbered down the left side when columns are side by side. Tap a
+number to select its row, then add a row above or below it or delete it with its
+cards. Drag a number to move the whole row.
 
 The board is still a plain note: each column is a `#` heading, each card is
 a `##` heading with its description under it, and a color is a comment at
-the end of the heading (`## The deadline %%orange%%`). A gap is
-`## %%gap%%`. **Show as text** in
+the end of the heading (`## The deadline %%orange%%`). An empty
+spot above a card is `## %%gap%%`. **Show as text** in
 the board's header shows the note's text.
 
 ## Export
