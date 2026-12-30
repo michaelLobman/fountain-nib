@@ -140,7 +140,10 @@ describe("movedTo", () => {
 
   it.each([
     [{ column: 0, index: 1 }, ["# One", "B", "A", "# Two", "C", "# Three"]],
-    [{ column: 0, index: 2 }, ["# One", "B", "A", "# Two", "C", "# Three"]],
+    [
+      { column: 0, index: 2 },
+      ["# One", "B", "new-1", "A", "# Two", "C", "# Three"],
+    ],
     [{ column: 1, index: 0 }, ["# One", "B", "# Two", "A", "C", "# Three"]],
     [{ column: 1, index: 1 }, ["# One", "B", "# Two", "C", "A", "# Three"]],
     [{ column: 2, index: 0 }, ["# One", "B", "# Two", "C", "# Three", "A"]],

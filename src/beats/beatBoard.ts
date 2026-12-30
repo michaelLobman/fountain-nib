@@ -64,6 +64,7 @@ import type {
   Direction,
   Place,
   Point,
+  GridSize,
 } from "./columnLayout";
 
 export interface BeatBoardOptions {
@@ -703,7 +704,10 @@ export class BeatBoard {
     this.board.dataset.fnCardSize = this.layout.size;
     if (this.layout.size !== size) this.options.onCardSize(this.layout.size);
     this.spots.show(columns, this.layout);
-    setStyle(this.board, "width", pixels(this.layout.width));
+    // Narrowing the board mid-drag could scroll it under the pointer.
+    if (!this.isDragging) {
+      setStyle(this.board, "width", pixels(this.layout.width));
+    }
     setStyle(this.board, "height", pixels(this.layout.height));
     columns.forEach(({ cards }, column) => {
       cards.forEach(({ id }, index) => {
@@ -718,14 +722,23 @@ export class BeatBoard {
       fitCards([...this.elements.values()]);
   }
 
-  // The grid keeps its size while a card is dragged.
   private layoutOf(columns: readonly BoardColumn[]): BoardLayout {
     return layoutFor(
       this.scroller.clientWidth,
       columns.map(shapesOf),
       this.wantedSize,
-      gridFor(this.model.columns().map(shapesOf)),
+      this.gridSize(),
     );
+  }
+
+  // The grid keeps its rows while a card is dragged. It has no empty column if
+  // the card is alone in the last one, since moving there would change nothing.
+  private gridSize(): GridSize {
+    const grid = gridFor(this.model.columns().map(shapesOf));
+    const { itemId } = this.drag;
+    if (itemId === null) return grid;
+    const without = this.preview.columnsWithout(itemId);
+    return { ...grid, columns: gridFor(without.map(shapesOf)).columns };
   }
 
   private placeCard(id: string, box: Box): void {
@@ -1019,9 +1032,10 @@ export class BeatBoard {
     const columns = this.model.columns();
     const from = placeOf(columns, id);
     if (!from) return;
-    const counts = this.layout.columns.map(
-      (_, i) => (columns[i]?.cards.length ?? 0) + 1,
-    );
+    const counts = this.layout.columns.map((_, i) => {
+      const count = columns[i]?.cards.length ?? 0;
+      return i === from.column ? count : count + 1;
+    });
     const to = placeToMove(counts, from, direction);
     if (to) this.moveCard(id, to);
   }

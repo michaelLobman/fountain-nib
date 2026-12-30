@@ -954,7 +954,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
   you're typing in. It fades in where it belongs (180 ms), or appears at
   once when the device is set to reduce motion. A new card left blank is
   taken back, as if it was never added, so a stray click leaves nothing behind.
-- **Where a card lands:** on the row it's dropped on. If an empty spot is there,
+- **Where a card lands:** on the row it's dropped on, in its own column too, even
+  if that leaves an empty spot above it. The outline shows it before you let go.
+  _Why:_ for part of 2026-12-30 a drop just under its own column moved up a row,
+  so the board offered spots a card couldn't land on, most of all on a new board. If an empty spot is there,
   the card fills it; if a card is there, that card and those below move down. A
   spot further up or down stays where it is among its neighbors, because it was
   left there on purpose.
@@ -1023,7 +1026,9 @@ plugin:_ one install, and it shares the colors and how properties are read.
 - **Moving:** drag with a mouse. On touch, hold for 220 ms and then drag, so
   a quick swipe still scrolls. The other cards slide aside as it moves, and a dashed
   outline shows where it will land: in the card's own color. The rows don't grow while dragging, so the board can't scroll down
-  forever. The board scrolls when the card nears any of its edges. Picking a card up
+  forever. If the card is alone in the last column, the empty column on the right
+  hides, since moving there would change nothing. `Alt` + Down stops at the end of the
+  column. The board scrolls when the card nears any of its edges. Picking a card up
   doesn't scroll the board, and on touch the edges scroll only once the
   finger moves, so a card held and let go stays where it was. Where it lands is worked out
   without the dragged card, so holding it still never makes the cards flicker. Esc while

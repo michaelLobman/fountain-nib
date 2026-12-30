@@ -841,6 +841,33 @@ describe("BeatBoard", () => {
         expect(width()).toBe(before);
       });
 
+      it("puts a lone card in any row of its own column", () => {
+        board.load(parseBoard("## A\n"));
+        drag("A", [0, 200]);
+        const slot = container.querySelector<HTMLElement>(".fn-board-slot");
+        expect(slot?.style.transform).toBe("translate(20px, 220px)");
+        point("pointerup", document, 0, 200);
+        expect(text()).toBe("## %%gap%%\n\n## A\n");
+      });
+
+      it("hides the empty column while the last column's only card is dragged", () => {
+        const width = () => (boardElement() as HTMLElement).style.width;
+        const before = width();
+        drag("C", [980, 0]);
+        expect(spotsIn(3)).toHaveLength(0);
+        expect(width()).toBe(before);
+        point("pointerup", document, 980);
+        expect(spotsIn(3)).toHaveLength(3);
+        expect(text()).toBe(COLUMNS);
+        drag("A", [10, 0]);
+        expect(spotsIn(3)).toHaveLength(3);
+      });
+
+      it("leaves the last card of a column where it is with Alt+Down", () => {
+        press(selectCard("B"), "ArrowDown", { altKey: true });
+        expect(text()).toBe(COLUMNS);
+      });
+
       it("keeps an emptied column in place until its card is dropped", () => {
         drag("Loose", [340, 0]);
         expect(cardElement("C").style.transform).toBe("translate(660px, 20px)");
@@ -1261,7 +1288,7 @@ describe("BeatBoard", () => {
       startDrag("Three");
       pointer("pointermove", document, 5000);
       const slot = container.querySelector<HTMLElement>(".fn-board-slot");
-      expect(slot?.style.transform).toBe("translate(20px, 420px)");
+      expect(slot?.style.transform).toBe("translate(20px, 620px)");
     });
 
     it("doesn't pick up an empty spot", () => {
@@ -1279,7 +1306,7 @@ describe("BeatBoard", () => {
       pointer("pointermove", document, 5000);
       expect(height()).toBe(before);
       pointer("pointerup", document, 5000);
-      expect(titles()).toEqual(["One", "Two", "Three"]);
+      expect(titles()).toEqual(["One", "Two", "", "Three"]);
       expect(card.classList.contains("fn-card-selected")).toBe(true);
     });
 

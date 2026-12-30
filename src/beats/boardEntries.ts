@@ -232,8 +232,8 @@ export function withoutEntry(
   return entries.filter((entry) => entry.id !== id);
 }
 
-// The column a card leaves closes up. Just past its own column's end is the
-// end, since the cards there have moved up by one.
+// The column a card leaves closes up first, so the place is one in the board
+// without that card.
 export function movedTo(
   entries: readonly BoardEntry[],
   id: string,
@@ -247,15 +247,13 @@ export function movedTo(
   const card = own?.cards.find((entry) => entry.id === id);
   if (!from || !own || !card) return entries;
   const sameColumn = to.column === from.column;
-  const pastOwnEnd = sameColumn && to.index === own.cards.length;
-  const index = pastOwnEnd ? to.index - 1 : to.index;
-  if (sameColumn && index === from.index) return entries;
+  if (sameColumn && to.index === from.index) return entries;
   const isNew = to.column >= columns.length;
   const isLast = from.column === columns.length - 1;
   if (isNew && isLast && !hasOthers(own, id)) return entries;
   const left = withoutEntry(entries, id);
   return withoutTrailingSpots(
-    withCardAt(left, columnsIn(left), { ...to, index }, card, newId),
+    withCardAt(left, columnsIn(left), to, card, newId),
   );
 }
 
