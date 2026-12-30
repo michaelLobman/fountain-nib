@@ -867,13 +867,13 @@ plugin:_ one install, and it shares the colors and how properties are read.
 ### Layout
 
 - Cards stack in **columns**, side by side in story order: down the first
-  column, then down the next. On a computer columns are always 300 wide and
-  cards 180 high. The whole board scrolls both ways as one, and the column
+  column, then down the next. On a computer columns have a fixed width, set by
+  the card size. The whole board scrolls both ways as one, and the column
   headers stick to the top. There is one layout: a note with no `#` is one
   unnamed column. _Why not columns that stretch, wrap, or scroll on their
   own:_ a card stays where you left it whatever the pane's width, and one
   board with one scroll is easier to follow.
-- In a pane narrower than 600px (a phone) the columns stack into one list of
+- In a pane narrower than 600px (a phone), at the normal size, the columns stack into one list of
   full-width cards, 140 high so more fit on screen. Each column's header is
   a divider that sticks to the top until the next one reaches it, and
   **Add column** is at the end.
@@ -908,25 +908,30 @@ plugin:_ one install, and it shares the colors and how properties are read.
   renders text badly during it.
 - At the bottom of every column a muted plus in a muted dashed outline adds a
   card there (**Add card**). After the last column the same plus in an
-  outline as wide as a column and half the pane tall (on a phone, the size
-  of a card) adds an empty column (**Add column**). _Why so tall:_ its shape
+  outline as wide as a column and half the pane tall (in the stacked list, the
+  size of a card) adds an empty column (**Add column**). _Why so tall:_ its shape
   says it adds a column, not a card. An empty board is one empty column with
   both, so it needs no hint.
-- **Overview (phones):** the header's **Overview** icon shows the whole
-  board at once: columns side by side, fitted to the screen, with only their
-  names and the cards' titles, on their colors. Columns never get narrower
-  than 110px; three or more on most phones scroll sideways. Hold and drag
-  moves a card, and past the last column starts a new one, as on the board.
-  A narrow plus in a dashed outline marks that place (narrow, so the columns
-  keep their room); tapping it adds an empty column and stays in the overview.
-  Tapping a card closes the overview and shows that card, selected, at the
-  top of the screen, or as near it as the end of the board allows. There's no
-  typing, coloring, or deleting there. It isn't saved, and a new card, Flip
-  all, or opening another note closes it. A move gets no Undo notice: the card
-  can be dragged back. _Why:_ on a phone the columns are one long list, so the
-  story's shape couldn't be seen, and moving a card between acts meant a long
-  drag. Computers show the columns side by side already.
-- Nothing else is on the board: no arrows or resizing, and no other zoom.
+- **Card sizes:** small (230 by 140), normal (300 by 180), and large (460 by
+  276), with text at 0.9, 1, and 1.3 times the normal size. `-` and `=` (or
+  `+`) step through them, and the header has an icon for each, with the one
+  shown highlighted: nine boxes, four boxes, and one, so fewer boxes means
+  bigger cards. There's no pinching. _Why
+  fixed sizes and not a zoom:_ a zoom shrinks the text with the cards until
+  it can't be read, while each fixed size is chosen to be readable. Small
+  stops at 230 because the toolbar's five colors need 228.
+- A pane narrower than 600px has two sizes: normal is the stacked list, and
+  small puts the columns side by side, scrolling sideways. On a phone one
+  header icon, **List or columns**, switches between them. _Why:_ in one long
+  list the story's shape can't be seen, and moving a card between acts means
+  a long drag.
+- Resizing keeps the selected card where it is on screen, or the card nearest
+  the middle when none is selected or it's out of view, and moves it only
+  as far as needed to show it whole. Cards jump to their new size instead of
+  sliding. It stops typing, isn't an undo step, and isn't saved: a board
+  always opens at normal, as it always opens on the fronts.
+- Nothing else is on the board: no arrows between cards, and no
+  resizing one card on its own.
 
 ### Using it
 
@@ -990,7 +995,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   is hidden on an empty board; the header icon on phones and tablets
   stays, because Obsidian's view actions can't be hidden, and does nothing
   there. A board that empties goes back to the fronts.
-- **On phones and tablets** New card and Flip all (and Overview, on phones) are icons in the board's
+- **On phones and tablets** New card and Flip all are icons in the board's
   header instead of floating buttons. _Why:_ Obsidian's mobile app floats
   its own controls (new note on the right; tabs, search, and back on the
   left) over the bottom of every view, on top of ours. The header is
@@ -1000,7 +1005,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   the board scrolls when the card nears any of its edges. Picking a card up
   doesn't scroll the board, and on touch the edges scroll only once the
   finger moves, so a card held and let go stays where it was. Dragging past the last
-  column (on a phone, below it) puts the card in a new column there, in the
+  column (in the stacked list, below it) puts the card in a new column there, in the
   same undo step; dragging back takes the column away again. Esc while
   dragging puts the card back. A dropped card ends up selected, with no
   cursor.
@@ -1185,7 +1190,6 @@ src/
                 DOM), the column layout, which view a pane should switch to
                 (`paneSwitch`), and the board itself (`BeatBoard`, DOM only), with
                 the order shown while a card is dragged in `dragPreview`, the
-                phone overview in `boardOverview`, and the
                 column headers and the Add card and Add column controls in
                 `columnControls`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on

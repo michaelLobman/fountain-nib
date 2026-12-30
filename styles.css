@@ -312,6 +312,14 @@ body.is-phone .fn-script-view {
   outline: none;
 }
 
+.fn-board[data-fn-card-size="small"] {
+  font-size: 0.9em;
+}
+
+.fn-board[data-fn-card-size="large"] {
+  font-size: 1.3em;
+}
+
 .fn-column {
   position: absolute;
   pointer-events: none;
@@ -708,83 +716,13 @@ body.is-mobile .fn-beat-board :is(.fn-board-add, .fn-board-flip-all) {
   outline-offset: 2px;
 }
 
-.fn-board-in-overview .fn-board-scroller:not(.fn-overview) {
-  visibility: hidden;
-}
-
-.fn-overview {
-  outline: none;
-}
-
-.fn-overview[hidden] {
-  display: none;
-}
-
-.fn-overview-headers {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  height: 36px;
-  background-color: var(--fn-board-background);
-}
-
-.fn-overview-header {
-  position: absolute;
-  overflow: hidden;
-  font-size: 0.875em;
-  font-weight: var(--bold-weight, 700);
-  line-height: 36px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fn-beat-board button.fn-overview-card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  box-sizing: border-box;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background-color: var(--fn-card-tint);
-  box-shadow: 0 1px 3px #0005;
-  color: var(--fn-card-color);
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  transition: transform 180ms ease-out;
-}
-
-.fn-beat-board button.fn-overview-card.fn-overview-untitled {
-  color: var(--fn-card-placeholder-color);
-}
-
-.fn-beat-board button.fn-overview-card.fn-card-dragging {
-  z-index: 5;
-  transition: none;
-  box-shadow: 0 12px 28px #0008;
-}
-
-.fn-overview-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: 0.8em;
-  font-weight: var(--bold-weight, 700);
-  line-height: 1.25;
-  text-align: center;
-  white-space: normal;
-}
-
 .fn-notice-undo {
   margin-inline-start: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fn-card,
-  .fn-card[data-fn-card-side] .fn-card-face,
-  .fn-beat-board button.fn-overview-card {
+  .fn-card[data-fn-card-side] .fn-card-face {
     transition: none;
   }
 }

@@ -2,7 +2,6 @@ import { CARD_COLORS, cardColorNamed, singleLineTitle } from "./boardText";
 import type { Board, CardColor } from "./boardText";
 import { defaultColumnName, placeOf, sameEntries } from "./boardEntries";
 import { BoardModel } from "./boardModel";
-import { BoardOverview } from "./boardOverview";
 import {
   CARD_CLASS,
   COLOR_BUTTON_CLASS,
@@ -39,17 +38,27 @@ import {
   CARDS_TOP,
   MARGIN,
   ROOM_BELOW,
+  cardCenter,
+  cardNearest,
   cardPosition,
   clamp,
   layoutFor,
   placeToMove,
   placeToSelect,
+  steppedSize,
 } from "./columnLayout";
-import type { BoardLayout, Direction, Place, Point } from "./columnLayout";
+import type {
+  BoardLayout,
+  CardSize,
+  Direction,
+  Place,
+  Point,
+} from "./columnLayout";
 
 export interface BeatBoardOptions {
   readonly onChange: () => void;
   readonly onDelete: (title: string, undo: () => void) => void;
+  readonly onCardSize: (size: CardSize) => void;
   readonly mobile: boolean;
 }
 
@@ -60,13 +69,17 @@ const TYPING_CLASS = "fn-card-typing";
 const PICKING_CLASS = "fn-card-picking";
 const DRAGGING_CLASS = "fn-card-dragging";
 const PLACING_CLASS = "fn-card-placing";
-const OVERVIEW_CLASS = "fn-board-in-overview";
 const APPEAR_MS = 180;
 const ARROWS: Readonly<Record<string, Direction>> = {
   ArrowLeft: "left",
   ArrowRight: "right",
   ArrowUp: "up",
   ArrowDown: "down",
+};
+const SIZE_STEPS: Readonly<Record<string, 1 | -1>> = {
+  "-": -1,
+  "=": 1,
+  "+": 1,
 };
 const FIELD_ON: Readonly<Record<Side, Field>> = {
   front: "title",
@@ -84,6 +97,8 @@ export class BeatBoard {
   private boardSide: Side = "front";
   private flippedId: string | null = null;
   private pickingId: string | null = null;
+  private wantedSize: CardSize = "normal";
+  private paneWidth = 0;
   private layout: BoardLayout = layoutFor({ width: 0, height: 0 }, []);
   private readonly container: HTMLElement;
   private readonly scroller: HTMLElement;
@@ -92,7 +107,6 @@ export class BeatBoard {
   private readonly columns: ColumnControls;
   private readonly drag: CardDrag;
   private readonly preview: DragPreview;
-  private readonly overview: BoardOverview;
   private readonly resizeObserver: ResizeObserver;
 
   constructor(
@@ -145,20 +159,6 @@ export class BeatBoard {
         this.drop(id, cancelled);
       },
     });
-    this.overview = new BoardOverview(container, this.model, {
-      openCard: (id) => {
-        this.closeOverview();
-        this.select(id, true);
-        this.scrollToTop(id);
-      },
-      addColumn: () => {
-        this.model.addColumn();
-        this.showCommitted();
-      },
-      reorder: (order) => {
-        if (this.model.reorder(order)) this.showCommitted();
-      },
-    });
     onPress(add, () => {
       this.addCard();
     });
@@ -200,7 +200,7 @@ export class BeatBoard {
   }
 
   private get isDragging(): boolean {
-    return this.drag.cardId !== null || this.overview.isDragging;
+    return this.drag.cardId !== null;
   }
 
   get canUndo(): boolean {
@@ -216,12 +216,12 @@ export class BeatBoard {
   }
 
   load(board: Board): void {
-    this.closeOverview();
     this.abortDrag();
     const { isTyping } = this;
     this.model.load(board);
     if (isTyping) this.leaveField();
     this.showFronts();
+    this.wantedSize = "normal";
     this.render();
   }
 
@@ -248,24 +248,57 @@ export class BeatBoard {
     return true;
   }
 
-  toggleOverview(): void {
-    if (this.overview.isOpen) {
-      this.closeOverview();
-      this.focus();
-      return;
-    }
-    this.finishTyping();
-    this.container.classList.add(OVERVIEW_CLASS);
-    this.overview.open();
+  private stepCardSize(step: 1 | -1): void {
+    this.setCardSize(
+      steppedSize(this.scroller.clientWidth, this.layout.size, step),
+    );
   }
 
-  private closeOverview(): void {
-    this.overview.close();
-    this.container.classList.remove(OVERVIEW_CLASS);
+  toggleSmallCards(): void {
+    this.setCardSize(this.layout.size === "small" ? "normal" : "small");
+  }
+
+  setCardSize(size: CardSize): void {
+    if (this.isDragging) return;
+    this.wantedSize = size;
+    if (size === this.layout.size) return;
+    this.stopTyping();
+    const held = this.cardToHold();
+    const before = held && cardCenter(this.layout, held);
+    const { scrollLeft, scrollTop } = this.scroller;
+    for (const { root } of this.elements.values()) {
+      this.placeWithoutSliding(root);
+    }
+    this.arrange();
+    if (held && before) {
+      const after = cardCenter(this.layout, held);
+      this.scroller.scrollLeft = scrollLeft + after.x - before.x;
+      this.scroller.scrollTop = scrollTop + after.y - before.y;
+      this.revealPlace(held);
+    }
+    this.focus();
+  }
+
+  private cardToHold(): Place | null {
+    const { scrollLeft, scrollTop, clientWidth, clientHeight } = this.scroller;
+    const selected =
+      this.selectedId === null
+        ? null
+        : placeOf(this.model.columns(), this.selectedId);
+    if (selected) {
+      const { x, y } = cardCenter(this.layout, selected);
+      const inView =
+        clamp(x, scrollLeft, scrollLeft + clientWidth) === x &&
+        clamp(y, scrollTop, scrollTop + clientHeight) === y;
+      if (inView) return selected;
+    }
+    return cardNearest(this.layout, {
+      x: scrollLeft + clientWidth / 2,
+      y: scrollTop + clientHeight / 2,
+    });
   }
 
   addCard(): void {
-    this.closeOverview();
     this.finishTyping();
     const selected = this.model.indexOf(this.selectedId);
     this.insertCard(
@@ -292,8 +325,7 @@ export class BeatBoard {
 
   focus(): void {
     if (!this.container.contains(this.container.ownerDocument.activeElement)) {
-      if (this.overview.isOpen) this.overview.focus();
-      else this.board.focus({ preventScroll: true });
+      this.board.focus({ preventScroll: true });
     }
   }
 
@@ -410,17 +442,19 @@ export class BeatBoard {
   }
 
   flipAllCards(): void {
-    this.closeOverview();
     if (this.elements.size === 0) return;
-    const { typingId } = this.model;
-    if (typingId !== null) {
-      if (this.elements.has(typingId)) this.selectWithoutTyping(typingId);
-      else this.stopNaming();
-    }
+    this.stopTyping();
     this.pickingId = null;
     this.boardSide = opposite(this.boardSide);
     this.flippedId = null;
     this.updateClasses();
+  }
+
+  private stopTyping(): void {
+    const { typingId } = this.model;
+    if (typingId === null) return;
+    if (this.elements.has(typingId)) this.selectWithoutTyping(typingId);
+    else this.stopNaming();
   }
 
   private sideOf(id: string): Side {
@@ -513,7 +547,6 @@ export class BeatBoard {
     this.arrange();
     this.orderElements();
     fitCards(changed);
-    this.overview.render();
   }
 
   private showFronts(): void {
@@ -557,10 +590,7 @@ export class BeatBoard {
   }
 
   private onResize(): void {
-    this.overview.fitColumns();
-    const width = this.layout.cardWidth;
     this.arrange();
-    if (this.layout.cardWidth !== width) fitCards([...this.elements.values()]);
     const id = this.model.typingId;
     if (id === null) return;
     this.columns.headerOf(id)?.scrollIntoView({ block: "nearest" });
@@ -570,11 +600,18 @@ export class BeatBoard {
   }
 
   private arrange(): void {
+    const { size, cardWidth, cardHeight } = this.layout;
+    const { clientWidth: width, clientHeight: height } = this.scroller;
+    const wasHidden = this.paneWidth === 0;
+    this.paneWidth = width;
     const columns = this.preview.columns();
     this.layout = layoutFor(
-      { width: this.scroller.clientWidth, height: this.scroller.clientHeight },
+      { width, height },
       columns.map(({ cards }) => cards.length),
+      this.wantedSize,
     );
+    this.board.dataset.fnCardSize = this.layout.size;
+    if (this.layout.size !== size) this.options.onCardSize(this.layout.size);
     this.columns.show(columns);
     this.columns.place(columns, this.layout);
     setStyle(this.board, "width", pixels(this.layout.width));
@@ -584,6 +621,11 @@ export class BeatBoard {
         this.placeCard(id, cardPosition(this.layout, { column, index }));
       });
     });
+    const resized =
+      this.layout.cardWidth !== cardWidth ||
+      this.layout.cardHeight !== cardHeight;
+    if (width > 0 && (resized || wasHidden))
+      fitCards([...this.elements.values()]);
   }
 
   private placeCard(id: string, position: Point): void {
@@ -606,7 +648,10 @@ export class BeatBoard {
 
   private reveal(id: string): void {
     const place = placeOf(this.model.columns(), id);
-    if (!place) return;
+    if (place) this.revealPlace(place);
+  }
+
+  private revealPlace(place: Place): void {
     const { x, y } = cardPosition(this.layout, place);
     const { scroller } = this;
     scroller.scrollLeft = scrolledTo(
@@ -621,12 +666,6 @@ export class BeatBoard {
       y - CARDS_TOP,
       y + this.layout.cardHeight + ROOM_BELOW,
     );
-  }
-
-  private scrollToTop(id: string): void {
-    const place = placeOf(this.model.columns(), id);
-    if (!place) return;
-    this.scroller.scrollTop = cardPosition(this.layout, place).y - CARDS_TOP;
   }
 
   private appear(id: string): void {
@@ -665,7 +704,6 @@ export class BeatBoard {
   private abortDrag(): void {
     this.drag.abort();
     this.preview.finish();
-    this.overview.abortDrag();
   }
 
   private onClick(event: MouseEvent): void {
@@ -773,10 +811,6 @@ export class BeatBoard {
 
   private onKeyDown(event: KeyboardEvent): void {
     if (event.isComposing) return;
-    if (this.overview.isOpen) {
-      this.onOverviewKey(event);
-      return;
-    }
     if (this.isDragging) {
       if (event.key === "Escape") this.drag.cancel();
       return;
@@ -790,13 +824,6 @@ export class BeatBoard {
     const { typingId } = this.model;
     if (typingId !== null) this.onTypingKey(event, typingId);
     else this.onBoardKey(event);
-  }
-
-  private onOverviewKey(event: KeyboardEvent): void {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    if (this.overview.isDragging) this.overview.cancelDrag();
-    else this.toggleOverview();
   }
 
   private onTypingKey(event: KeyboardEvent, id: string): void {
@@ -845,6 +872,12 @@ export class BeatBoard {
     if (letter === "f" && event.shiftKey) {
       event.preventDefault();
       this.flipAllCards();
+      return;
+    }
+    const sizeStep = event.altKey ? undefined : SIZE_STEPS[event.key];
+    if (sizeStep) {
+      event.preventDefault();
+      this.stepCardSize(sizeStep);
       return;
     }
     const id = this.selectedId;

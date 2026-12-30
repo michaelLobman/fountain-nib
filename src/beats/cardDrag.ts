@@ -51,7 +51,6 @@ export class CardDrag {
     private readonly scroller: HTMLElement,
     private readonly board: HTMLElement,
     private readonly host: CardDragHost,
-    private readonly scrollEdge = EDGE,
   ) {
     board.addEventListener("pointerdown", (event) => {
       this.onPointerDown(event);
@@ -243,8 +242,8 @@ export class CardDrag {
   }
 
   private edgeStep(position: number, start: number, end: number): number {
-    if (position < start + this.scrollEdge) return -SCROLL_STEP;
-    return position > end - this.scrollEdge ? SCROLL_STEP : 0;
+    if (position < start + EDGE) return -SCROLL_STEP;
+    return position > end - EDGE ? SCROLL_STEP : 0;
   }
 
   private end(cancelled: boolean): void {

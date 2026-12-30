@@ -7,6 +7,7 @@ import type { Board, Card } from "../../src/beats/boardText";
 import {
   CARDS_TOP,
   cardPosition,
+  clamp,
   layoutFor,
 } from "../../src/beats/columnLayout";
 
@@ -25,6 +26,7 @@ function boardOf(cards: readonly Card[], preamble = ""): Board {
 let container: HTMLElement;
 let board: BeatBoard;
 let onChange: ReturnType<typeof vi.fn<() => void>>;
+let onCardSize: ReturnType<typeof vi.fn<BeatBoardOptions["onCardSize"]>>;
 let onDelete: ReturnType<typeof vi.fn<BeatBoardOptions["onDelete"]>>;
 
 beforeEach(() => {
@@ -33,8 +35,14 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   onChange = vi.fn<() => void>();
+  onCardSize = vi.fn<BeatBoardOptions["onCardSize"]>();
   onDelete = vi.fn<BeatBoardOptions["onDelete"]>();
-  board = new BeatBoard(container, { onChange, onDelete, mobile: false });
+  board = new BeatBoard(container, {
+    onChange,
+    onDelete,
+    onCardSize,
+    mobile: false,
+  });
   board.show(boardOf(SAMPLE));
 });
 
@@ -73,10 +81,10 @@ function titles(): string[] {
   return boardCards().map((card) => card.title);
 }
 
-function shortScroller(): HTMLElement {
+function scrollerOfHeight(height: number): HTMLElement {
   const scroller = container.querySelector<HTMLElement>(".fn-board-scroller");
   if (!scroller) throw new Error("No scroller");
-  Object.defineProperty(scroller, "clientHeight", { value: 200 });
+  Object.defineProperty(scroller, "clientHeight", { value: height });
   return scroller;
 }
 
@@ -276,6 +284,7 @@ describe("BeatBoard", () => {
         board = new BeatBoard(container, {
           onChange,
           onDelete,
+          onCardSize,
           mobile: true,
         });
         board.show(boardOf(SAMPLE));
@@ -416,7 +425,7 @@ describe("BeatBoard", () => {
 
   describe("moving with the keyboard", () => {
     it("scrolls a selected card into view, never past its top", () => {
-      const scroller = shortScroller();
+      const scroller = scrollerOfHeight(200);
       press(selectCard("Two"), "ArrowDown");
       const third = cardPosition(layoutFor({ width: 1000, height: 800 }, [3]), {
         column: 0,
@@ -851,6 +860,176 @@ describe("BeatBoard", () => {
     });
   });
 
+  describe("card sizes", () => {
+    const width = () => cardElement("One").style.width;
+
+    it("steps through three sizes with - and =, saving nothing", () => {
+      press(boardElement(), "=");
+      expect(width()).toBe("460px");
+      press(boardElement(), "=");
+      expect(width()).toBe("460px");
+      press(boardElement(), "-");
+      press(boardElement(), "-");
+      expect(width()).toBe("230px");
+      expect(onChange).not.toHaveBeenCalled();
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("goes straight to a size and reports each one shown", () => {
+      board.setCardSize("large");
+      expect(width()).toBe("460px");
+      board.setCardSize("small");
+      press(boardElement(), "=");
+      board.setCardSize("normal");
+      expect(onCardSize.mock.calls).toEqual([["large"], ["small"], ["normal"]]);
+    });
+
+    it("reports normal while a pane is too narrow for large cards", () => {
+      showPaneAt(500);
+      board.show(boardOf(SAMPLE));
+      board.setCardSize("large");
+      expect(onCardSize).not.toHaveBeenCalled();
+      expect(width()).toBe("468px");
+      board.setCardSize("normal");
+      showPaneAt(1000);
+      board.show(boardOf(SAMPLE));
+      expect(width()).toBe("300px");
+    });
+
+    it("leaves - and = to the text while typing", () => {
+      const card = cardElement("One");
+      startTyping(card);
+      press(field(card, "title"), "=");
+      expect(width()).toBe("300px");
+      expect(board.isTyping).toBe(true);
+    });
+
+    it("keeps what was typed and the card selected when resized from the header", () => {
+      const card = cardElement("Two");
+      startTyping(card);
+      type(field(card, "title"), "Second");
+      board.setCardSize("small");
+      expect(board.isTyping).toBe(false);
+      expect(titles()).toEqual(["One", "Second", "Three"]);
+      expect(card.classList.contains("fn-card-selected")).toBe(true);
+    });
+
+    describe("on a long board", () => {
+      let scroller: Element;
+      let scrolled: number;
+
+      beforeEach(() => {
+        board.load(
+          parseBoard(Array.from({ length: 20 }, () => "## A\n").join("")),
+        );
+        scroller = scrollerOfHeight(800);
+        scrolled = 0;
+        const clamped = (top: number) => clamp(top, 0, boardHeight() - 800);
+        Object.defineProperty(scroller, "scrollTop", {
+          get: () => (scrolled = clamped(scrolled)),
+          set: (top: number) => {
+            scrolled = clamped(top);
+          },
+        });
+      });
+
+      function boardHeight(): number {
+        return parseFloat((boardElement() as HTMLElement).style.height);
+      }
+
+      function middleOnScreen(index: number): number {
+        const { style } = cardElements()[index] ?? container;
+        const top = parseFloat(style.transform.split(",")[1] ?? "");
+        return top + parseFloat(style.height) / 2 - scroller.scrollTop;
+      }
+
+      it("keeps the selected card where it was on screen", () => {
+        cardElements()[10]?.focus();
+        scroller.scrollTop = 1752;
+        const before = middleOnScreen(10);
+        press(boardElement(), "=");
+        expect(middleOnScreen(10)).toBe(before);
+        press(boardElement(), "-");
+        press(boardElement(), "-");
+        expect(middleOnScreen(10)).toBe(before);
+      });
+
+      it("keeps the middle card in place when the selected one is out of view", () => {
+        cardElements()[0]?.focus();
+        scroller.scrollTop = 1742;
+        const before = middleOnScreen(10);
+        press(boardElement(), "=");
+        expect(middleOnScreen(10)).toBe(before);
+      });
+
+      it("stays at the end when a scrolled board gets shorter", () => {
+        cardElements()[19]?.focus();
+        scroller.scrollTop = 5000;
+        press(boardElement(), "-");
+        expect(scroller.scrollTop).toBe(boardHeight() - 800);
+      });
+    });
+
+    it("refits descriptions changed while the board was hidden", () => {
+      let resize = (): void => undefined;
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            resize = callback;
+          }
+          readonly observe = (): void => undefined;
+          readonly disconnect = (): void => undefined;
+        },
+      );
+      board.destroy();
+      container.replaceChildren();
+      board = new BeatBoard(container, {
+        onChange,
+        onDelete,
+        onCardSize,
+        mobile: false,
+      });
+      vi.unstubAllGlobals();
+      board.show(boardOf(SAMPLE));
+      board.setCardSize("small");
+      const scrollHeight = vi.spyOn(
+        HTMLElement.prototype,
+        "scrollHeight",
+        "get",
+      );
+      showPaneAt(0);
+      scrollHeight.mockReturnValue(0);
+      board.show(boardOf([{ ...EMPTY, title: "One", description: "New" }]));
+      const height = () =>
+        field(cardElement("One"), "description").style.height;
+      expect(height()).toBe("0px");
+      showPaneAt(1000);
+      scrollHeight.mockReturnValue(40);
+      resize();
+      expect(height()).toBe("40px");
+    });
+
+    it("switches a phone between the stacked list and small columns", () => {
+      showPaneAt(390);
+      board.load(parseBoard("# One\n## A\n# Two\n## B\n"));
+      const place = () => cardElement("B").style.transform;
+      const stacked = place();
+      board.toggleSmallCards();
+      expect(place()).toBe("translate(270px, 52px)");
+      board.toggleSmallCards();
+      expect(place()).toBe(stacked);
+    });
+
+    it("goes back to normal when a note is opened, not when it changes", () => {
+      press(boardElement(), "-");
+      board.show(boardOf([...SAMPLE, EMPTY]));
+      expect(width()).toBe("230px");
+      board.load(boardOf(SAMPLE));
+      expect(width()).toBe("300px");
+    });
+  });
+
   describe("dragging", () => {
     const thirdPlace = cardPosition(
       layoutFor({ width: 1000, height: 800 }, [3]),
@@ -912,6 +1091,12 @@ describe("BeatBoard", () => {
       expect(titles()).toEqual(["One", "Two", "Three"]);
     });
 
+    it("doesn't resize while a card is being dragged", () => {
+      const card = startDrag("One");
+      board.toggleSmallCards();
+      expect(card.style.width).toBe("300px");
+    });
+
     it("ignores undo while a card is being dragged", () => {
       press(selectCard("Three"), "Delete");
       startDrag("One");
@@ -939,7 +1124,7 @@ describe("BeatBoard", () => {
     });
 
     it("doesn't scroll the board when a card is lifted or clicked", () => {
-      const scroller = shortScroller();
+      const scroller = scrollerOfHeight(200);
       vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
         new DOMRect(-500, -500, 1000, 1000),
       );
@@ -978,7 +1163,7 @@ describe("BeatBoard", () => {
       });
 
       it("scrolls near an edge only once the held finger moves", () => {
-        const scroller = shortScroller();
+        const scroller = scrollerOfHeight(200);
         vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
           new DOMRect(0, 0, 1000, 200),
         );

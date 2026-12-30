@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  cardNearest,
   cardPosition,
   layoutFor,
-  overviewColumnWidth,
-  overviewLayout,
   placeAt,
   placeToMove,
   placeToSelect,
+  steppedSize,
 } from "../../src/beats/columnLayout";
 
 describe("columns side by side", () => {
@@ -191,24 +191,50 @@ describe("placeAt", () => {
 
 const COUNTS = [3, 0, 1];
 
-describe("the phone overview", () => {
+describe("card sizes", () => {
+  const WIDE = { width: 1000, height: 800 };
+  const PHONE = { width: 390, height: 800 };
+
   it.each([
-    [1, 314],
-    [2, 153],
-    [3, 110],
-  ])("fits %i columns to a phone, never under 110 wide", (count, width) => {
-    expect(overviewColumnWidth(390, count)).toBe(width);
+    ["small", 230, 140],
+    ["normal", 300, 180],
+    ["large", 460, 276],
+  ] as const)("makes %s cards %i by %i", (size, cardWidth, cardHeight) => {
+    const layout = layoutFor(WIDE, [2, 1], size);
+    expect(layout).toMatchObject({ size, cardWidth, cardHeight });
+    expect(layout.columns[1]?.x).toBe(20 + cardWidth + 20);
   });
 
-  it("finds the place for a card by the overview's own spacing", () => {
-    const layout = overviewLayout(116, [2, 3, 1]);
-    expect(layout.width).toBe(440);
-    expect(layout.addColumn).toEqual({ x: 384, y: 40, width: 44, height: 208 });
-    const place = { column: 1, index: 2 };
-    const from = { column: 0, index: 0 };
-    expect(placeAt(layout, cardPosition(layout, place), from, 3)).toEqual(
-      place,
-    );
+  it("puts small cards side by side on a phone, and stacks the rest", () => {
+    expect(layoutFor(PHONE, [1], "small")).toMatchObject({
+      stacked: false,
+      cardWidth: 230,
+    });
+    expect(layoutFor(PHONE, [1], "large")).toMatchObject({
+      stacked: true,
+      size: "normal",
+    });
+  });
+
+  it.each([
+    [1000, "normal", 1, "large"],
+    [1000, "large", 1, "large"],
+    [1000, "normal", -1, "small"],
+    [1000, "small", -1, "small"],
+    [390, "normal", 1, "normal"],
+    [390, "normal", -1, "small"],
+  ] as const)("in a pane %i wide, steps %s by %i to %s", (...args) => {
+    const [width, from, step, to] = args;
+    expect(steppedSize(width, from, step)).toBe(to);
+  });
+
+  it("finds the card nearest a point, and none on an empty board", () => {
+    const layout = layoutFor(WIDE, [2, 0, 1], "small");
+    expect(cardNearest(layout, { x: 400, y: 900 })).toEqual({
+      column: 0,
+      index: 1,
+    });
+    expect(cardNearest(layoutFor(WIDE, [0]), { x: 0, y: 0 })).toBeNull();
   });
 });
 

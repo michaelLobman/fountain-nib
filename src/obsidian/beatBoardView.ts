@@ -2,13 +2,27 @@ import { Notice, Platform, Scope, TextFileView } from "obsidian";
 import type { IconName, WorkspaceLeaf } from "obsidian";
 import { BeatBoard } from "../beats/beatBoard";
 import { parseBoard, writeBoard } from "../beats/boardText";
+import type { CardSize } from "../beats/columnLayout";
 import { NOTICE_DURATION_MS } from "./notices";
 
 export const BEAT_BOARD_VIEW = "fountain-nib-beat-board";
 export const BEAT_BOARD_ICON = "layout-grid";
 
+interface SizeAction {
+  readonly size: CardSize;
+  readonly icon: IconName;
+  readonly label: string;
+}
+
+const SIZE_ACTIONS: readonly SizeAction[] = [
+  { size: "small", icon: "grid-3x-3", label: "Small cards" },
+  { size: "normal", icon: "grid-2x-2", label: "Normal cards" },
+  { size: "large", icon: "square", label: "Large cards" },
+];
+
 export class BeatBoardView extends TextFileView {
   private readonly board: BeatBoard;
+  private readonly sizeActions = new Map<CardSize, HTMLElement>();
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -22,6 +36,9 @@ export class BeatBoardView extends TextFileView {
         this.requestSave();
       },
       onDelete: showDeletedNotice,
+      onCardSize: (size) => {
+        this.showCardSize(size);
+      },
     });
     this.scope = new Scope(this.app.scope);
     this.scope.register(["Mod"], "z", () => {
@@ -34,9 +51,11 @@ export class BeatBoardView extends TextFileView {
       this.showAsText(this);
     });
     if (Platform.isPhone) {
-      this.addAction("columns-3", "Overview", () => {
-        this.board.toggleOverview();
+      this.addAction("columns-3", "List or columns", () => {
+        this.board.toggleSmallCards();
       });
+    } else {
+      this.addSizeActions();
     }
     if (Platform.isMobile) {
       this.addAction("repeat", "Flip all cards", () => {
@@ -89,6 +108,23 @@ export class BeatBoardView extends TextFileView {
   protected override async onClose(): Promise<void> {
     this.board.destroy();
     await super.onClose();
+  }
+
+  private addSizeActions(): void {
+    for (const { size, icon, label } of [...SIZE_ACTIONS].reverse()) {
+      const action = this.addAction(icon, label, () => {
+        this.board.setCardSize(size);
+      });
+      this.sizeActions.set(size, action);
+    }
+    this.showCardSize("normal");
+  }
+
+  private showCardSize(shown: CardSize): void {
+    for (const [size, action] of this.sizeActions) {
+      action.toggleClass("is-active", size === shown);
+      action.setAttribute("aria-pressed", String(size === shown));
+    }
   }
 
   private hasFocus(): boolean {
