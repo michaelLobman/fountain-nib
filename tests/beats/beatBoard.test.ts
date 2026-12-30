@@ -816,6 +816,75 @@ describe("BeatBoard", () => {
       expect(text()).toBe(COLUMNS);
     });
 
+    it.each([
+      ["before", "# New\n\n# Act One"],
+      ["after", "# Act Two"],
+    ])("adds a column %s the selected one, typing its name", (side, spot) => {
+      pressButton(".fn-column-badge", column(1));
+      pressButton(`.fn-column-add-${side}`, column(1));
+      const added = side === "before" ? 1 : 2;
+      expect(document.activeElement).toBe(nameField(added));
+      press(rename(added, "New"), "Enter");
+      expect(text()).toBe(
+        side === "before"
+          ? COLUMNS.replace("# Act One", spot)
+          : COLUMNS.replace(spot, `# New\n\n${spot}`),
+      );
+      board.undo();
+      board.undo();
+      expect(text()).toBe(COLUMNS);
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("writes a # line for the unnamed column when one is added before it", () => {
+      const header = headerElement(0);
+      pressButton(".fn-column-add-before", column(0));
+      expect(text()).toBe(`#\n\n#\n\n${COLUMNS}`);
+      expect(headers().slice(0, 3)).toEqual([": 0", ": 1", "Act One: 2"]);
+      expect(headerElement(1)).toBe(header);
+      press(nameField(0), "Enter");
+      board.undo();
+      expect(text()).toBe(COLUMNS);
+    });
+
+    it("keeps the unnamed column as it is when one is added after it", () => {
+      pressButton(".fn-column-add-after", column(0));
+      expect(text()).toBe(COLUMNS.replace("# Act One", "#\n\n# Act One"));
+    });
+
+    it.each([
+      [".fn-column-add-before", 0],
+      [".fn-column-add-after", 1],
+      [".fn-add-column", 1],
+    ])("makes an empty board two columns with %s", (selector, added) => {
+      board.load(parseBoard(""));
+      pressButton(selector);
+      expect(headers()).toEqual([": 0", ": 0"]);
+      expect(document.activeElement).toBe(nameField(added));
+      expect(text()).toBe("#\n\n#\n\n");
+    });
+
+    it("keeps a name being typed when a column is added beside it", () => {
+      rename(1, "Act 1");
+      pressButton(".fn-column-add-after", column(1));
+      expect(headers().slice(1, 4)).toEqual(["Act 1: 2", ": 0", "Act Two: 0"]);
+      expect(document.activeElement).toBe(nameField(2));
+    });
+
+    it("adds a column with Shift+N after the selected card's or header's, else at the end", () => {
+      const shift = { shiftKey: true };
+      press(selectCard("A"), "N", shift);
+      expect(document.activeElement).toBe(nameField(2));
+      press(nameField(2), "Enter");
+      press(headerElement(2), "N", shift);
+      expect(document.activeElement).toBe(nameField(3));
+      press(nameField(3), "Enter");
+      press(headerElement(3), "Escape");
+      press(boardElement(), "N", shift);
+      expect(document.activeElement).toBe(nameField(6));
+      expect(titles()).toEqual(["Loose", "A", "B", "C"]);
+    });
+
     it("adds a card at the end of the column whose Add card line is pressed", () => {
       pressButton(".fn-add-card", column(1));
       expect(text()).toBe(COLUMNS.replace("## B\n", "## B\n##\n\n"));

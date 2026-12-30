@@ -964,7 +964,8 @@ plugin:_ one install, and it shares the colors and how properties are read.
   around them. It isn't one of the toolbar's colors: picking it on a
   card with text would have to hide or delete the text.
 - **Columns:** a header works like a card. One tap or click selects it, with the
-  orange outline and a toolbar holding a pencil and a red trash can, and never
+  orange outline and a toolbar holding a pencil, add before, add after, and a red trash can at
+  the far end, and never
   brings up the keyboard. The pencil, Enter, or a double-click types its name;
   Enter, Esc, the pencil again, or a click elsewhere on the header stops and
   leaves it selected. _Why not type on one click:_ that was the rule until
@@ -976,7 +977,13 @@ plugin:_ one install, and it shares the colors and how properties are read.
   name isn't written in the note, so opening a board never changes it, and
   the numbers stay in order when a column is added or deleted. Naming the first column of cards that have no `#` above them
   writes one there; clearing that name before you stop typing takes it out
-  again. **Add column** adds the column and starts typing its name. The unnamed first column has no trash can, since it has no `#` line to
+  again. **Add column** adds one at the end, add before and add after put one beside
+  the selected header's column, and `Shift+N` adds one after the selected card's
+  or header's column, or at the end if nothing is selected. Each starts typing
+  the new column's name. In the stacked list the two icons turn to show above
+  and below. A column added before cards that have no `#` above them also
+  writes a `#` for those cards, so they stay a column of their own; so does
+  adding a column to an empty board, which then has two. The unnamed first column has no trash can, since it has no `#` line to
   delete. Deleting a column removes its `#` line and the hidden text under
   it, and its cards join the column before (the next one, for the first
   column). Cards that a comment left open in its name had hidden come back. Columns can't be reordered.

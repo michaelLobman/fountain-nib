@@ -681,6 +681,11 @@ body.is-phone .fn-script-view {
   color: var(--fn-card-delete-color);
 }
 
+/* Columns stack here, so before and after are above and below. */
+.fn-board-stacked :is(.fn-column-add-before, .fn-column-add-after) svg {
+  transform: rotate(90deg);
+}
+
 .fn-beat-board .fn-column-unnamed .fn-column-delete {
   display: none;
 }

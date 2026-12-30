@@ -3,6 +3,7 @@ import { isGap } from "./boardText";
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
 import {
+  createAddColumnButton,
   createElement,
   createGapButton,
   createPencilButton,
@@ -20,6 +21,8 @@ export interface ColumnHost {
   readonly stopNaming: (id: string) => void;
   readonly removeColumn: (id: string) => void;
   readonly addColumn: () => void;
+  readonly addColumnBefore: (id: string) => void;
+  readonly addColumnAfter: (id: string) => void;
   readonly addCardTo: (id: string) => void;
   readonly addGapTo: (id: string) => void;
 }
@@ -38,6 +41,7 @@ export const HEADER_CLASS = "fn-column-header";
 const UNNAMED_CLASS = "fn-column-unnamed";
 const SELECTED_CLASS = "fn-column-selected";
 const TYPING_CLASS = "fn-column-typing";
+const STACKED_CLASS = "fn-board-stacked";
 
 export class ColumnControls {
   private readonly elements = new Map<string, ColumnElement>();
@@ -96,6 +100,7 @@ export class ColumnControls {
       element.addCard.style.top = pixels(cardsEnd);
       element.addGap.style.top = pixels(cardsEnd);
     });
+    this.board.classList.toggle(STACKED_CLASS, layout.stacked);
     placeBox(this.addColumn, layout.addColumn);
   }
 
@@ -182,16 +187,28 @@ export class ColumnControls {
       "fn-column-edit",
       "Rename column (Enter)",
     );
+    const addBefore = createAddColumnButton(doc, "before", "Add column before");
+    const addAfter = createAddColumnButton(
+      doc,
+      "after",
+      "Add column after (Shift+N)",
+    );
     const trash = createTrashButton(doc, "fn-column-delete", "Delete column");
     ignoreRepeatClicks(toolbar);
     onPress(editButton, () => {
       if (doc.activeElement === name) this.host.stopNaming(id);
       else this.focusName(id);
     });
+    onPress(addBefore, () => {
+      this.host.addColumnBefore(id);
+    });
+    onPress(addAfter, () => {
+      this.host.addColumnAfter(id);
+    });
     onPress(trash, () => {
       this.host.removeColumn(id);
     });
-    toolbar.append(editButton, trash);
+    toolbar.append(editButton, addBefore, addAfter, trash);
     return { toolbar, editButton };
   }
 

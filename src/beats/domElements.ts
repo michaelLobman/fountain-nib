@@ -4,6 +4,8 @@ const PLUS_PATH = "M10 4v12M4 10h12";
 const PENCIL_PATH = "M4 16l.8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.6 5.6l2.8 2.8";
 const TRASH_PATH =
   "M3 5h14M7.5 5V3h5v2M5 5l.8 12h8.4L15 5M8.4 8.5v5M11.6 8.5v5";
+const COLUMN_BEFORE_PATH = "M12 4h5v12h-5zM5.5 7v6M2.5 10h6";
+const COLUMN_AFTER_PATH = "M3 4h5v12H3zM14.5 7v6M11.5 10h6";
 const GAP_PATH =
   "M3 7V5h2.5M8.5 5h3M14.5 5H17v2M17 9v2M17 13v2h-2.5M11.5 15h-3M5.5 15H3v-2M3 11V9";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -103,6 +105,17 @@ export function createGapButton(
   const gap = createButton(doc, className, label);
   gap.append(createIcon(doc, 20, GAP_PATH, 1.8));
   return gap;
+}
+
+export function createAddColumnButton(
+  doc: Document,
+  side: "before" | "after",
+  label: string,
+): HTMLButtonElement {
+  const add = createButton(doc, `fn-column-add-${side}`, label);
+  const path = side === "before" ? COLUMN_BEFORE_PATH : COLUMN_AFTER_PATH;
+  add.append(createIcon(doc, 20, path, 1.8));
+  return add;
 }
 
 export function createIcon(

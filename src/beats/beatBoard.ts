@@ -158,7 +158,13 @@ export class BeatBoard {
         this.removeColumn(id);
       },
       addColumn: () => {
-        this.addColumn();
+        this.addColumn(this.model.columns().length);
+      },
+      addColumnBefore: (id) => {
+        this.addColumnBeside(id, 0);
+      },
+      addColumnAfter: (id) => {
+        this.addColumnBeside(id, 1);
       },
       addCardTo: (id) => {
         this.addCardTo(id);
@@ -431,11 +437,22 @@ export class BeatBoard {
     });
   }
 
-  private addColumn(): void {
+  private addColumn(index: number): void {
     this.finishTyping();
-    const id = this.model.addColumn();
+    const id = this.model.addColumn(index);
     this.showCommitted();
     this.columns.focusName(id);
+    this.reveal(id);
+  }
+
+  private addColumnBeside(itemId: string | null, offset: 0 | 1): void {
+    this.finishTyping();
+    const columns = this.model.columns();
+    const beside = columns.findIndex(
+      ({ id, cards }) =>
+        id === itemId || cards.some((card) => card.id === itemId),
+    );
+    this.addColumn(beside === -1 ? columns.length : beside + offset);
   }
 
   private startNaming(id: string): void {
@@ -960,9 +977,10 @@ export class BeatBoard {
     if (event.metaKey || event.ctrlKey) return;
     if (!this.isBoardTarget(event.target)) return;
     const letter = event.altKey ? "" : event.key.toLowerCase();
-    if (letter === "n" && !event.shiftKey) {
+    if (letter === "n") {
       event.preventDefault();
-      this.addCard();
+      if (event.shiftKey) this.addColumnBeside(this.selectedId, 1);
+      else this.addCard();
       return;
     }
     if (letter === "g" && !event.shiftKey) {

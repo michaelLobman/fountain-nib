@@ -182,6 +182,23 @@ export function movedTo(
     : inserted(others, start + to.index, entry);
 }
 
+export function withColumnAt(
+  entries: readonly BoardEntry[],
+  columns: readonly BoardColumn[],
+  index: number,
+  id: string,
+): BoardEntry[] {
+  const added = { id, item: NEW_COLUMN };
+  const [first] = columns;
+  if (first?.column === null && (index === 0 || first.cards.length === 0)) {
+    const written = { id: first.id, item: NEW_COLUMN };
+    const headings = index === 0 ? [added, written] : [written, added];
+    return [...headings, ...entries];
+  }
+  const next = columns[index];
+  return inserted(entries, next ? next.start - 1 : entries.length, added);
+}
+
 export function withColumnName(
   entries: readonly BoardEntry[],
   id: string,

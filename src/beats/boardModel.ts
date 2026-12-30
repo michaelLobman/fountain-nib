@@ -1,6 +1,5 @@
 import {
   EMPTY_CARD,
-  NEW_COLUMN,
   changedCard,
   normalizeBoard,
   sameItems,
@@ -17,6 +16,7 @@ import {
   sameEntries,
   startsUnnamed,
   withItem,
+  withColumnAt,
   withoutColumn,
   withColumnName,
   withIdAt,
@@ -175,10 +175,10 @@ export class BoardModel {
     return entry.id;
   }
 
-  addColumn(): string {
-    const entry = { id: this.newId(), item: NEW_COLUMN };
-    this.commit([...this.current, entry]);
-    return entry.id;
+  addColumn(index: number): string {
+    const id = this.newId();
+    this.commit(withColumnAt(this.current, this.columns(), index, id));
+    return id;
   }
 
   removeCard(id: string): void {
