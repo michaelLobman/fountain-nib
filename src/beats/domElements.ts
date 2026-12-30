@@ -10,6 +10,8 @@ const GAP_PATH =
   "M3 7V5h2.5M8.5 5h3M14.5 5H17v2M17 9v2M17 13v2h-2.5M11.5 15h-3M5.5 15H3v-2M3 11V9";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+export const DRAG_TILT = "rotate(1.5deg)";
+
 export type DomElement = Element & HTMLOrSVGElement;
 
 export function isDomElement(target: unknown): target is DomElement {

@@ -17,6 +17,7 @@ import {
   startsUnnamed,
   withItem,
   withColumnAt,
+  withColumnMoved,
   withoutColumn,
   withColumnName,
   withIdAt,
@@ -185,8 +186,10 @@ export class BoardModel {
     this.commit(this.current.filter((entry) => entry.id !== id));
   }
 
-  removeColumn(id: string): void {
-    this.commitAsWritten(withoutColumn(this.current, id, () => this.newId()));
+  removeColumn(column: BoardColumn): void {
+    this.commitAsWritten(
+      withoutColumn(this.current, column, () => this.newId()),
+    );
   }
 
   paint(id: string, color: CardColor): boolean {
@@ -200,6 +203,10 @@ export class BoardModel {
 
   withCardAt(id: string, to: Place): readonly BoardEntry[] {
     return movedTo(this.current, id, to, this.columnsIn, () => this.newId());
+  }
+
+  moveColumn(id: string, to: number): boolean {
+    return this.reorder(withColumnMoved(this.current, this.columns(), id, to));
   }
 
   reorder(entries: readonly BoardEntry[]): boolean {

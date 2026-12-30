@@ -7,6 +7,7 @@ import {
 } from "./boardText";
 import type { Board, Card, CardColor, CardFill } from "./boardText";
 import {
+  countedCards,
   defaultColumnName,
   idToSelect,
   placeOf,
@@ -37,8 +38,9 @@ import {
   showTitleText,
 } from "./cardElement";
 import type { CardElement, Side } from "./cardElement";
-import { CardDrag } from "./cardDrag";
-import type { PressedCard } from "./cardDrag";
+import { ItemDrag } from "./itemDrag";
+import type { PressedItem } from "./itemDrag";
+import { ColumnDragPreview } from "./columnDragPreview";
 import { DragPreview } from "./dragPreview";
 import {
   isDomElement,
@@ -72,6 +74,10 @@ import type {
 
 export interface BeatBoardOptions {
   readonly onChange: () => void;
+  readonly confirmDelete: (
+    what: string,
+    onAnswer: (confirmed: boolean) => void,
+  ) => void;
   readonly onDelete: (what: string, undo: () => void) => void;
   readonly onCardSize: (size: CardSize) => void;
   readonly mobile: boolean;
@@ -83,6 +89,8 @@ const SELECTED_CLASS = "fn-card-selected";
 const TYPING_CLASS = "fn-card-typing";
 const PICKING_CLASS = "fn-card-picking";
 const DRAGGING_CLASS = "fn-card-dragging";
+const IN_SELECTED_COLUMN_CLASS = "fn-card-in-selected-column";
+const MOVING_ALONG_CLASS = "fn-card-moving-along";
 const PLACING_CLASS = "fn-card-placing";
 const APPEAR_MS = 180;
 const ARROWS: Readonly<Record<string, Direction>> = {
@@ -120,8 +128,9 @@ export class BeatBoard {
   private readonly board: HTMLElement;
   private readonly flipAll: HTMLButtonElement;
   private readonly columns: ColumnControls;
-  private readonly drag: CardDrag;
+  private readonly drag: ItemDrag;
   private readonly preview: DragPreview;
+  private readonly columnPreview: ColumnDragPreview;
   private readonly resizeObserver: ResizeObserver;
 
   constructor(
@@ -136,12 +145,14 @@ export class BeatBoard {
     this.board.className = "fn-board";
     this.board.tabIndex = -1;
     this.preview = new DragPreview(this.board, this.model);
+    this.columnPreview = new ColumnDragPreview(this.board);
     const add = createAddButton(doc);
     this.flipAll = createFlipAllButton(doc);
     this.scroller.append(this.board);
     container.append(this.scroller, this.flipAll, add);
     this.columns = new ColumnControls(this.board, {
       select: (id) => {
+        if (this.drag.consumeClick()) return;
         this.finishTyping();
         this.selectInPlace(id);
       },
@@ -155,7 +166,7 @@ export class BeatBoard {
         this.selectWithoutTyping(id);
       },
       removeColumn: (id) => {
-        this.removeColumn(id);
+        this.askToRemoveColumn(id);
       },
       addColumn: () => {
         this.addColumn(this.model.columns().length);
@@ -173,9 +184,11 @@ export class BeatBoard {
         this.addGapTo(id);
       },
     });
-    this.drag = new CardDrag(this.scroller, this.board, {
-      cardAt: (target) => this.cardAt(target),
-      isControl: isCardControl,
+    this.drag = new ItemDrag(this.scroller, this.board, {
+      itemAt: (target) => this.cardAt(target) ?? this.headerAt(target),
+      isControl: (target) =>
+        isCardControl(target) ||
+        (isDomElement(target) && target.closest("button") !== null),
       canLift: (id) => this.model.typingId !== id,
       lift: (id) => {
         this.lift(id);
@@ -228,7 +241,7 @@ export class BeatBoard {
   }
 
   private get isDragging(): boolean {
-    return this.drag.cardId !== null;
+    return this.drag.itemId !== null;
   }
 
   get canUndo(): boolean {
@@ -393,6 +406,14 @@ export class BeatBoard {
     return this.model.columns().find((column) => column.id === id);
   }
 
+  private cardIdsIn(columnId: string | null): ReadonlySet<string> {
+    return new Set(this.columnOf(columnId)?.cards.map(({ id }) => id));
+  }
+
+  private columnIndexOf(id: string): number {
+    return this.model.columns().findIndex((column) => column.id === id);
+  }
+
   private isPlainCard(id: string): boolean {
     const card = this.model.card(id);
     return card !== undefined && !isGap(card);
@@ -412,6 +433,40 @@ export class BeatBoard {
   private showCommitted(): void {
     this.render();
     this.options.onChange();
+  }
+
+  private askToRemoveCard(id: string): void {
+    this.finishTyping();
+    const card = this.model.card(id);
+    if (!card) return;
+    const remove = () => {
+      this.removeCard(id);
+    };
+    if (isBlank(card)) remove();
+    else this.confirmDelete(id, describedCard(card), remove);
+  }
+
+  private askToRemoveColumn(id: string): void {
+    this.finishTyping();
+    const column = this.columnOf(id);
+    if (!column) return;
+    const remove = () => {
+      this.removeColumn(id);
+    };
+    if (!hasCards(column)) remove();
+    else {
+      const what = describedColumn(column, this.columnIndexOf(id));
+      this.confirmDelete(id, what, remove);
+    }
+  }
+
+  private confirmDelete(id: string, what: string, remove: () => void): void {
+    const asked = this.model.entries;
+    this.options.confirmDelete(what, (confirmed) => {
+      if (!sameEntries(this.model.entries, asked)) return;
+      if (confirmed) remove();
+      else this.selectInPlace(id);
+    });
   }
 
   private removeCard(id: string): void {
@@ -475,15 +530,14 @@ export class BeatBoard {
 
   private removeColumn(id: string): void {
     this.finishTyping();
-    const columns = this.model.columns();
-    const index = columns.findIndex((column) => column.id === id);
-    const column = columns[index]?.column;
-    if (!column) return;
-    this.model.removeColumn(id);
+    const index = this.columnIndexOf(id);
+    const removed = this.columnOf(id);
+    if (!removed || (!removed.column && removed.cards.length === 0)) return;
+    this.model.removeColumn(removed);
     this.showCommitted();
     this.select(null, false);
     this.board.focus({ preventScroll: true });
-    this.announceDelete(quoted(column.name || defaultColumnName(index)));
+    this.announceDelete(describedColumn(removed, index));
   }
 
   private paint(id: string, color: CardColor): void {
@@ -496,6 +550,11 @@ export class BeatBoard {
   private moveCard(id: string, to: Place): void {
     this.model.reorder(this.model.withCardAt(id, to));
     this.showCommitted();
+    this.select(id, true);
+  }
+
+  private moveColumn(id: string, to: number): void {
+    if (this.model.moveColumn(id, to)) this.showCommitted();
     this.select(id, true);
   }
 
@@ -584,20 +643,24 @@ export class BeatBoard {
   }
 
   private updateClasses(): void {
-    const dragging = this.drag.cardId;
+    const dragging = this.drag.itemId;
+    const movingAlong = this.cardIdsIn(dragging);
+    const inSelectedColumn = this.cardIdsIn(this.selectedId);
     for (const [id, element] of this.elements) {
       const { classList } = element.root;
       classList.toggle(SELECTED_CLASS, id === this.selectedId);
       classList.toggle(TYPING_CLASS, id === this.model.typingId);
       classList.toggle(PICKING_CLASS, id === this.pickingId);
       classList.toggle(DRAGGING_CLASS, id === dragging);
+      classList.toggle(MOVING_ALONG_CLASS, movingAlong.has(id));
+      classList.toggle(IN_SELECTED_COLUMN_CLASS, inSelectedColumn.has(id));
       element.editButton.setAttribute(
         "aria-pressed",
         String(id === this.model.typingId),
       );
       showSide(element, this.sideOf(id));
     }
-    this.columns.mark(this.selectedId, this.model.typingId);
+    this.columns.mark(this.selectedId, this.model.typingId, dragging);
   }
 
   private render(): void {
@@ -720,7 +783,7 @@ export class BeatBoard {
     if (!root) return;
     setStyle(root, "width", pixels(box.width));
     setStyle(root, "height", pixels(box.height));
-    if (id === this.drag.cardId) return;
+    if (id === this.drag.itemId) return;
     if (!this.placed.has(root)) this.placeWithoutSliding(root);
     setStyle(root, "transform", translate(box));
   }
@@ -740,7 +803,7 @@ export class BeatBoard {
   }
 
   private revealHeader(id: string): void {
-    const index = this.model.columns().findIndex((column) => column.id === id);
+    const index = this.columnIndexOf(id);
     const column = this.layout.columns[index];
     if (!column) return;
     const { x, y, height } = column;
@@ -787,12 +850,23 @@ export class BeatBoard {
   private lift(id: string): void {
     this.pickingId = null;
     this.finishTyping();
-    this.preview.start();
+    if (!this.columnOf(id)) this.preview.start();
     this.selectInPlace(id);
     this.arrange();
   }
 
   private dragTo(id: string, point: Point): void {
+    const header = this.columns.headerOf(id);
+    if (header) {
+      this.columnPreview.show(
+        header,
+        this.columnIndexOf(id),
+        point,
+        this.layout,
+        this.scroller.scrollTop,
+      );
+      return;
+    }
     const root = this.elements.get(id)?.root;
     if (!root) return;
     if (this.preview.moveTo(id, point, this.layout)) this.arrange();
@@ -800,6 +874,12 @@ export class BeatBoard {
   }
 
   private drop(id: string, cancelled: boolean): void {
+    if (this.columnOf(id)) {
+      const to = this.columnPreview.finish();
+      if (cancelled || to === null) this.select(id, true);
+      else this.moveColumn(id, to);
+      return;
+    }
     const order = this.preview.finish();
     if (!order) return;
     if (!cancelled && this.model.reorder(order)) this.showCommitted();
@@ -810,6 +890,7 @@ export class BeatBoard {
   private abortDrag(): void {
     this.drag.abort();
     this.preview.finish();
+    this.columnPreview.finish();
   }
 
   private onClick(event: MouseEvent): void {
@@ -832,7 +913,7 @@ export class BeatBoard {
       if (this.model.typingId === id) this.selectWithoutTyping(id);
       else this.edit(id, FIELD_ON[this.sideOf(id)]);
     } else if (target.closest(`.${DELETE_CLASS}`)) {
-      this.removeCard(id);
+      this.askToRemoveCard(id);
     } else if (target.closest(`.${FLIP_CLASS}`)) {
       this.flipCard(id);
     } else if (target.closest(`.${ADD_GAP_CLASS}`)) {
@@ -1019,8 +1100,8 @@ export class BeatBoard {
       this.board.focus();
     } else if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
-      if (this.columnOf(id)) this.removeColumn(id);
-      else this.removeCard(id);
+      if (this.columnOf(id)) this.askToRemoveColumn(id);
+      else this.askToRemoveCard(id);
     } else if (direction) {
       event.preventDefault();
       if (event.altKey) this.moveSelected(id, direction);
@@ -1034,12 +1115,25 @@ export class BeatBoard {
   }
 
   private moveSelected(id: string, direction: Direction): void {
+    if (this.columnOf(id)) {
+      this.moveSelectedColumn(id, direction);
+      return;
+    }
     const columns = this.model.columns();
     const from = placeOf(columns, id);
     if (!from) return;
     const counts = columns.map(({ cards }) => cards.length);
     const to = placeToMove(counts, from, direction);
     if (to) this.moveCard(id, to);
+  }
+
+  private moveSelectedColumn(id: string, direction: Direction): void {
+    if (this.layout.stacked || direction === "up" || direction === "down")
+      return;
+    this.moveColumn(
+      id,
+      this.columnIndexOf(id) + (direction === "left" ? -1 : 1),
+    );
   }
 
   private isBoardTarget(target: EventTarget | null): boolean {
@@ -1050,12 +1144,19 @@ export class BeatBoard {
     );
   }
 
-  private cardAt(target: EventTarget | null): PressedCard | null {
+  private cardAt(target: EventTarget | null): PressedItem | null {
     if (!isDomElement(target)) return null;
     const element = target.closest<HTMLElement>(`.${CARD_CLASS}`);
     const id = element?.dataset.id;
     if (!element || !id || !this.board.contains(element)) return null;
-    return { id, element };
+    return { id, element, sideways: false };
+  }
+
+  private headerAt(target: EventTarget | null): PressedItem | null {
+    if (!isDomElement(target) || this.layout.stacked) return null;
+    const element = target.closest<HTMLElement>(`.${HEADER_CLASS}`);
+    const id = element?.dataset.id;
+    return element && id ? { id, element, sideways: true } : null;
   }
 }
 
@@ -1066,6 +1167,21 @@ function colorOf(card: Card | undefined): CardColor | undefined {
 function describedCard(card: Card): string {
   if (isGap(card)) return "a gap";
   return card.title === "" ? "a card" : quoted(card.title);
+}
+
+function isBlank(card: Card): boolean {
+  return card.title.trim() === "" && card.description.trim() === "";
+}
+
+function hasCards({ cards }: BoardColumn): boolean {
+  return cards.some(({ item }) => !isGap(item));
+}
+
+function describedColumn(removed: BoardColumn, index: number): string {
+  const { column, cards } = removed;
+  const unnamed = column === null || column.name === "";
+  const name = quoted(unnamed ? defaultColumnName(index) : column.name);
+  return hasCards(removed) ? `${name} and its ${countedCards(cards)}` : name;
 }
 
 function quoted(name: string): string {

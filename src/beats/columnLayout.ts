@@ -53,6 +53,7 @@ const PHONE_MARGIN = 16;
 const ADD_LINE_HEIGHT = 44;
 export const MARGIN = 20;
 export const HEADER_HEIGHT = 84;
+export const HEADER_OVERHANG = 10;
 export const CARDS_TOP = HEADER_HEIGHT + 8;
 export const ROOM_BELOW = 150;
 
@@ -241,6 +242,20 @@ function columnAt(
   }
   const middle = cardTopLeft.y + height / 2;
   return [...columns, addColumn].filter(({ y }) => y <= middle).length - 1;
+}
+
+export function columnIndexAt(layout: BoardLayout, left: number): number {
+  const index = Math.round((left - MARGIN) / (layout.cardWidth + SPACING));
+  return clamp(index, 0, layout.columns.length - 1);
+}
+
+export function columnLineX(
+  layout: BoardLayout,
+  from: number,
+  to: number,
+): number {
+  const before = to > from ? to + 1 : to;
+  return MARGIN + before * (layout.cardWidth + SPACING) - SPACING / 2;
 }
 
 export function placeToSelect(

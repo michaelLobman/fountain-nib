@@ -1,5 +1,4 @@
-import { defaultColumnName } from "./boardEntries";
-import { isGap } from "./boardText";
+import { countedCards, defaultColumnName } from "./boardEntries";
 import type { BoardColumn } from "./boardEntries";
 import type { BoardLayout } from "./columnLayout";
 import {
@@ -38,9 +37,10 @@ interface ColumnElement {
 }
 
 export const HEADER_CLASS = "fn-column-header";
-const UNNAMED_CLASS = "fn-column-unnamed";
+const NOTHING_TO_DELETE_CLASS = "fn-column-nothing-to-delete";
 const SELECTED_CLASS = "fn-column-selected";
 const TYPING_CLASS = "fn-column-typing";
+const DRAGGING_CLASS = "fn-column-dragging";
 const STACKED_CLASS = "fn-board-stacked";
 
 export class ColumnControls {
@@ -73,17 +73,25 @@ export class ColumnControls {
       const shown = column?.name ?? "";
       if (name.value !== shown) name.value = shown;
       name.placeholder = defaultColumnName(i);
-      count.textContent = cardCount(cards);
+      count.textContent = countedCards(cards);
       header.setAttribute("aria-label", shown.trim() || name.placeholder);
-      root.classList.toggle(UNNAMED_CLASS, column === null);
+      root.classList.toggle(
+        NOTHING_TO_DELETE_CLASS,
+        column === null && cards.length === 0,
+      );
     }
   }
 
-  mark(selectedId: string | null, typingId: string | null): void {
+  mark(
+    selectedId: string | null,
+    typingId: string | null,
+    draggedId: string | null,
+  ): void {
     for (const [id, { root, editButton }] of this.elements) {
       const typing = id === typingId;
       root.classList.toggle(SELECTED_CLASS, id === selectedId);
       root.classList.toggle(TYPING_CLASS, typing);
+      root.classList.toggle(DRAGGING_CLASS, id === draggedId);
       editButton.setAttribute("aria-pressed", String(typing));
     }
   }
@@ -193,7 +201,11 @@ export class ColumnControls {
       "after",
       "Add column after (Shift+N)",
     );
-    const trash = createTrashButton(doc, "fn-column-delete", "Delete column");
+    const trash = createTrashButton(
+      doc,
+      "fn-column-delete",
+      "Delete column and its cards",
+    );
     ignoreRepeatClicks(toolbar);
     onPress(editButton, () => {
       if (doc.activeElement === name) this.host.stopNaming(id);
@@ -233,11 +245,6 @@ export class ColumnControls {
     });
     return badge;
   }
-}
-
-function cardCount(cards: BoardColumn["cards"]): string {
-  const count = cards.filter(({ item }) => !isGap(item)).length;
-  return count === 1 ? "1 card" : `${String(count)} cards`;
 }
 
 // The toolbar appears under the pointer when a click selects the header, so

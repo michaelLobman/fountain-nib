@@ -55,6 +55,11 @@ export function defaultColumnName(index: number): string {
   return `Column ${String(index + 1)}`;
 }
 
+export function countedCards(cards: readonly CardEntry[]): string {
+  const count = cards.filter(({ item }) => !isGap(item)).length;
+  return count === 1 ? "1 card" : `${String(count)} cards`;
+}
+
 export function placeOf(
   columns: readonly BoardColumn[],
   id: string,
@@ -199,6 +204,24 @@ export function withColumnAt(
   return inserted(entries, next ? next.start - 1 : entries.length, added);
 }
 
+export function withColumnMoved(
+  entries: readonly BoardEntry[],
+  columns: readonly BoardColumn[],
+  id: string,
+  to: number,
+): readonly BoardEntry[] {
+  const moved = columns.find((column) => column.id === id);
+  if (!moved || columns[to] === undefined || columns[to] === moved) {
+    return entries;
+  }
+  const others = columns.filter((column) => column !== moved);
+  return inserted(others, to, moved).flatMap<BoardEntry>((own, i) => {
+    const heading = { id: own.id, item: own.column ?? NEW_COLUMN };
+    const needsHeading = own.column !== null || i > 0;
+    return needsHeading ? [heading, ...own.cards] : own.cards;
+  });
+}
+
 export function withColumnName(
   entries: readonly BoardEntry[],
   id: string,
@@ -213,17 +236,14 @@ export function withColumnName(
 
 export function withoutColumn(
   entries: readonly BoardEntry[],
-  id: string,
+  { id, cards }: BoardColumn,
   newId: () => string,
 ): BoardEntry[] {
-  const others = entries.flatMap((entry) =>
-    entry.id === id ? uncoveredEntries(entry.item, newId) : [entry],
-  );
-  if (entries[0]?.id !== id) return others;
-  const next = others.findIndex((entry) => isColumn(entry.item));
-  const heading = others[next];
-  if (!heading) return others;
-  return [heading, ...others.filter((entry) => entry !== heading)];
+  const deleted = new Set(cards.map((card) => card.id));
+  return entries.flatMap((entry) => {
+    if (entry.id === id) return uncoveredEntries(entry.item, newId);
+    return deleted.has(entry.id) ? [] : [entry];
+  });
 }
 
 function uncoveredEntries(item: BoardItem, newId: () => string): BoardEntry[] {

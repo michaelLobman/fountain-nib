@@ -387,6 +387,41 @@ body.is-phone .fn-script-view {
   color: var(--fn-card-placeholder-color);
 }
 
+.fn-board:not(.fn-board-stacked)
+  .fn-column:not(.fn-column-typing)
+  .fn-column-badge {
+  cursor: grab;
+}
+
+.fn-column-dragging .fn-column-header {
+  z-index: 5;
+  background: none;
+}
+
+.fn-board .fn-column.fn-column-dragging .fn-column-badge {
+  cursor: grabbing;
+  box-shadow: 0 12px 28px #0008;
+}
+
+.fn-column-dragging > button,
+.fn-card.fn-card-moving-along {
+  opacity: 0.4;
+}
+
+.fn-column-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  border-radius: 2px;
+  background-color: var(--fn-caret-color);
+  pointer-events: none;
+}
+
+.fn-column-line[hidden] {
+  display: none;
+}
+
 .fn-beat-board .fn-column:not(.fn-column-typing) .fn-column-name {
   pointer-events: none;
 }
@@ -459,7 +494,7 @@ body.is-phone .fn-script-view {
   outline: none;
 }
 
-.fn-card.fn-card-selected {
+.fn-card:is(.fn-card-selected, .fn-card-in-selected-column) {
   outline: 2px solid var(--fn-caret-color);
   outline-offset: 2px;
 }
@@ -623,7 +658,10 @@ body.is-phone .fn-script-view {
   border: 2px dashed #8888;
 }
 
-.fn-card[data-fn-card-color="gap"].fn-card-selected {
+.fn-card[data-fn-card-color="gap"]:is(
+    .fn-card-selected,
+    .fn-card-in-selected-column
+  ) {
   outline: none;
   border-color: var(--fn-caret-color);
 }
@@ -686,7 +724,7 @@ body.is-phone .fn-script-view {
   transform: rotate(90deg);
 }
 
-.fn-beat-board .fn-column-unnamed .fn-column-delete {
+.fn-beat-board .fn-column-nothing-to-delete .fn-column-delete {
   display: none;
 }
 

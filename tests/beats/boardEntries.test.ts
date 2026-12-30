@@ -165,15 +165,15 @@ describe("movedTo", () => {
 
 describe("withoutColumn", () => {
   const list = [column("One"), ...entries("A"), column("Two"), ...entries("B")];
-  const idsWithout = (id: string) =>
-    withoutColumn(list, id, () => "new").map((entry) => entry.id);
 
-  it("leaves the cards to the column before", () => {
-    expect(idsWithout("# Two")).toEqual(["# One", "A", "B"]);
-  });
-
-  it("gives the first column's cards to the next, in story order", () => {
-    expect(idsWithout("# One")).toEqual(["# Two", "A", "B"]);
+  it.each([
+    [0, ["# Two", "B"]],
+    [1, ["# One", "A"]],
+  ])("takes column %i's cards with it", (index, left) => {
+    const removed = columnsOf(list, "unnamed")[index];
+    if (!removed) throw new Error("No column");
+    const kept = withoutColumn(list, removed, () => "new");
+    expect(kept.map((entry) => entry.id)).toEqual(left);
   });
 });
 

@@ -32,6 +32,7 @@ let container: HTMLElement;
 let board: BeatBoard;
 let onChange: ReturnType<typeof vi.fn<() => void>>;
 let onCardSize: ReturnType<typeof vi.fn<BeatBoardOptions["onCardSize"]>>;
+let confirmDelete: ReturnType<typeof vi.fn<BeatBoardOptions["confirmDelete"]>>;
 let onDelete: ReturnType<typeof vi.fn<BeatBoardOptions["onDelete"]>>;
 
 beforeEach(() => {
@@ -41,9 +42,13 @@ beforeEach(() => {
   document.body.append(container);
   onChange = vi.fn<() => void>();
   onCardSize = vi.fn<BeatBoardOptions["onCardSize"]>();
+  confirmDelete = vi.fn<BeatBoardOptions["confirmDelete"]>((_, onAnswer) => {
+    onAnswer(true);
+  });
   onDelete = vi.fn<BeatBoardOptions["onDelete"]>();
   board = new BeatBoard(container, {
     onChange,
+    confirmDelete,
     onDelete,
     onCardSize,
     mobile: false,
@@ -288,6 +293,7 @@ describe("BeatBoard", () => {
         container.replaceChildren();
         board = new BeatBoard(container, {
           onChange,
+          confirmDelete,
           onDelete,
           onCardSize,
           mobile: true,
@@ -381,6 +387,73 @@ describe("BeatBoard", () => {
       onDelete.mock.calls[0]?.[1]();
       expect(titles()).toEqual(["One", "Three"]);
       expect(boardCards()[1]?.color).toBe("orange");
+    });
+
+    describe("asking first", () => {
+      function answerLater(): (confirmed: boolean) => void {
+        let answer: ((confirmed: boolean) => void) | null = null;
+        confirmDelete.mockImplementation((_, onAnswer) => {
+          answer = onAnswer;
+        });
+        return (confirmed) => {
+          if (!answer) throw new Error("Not asked");
+          answer(confirmed);
+        };
+      }
+
+      it("deletes a card only once that's confirmed", () => {
+        const answer = answerLater();
+        press(selectCard("Two"), "Delete");
+        expect(confirmDelete).toHaveBeenCalledWith(
+          "“Two”",
+          expect.any(Function),
+        );
+        expect(titles()).toEqual(["One", "Two", "Three"]);
+        answer(true);
+        expect(titles()).toEqual(["One", "Three"]);
+      });
+
+      it("keeps the card, selected, when that's cancelled", () => {
+        const answer = answerLater();
+        press(selectCard("Two"), "Delete");
+        cardElement("Two").blur();
+        answer(false);
+        expect(titles()).toEqual(["One", "Two", "Three"]);
+        expect(document.activeElement).toBe(cardElement("Two"));
+        expect(onDelete).not.toHaveBeenCalled();
+      });
+
+      it("deletes nothing when the note changed while it was asking", () => {
+        const answer = answerLater();
+        press(selectCard("Two"), "Delete");
+        board.show(boardOf([{ ...EMPTY, title: "Other" }]));
+        answer(true);
+        expect(titles()).toEqual(["Other"]);
+      });
+
+      it("asks about a column with cards, saying how many", () => {
+        answerLater();
+        board.load(parseBoard("# One\n## A\n## B\n"));
+        const header = container.querySelector(".fn-column-header");
+        if (!header) throw new Error("No header");
+        click(header.querySelector(".fn-column-delete") ?? header);
+        expect(confirmDelete).toHaveBeenCalledWith(
+          "“One” and its 2 cards",
+          expect.any(Function),
+        );
+        expect(titles()).toEqual(["A", "B"]);
+      });
+
+      it("doesn't ask about blank cards, gaps, or columns without cards", () => {
+        board.load(parseBoard("##\n## %%gap%%\n# One\n## %%gap%%\n"));
+        for (const card of cardElements().slice(0, 2)) {
+          card.focus();
+          press(card, "Delete");
+        }
+        click(container.querySelectorAll(".fn-column-delete")[0] ?? container);
+        expect(writeBoard(board.contents())).toBe("");
+        expect(confirmDelete).not.toHaveBeenCalled();
+      });
     });
 
     it("deletes with the trash can", () => {
@@ -686,22 +759,47 @@ describe("BeatBoard", () => {
     it("leaves a selected column as it is on the keys that only cards use", () => {
       pressButton(".fn-column-badge", column(1));
       for (const key of ["1", "f"]) press(headerElement(1), key);
-      for (const key of ["ArrowLeft", "ArrowRight"]) {
-        press(headerElement(1), key, { altKey: true });
-      }
       expect(text()).toBe(COLUMNS);
       expect(isSelected(1)).toBe(true);
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it("deletes a selected column with Delete, but not the unnamed one", () => {
-      pressButton(".fn-column-badge", column(0));
-      press(headerElement(0), "Delete");
-      expect(text()).toBe(COLUMNS);
+    it("deletes a selected column and its cards with Delete, the unnamed one too", () => {
       pressButton(".fn-column-badge", column(1));
       press(headerElement(1), "Delete");
-      expect(text()).toBe(COLUMNS.replace("# Act One\n", ""));
-      expect(onDelete).toHaveBeenCalledOnce();
+      expect(text()).toBe("## Loose\n# Act Two\n# Act Three\n## C\n");
+      pressButton(".fn-column-badge", column(0));
+      press(headerElement(0), "Delete");
+      expect(text()).toBe("# Act Two\n# Act Three\n## C\n");
+      expect(onDelete).toHaveBeenLastCalledWith(
+        "“Column 1” and its 1 card",
+        expect.any(Function),
+      );
+      expect(document.activeElement).toBe(boardElement());
+      board.undo();
+      board.undo();
+      expect(text()).toBe(COLUMNS);
+    });
+
+    it("has nothing to delete on an empty board", () => {
+      board.load(parseBoard(""));
+      pressButton(".fn-column-badge", column(0));
+      press(headerElement(0), "Delete");
+      expect(onDelete).not.toHaveBeenCalled();
+      expect(board.canUndo).toBe(false);
+    });
+
+    it("outlines a selected column's cards, and only those", () => {
+      const outlined = () =>
+        cardElements()
+          .filter(({ classList }) =>
+            classList.contains("fn-card-in-selected-column"),
+          )
+          .map((card) => field(card, "title").value);
+      pressButton(".fn-column-badge", column(1));
+      expect(outlined()).toEqual(["A", "B"]);
+      selectCard("A");
+      expect(outlined()).toEqual([]);
     });
 
     it("adds cards and gaps at the top of a selected column", () => {
@@ -781,29 +879,27 @@ describe("BeatBoard", () => {
       expect(document.activeElement).toBe(name);
     });
 
-    it("deletes a column, joining its cards to the column before", () => {
-      nameField(1).focus();
-      pressButton(".fn-column-delete", column(1));
-      expect(text()).toBe(
-        "## Loose\n## A\n## B\n# Act Two\n# Act Three\n## C\n",
-      );
-      expect(board.isTyping).toBe(false);
-      expect(onDelete).toHaveBeenCalledWith("“Act One”", expect.any(Function));
-      onDelete.mock.calls[0]?.[1]();
-      expect(text()).toBe(COLUMNS);
-    });
-
-    it("joins the first column's cards to the next one when it's deleted", () => {
-      board.load(parseBoard("# Act One\nHidden\n## A\n# Act Two\n## B\n"));
+    it("deletes a column with its hidden text and gaps, as one undo step", () => {
+      const note = "# One\nHidden\n## A\n## %%gap%%\n# Two\n## B\n";
+      board.load(parseBoard(note));
+      nameField(0).focus();
       pressButton(".fn-column-delete", column(0));
-      expect(text()).toBe("# Act Two\n## A\n## B\n");
+      expect(text()).toBe("# Two\n## B\n");
+      expect(board.isTyping).toBe(false);
+      expect(onDelete).toHaveBeenCalledWith(
+        "“One” and its 1 card",
+        expect.any(Function),
+      );
+      onDelete.mock.calls[0]?.[1]();
+      expect(text()).toBe(note);
+      expect(board.canUndo).toBe(false);
     });
 
-    it("keeps the cards when the only column is deleted", () => {
+    it("leaves an empty board when the only column is deleted", () => {
       board.load(parseBoard("# Act One\n## A\n"));
       pressButton(".fn-column-delete", column(0));
-      expect(text()).toBe("## A\n");
-      expect(headers()).toEqual([": 1"]);
+      expect(text()).toBe("");
+      expect(headers()).toEqual([": 0"]);
     });
 
     it("adds an empty column at the end, typing its name", () => {
@@ -924,15 +1020,6 @@ describe("BeatBoard", () => {
       expect(text()).toBe(COLUMNS.replace("# Act One\n", ""));
     });
 
-    it("shows what the note holds when joined cards fall inside an open comment", () => {
-      board.load(parseBoard("# A\n## One\n# B\n%% open\n"));
-      pressButton(".fn-column-delete", column(0));
-      expect(titles()).toEqual([]);
-      expect(text()).toBe("# B\n%% open\n## One\n");
-      board.undo();
-      expect(titles()).toEqual(["One"]);
-    });
-
     it("keeps Add column last in Tab order", () => {
       const buttons = container.querySelectorAll(
         ".fn-add-column, .fn-add-card, .fn-column-header, .fn-card",
@@ -977,7 +1064,150 @@ describe("BeatBoard", () => {
       ]);
       expect(text()).toBe("## Loose\n# Act One\n#\n## A\n");
       pressButton(".fn-column-delete", column(2));
-      expect(onDelete).toHaveBeenCalledWith("“Column 3”", expect.any(Function));
+      expect(onDelete).toHaveBeenCalledWith(
+        "“Column 3” and its 1 card",
+        expect.any(Function),
+      );
+    });
+
+    describe("moving a column", () => {
+      const names = () => headers().map((header) => header.split(":")[0]);
+
+      function point(
+        type: string,
+        target: EventTarget,
+        clientX: number,
+        init: PointerEventInit = {},
+      ): void {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            buttons: type === "pointerup" ? 0 : 1,
+            pointerId: 1,
+            clientX,
+            clientY: 0,
+            ...init,
+          }),
+        );
+      }
+
+      function line(): HTMLElement {
+        const found = container.querySelector<HTMLElement>(".fn-column-line");
+        if (!found) throw new Error("No line");
+        return found;
+      }
+
+      it("moves with Alt and an arrow, cards and hidden text included, as one undo step", () => {
+        const note = "# One\nHidden\n## A\n## %%gap%%\n# Two\n## B\n";
+        board.load(parseBoard(note));
+        pressButton(".fn-column-badge", column(0));
+        press(headerElement(0), "ArrowRight", { altKey: true });
+        expect(text()).toBe("# Two\n## B\n# One\nHidden\n## A\n## %%gap%%\n");
+        expect(document.activeElement).toBe(headerElement(1));
+        press(headerElement(1), "ArrowRight", { altKey: true });
+        expect(names()).toEqual(["Two", "One"]);
+        board.undo();
+        expect(text()).toBe(note);
+        expect(board.canUndo).toBe(false);
+      });
+
+      it("writes a # line for the unnamed column only when it's no longer first", () => {
+        pressButton(".fn-column-badge", column(2));
+        press(headerElement(2), "ArrowLeft", { altKey: true });
+        expect(text()).toBe(
+          "## Loose\n# Act Two\n# Act One\n## A\n## B\n# Act Three\n## C\n",
+        );
+        press(headerElement(1), "ArrowLeft", { altKey: true });
+        expect(text()).toBe(
+          "# Act Two\n#\n\n## Loose\n# Act One\n## A\n## B\n# Act Three\n## C\n",
+        );
+      });
+
+      it("moves where the line shows when its header is dragged", () => {
+        const header = headerElement(1);
+        point("pointerdown", header, 0);
+        point("pointermove", document, 340);
+        expect(line().hidden).toBe(true);
+        point("pointermove", document, 660);
+        expect(line().hidden).toBe(false);
+        expect(line().style.transform).toBe("translate(968px, 0px)");
+        const along = (title: string) =>
+          cardElement(title).classList.contains("fn-card-moving-along");
+        expect(["A", "B", "C"].map(along)).toEqual([true, true, false]);
+        expect(text()).toBe(COLUMNS);
+        point("pointerup", document, 660);
+        expect(names()).toEqual(["", "Act Two", "Act One", "Act Three"]);
+        expect(headerElement(2)).toBe(header);
+        expect(isSelected(2)).toBe(true);
+        expect(header.style.transform).toBe("");
+        expect(line().hidden).toBe(true);
+        expect(along("A")).toBe(false);
+        board.undo();
+        expect(text()).toBe(COLUMNS);
+      });
+
+      it("stays put when dropped where it was or let go with Escape", () => {
+        point("pointerdown", headerElement(1), 0);
+        point("pointermove", document, 660);
+        press(headerElement(1), "Escape");
+        expect(line().hidden).toBe(true);
+        point("pointerdown", headerElement(1), 0);
+        point("pointermove", document, 340);
+        point("pointerup", document, 340);
+        expect(text()).toBe(COLUMNS);
+        expect(board.canUndo).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+      });
+
+      it("lets go when the note changes elsewhere", () => {
+        const header = headerElement(1);
+        point("pointerdown", header, 0);
+        point("pointermove", document, 660);
+        board.show(parseBoard(`${COLUMNS}## New\n`));
+        point("pointerup", document, 660);
+        expect(text()).toBe(`${COLUMNS}## New\n`);
+        expect(line().hidden).toBe(true);
+        expect(header.style.transform).toBe("");
+      });
+
+      it("doesn't start from a button or a name being typed", () => {
+        pressButton(".fn-column-badge", column(1));
+        const pencil = column(1).querySelector(".fn-column-edit");
+        if (!pencil) throw new Error("No pencil");
+        point("pointerdown", pencil, 0);
+        point("pointermove", document, 660);
+        point("pointerup", document, 660);
+        click(pencil);
+        point("pointerdown", nameField(1), 0);
+        point("pointermove", document, 660);
+        point("pointerup", document, 660);
+        expect(text()).toBe(COLUMNS);
+        expect(board.isTyping).toBe(true);
+      });
+
+      it("scrolls the board only sideways, though the header is at its top edge", () => {
+        const scroller = container.querySelector(".fn-board-scroller");
+        if (!scroller) throw new Error("No scroller");
+        vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
+          new DOMRect(0, 0, 1000, 800),
+        );
+        scroller.scrollTop = 200;
+        point("pointerdown", headerElement(1), 500, { clientY: 10 });
+        point("pointermove", document, 990, { clientY: 10 });
+        expect(scroller.scrollLeft).toBeGreaterThan(0);
+        expect(scroller.scrollTop).toBe(200);
+      });
+
+      it("is off in the stacked list", () => {
+        showPaneAt(390);
+        board.load(parseBoard(COLUMNS));
+        point("pointerdown", headerElement(1), 0);
+        point("pointermove", document, 660);
+        point("pointerup", document, 660);
+        pressButton(".fn-column-badge", column(1));
+        press(headerElement(1), "ArrowRight", { altKey: true });
+        expect(text()).toBe(COLUMNS);
+      });
     });
 
     describe("dragging past the last column", () => {
@@ -1269,6 +1499,7 @@ describe("BeatBoard", () => {
       container.replaceChildren();
       board = new BeatBoard(container, {
         onChange,
+        confirmDelete,
         onDelete,
         onCardSize,
         mobile: false,

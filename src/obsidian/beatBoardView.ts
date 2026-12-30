@@ -3,6 +3,7 @@ import type { IconName, WorkspaceLeaf } from "obsidian";
 import { BeatBoard } from "../beats/beatBoard";
 import { parseBoard, writeBoard } from "../beats/boardText";
 import type { CardSize } from "../beats/columnLayout";
+import { confirmDelete } from "./confirmDeleteModal";
 import { NOTICE_DURATION_MS } from "./notices";
 
 export const BEAT_BOARD_VIEW = "fountain-nib-beat-board";
@@ -34,6 +35,9 @@ export class BeatBoardView extends TextFileView {
       mobile: Platform.isMobile,
       onChange: () => {
         this.requestSave();
+      },
+      confirmDelete: (what, onAnswer) => {
+        void confirmDelete(this.app, what).then(onAnswer);
       },
       onDelete: showDeletedNotice,
       onCardSize: (size) => {

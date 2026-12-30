@@ -1,21 +1,22 @@
 import type { Point } from "./columnLayout";
 
-export interface PressedCard {
+export interface PressedItem {
   readonly id: string;
   readonly element: HTMLElement;
+  readonly sideways: boolean;
 }
 
-export interface CardDragHost {
-  readonly cardAt: (target: EventTarget | null) => PressedCard | null;
+export interface ItemDragHost {
+  readonly itemAt: (target: EventTarget | null) => PressedItem | null;
   readonly isControl: (target: EventTarget | null) => boolean;
   readonly canLift: (id: string) => boolean;
   readonly lift: (id: string) => void;
-  readonly moveTo: (id: string, cardTopLeft: Point) => void;
+  readonly moveTo: (id: string, topLeft: Point) => void;
   readonly drop: (id: string, cancelled: boolean) => void;
 }
 
 interface Press {
-  readonly card: PressedCard;
+  readonly item: PressedItem;
   readonly pointerId: number;
   readonly touch: boolean;
   readonly start: Point;
@@ -25,6 +26,7 @@ interface Press {
 
 interface Drag {
   readonly id: string;
+  readonly sideways: boolean;
   readonly pointerId: number;
   readonly offset: Point;
   readonly start: Point;
@@ -40,7 +42,7 @@ const EDGE = 50;
 const SCROLL_STEP = 10;
 const LIFT_BUZZ_MS = 10;
 
-export class CardDrag {
+export class ItemDrag {
   private press: Press | null = null;
   private drag: Drag | null = null;
   private skipClick = false;
@@ -50,7 +52,7 @@ export class CardDrag {
   constructor(
     private readonly scroller: HTMLElement,
     private readonly board: HTMLElement,
-    private readonly host: CardDragHost,
+    private readonly host: ItemDragHost,
   ) {
     board.addEventListener("pointerdown", (event) => {
       this.onPointerDown(event);
@@ -64,7 +66,7 @@ export class CardDrag {
     return this.board.ownerDocument.defaultView ?? window;
   }
 
-  get cardId(): string | null {
+  get itemId(): string | null {
     return this.drag?.id ?? null;
   }
 
@@ -87,12 +89,12 @@ export class CardDrag {
     if (event.button !== 0 || this.drag || this.press) return;
     this.skipClick = false;
     if (this.host.isControl(event.target)) return;
-    const card = this.host.cardAt(event.target);
-    if (!card || !this.host.canLift(card.id)) return;
+    const item = this.host.itemAt(event.target);
+    if (!item || !this.host.canLift(item.id)) return;
     const start = { x: event.clientX, y: event.clientY };
     const touch = event.pointerType === "touch";
     this.press = {
-      card,
+      item,
       pointerId: event.pointerId,
       touch,
       start,
@@ -187,9 +189,10 @@ export class CardDrag {
     if (!press) return;
     this.clearHold();
     this.press = null;
-    const box = press.card.element.getBoundingClientRect();
+    const box = press.item.element.getBoundingClientRect();
     this.drag = {
-      id: press.card.id,
+      id: press.item.id,
+      sideways: press.item.sideways,
       pointerId: press.pointerId,
       offset: { x: press.start.x - box.left, y: press.start.y - box.top },
       start: press.current,
@@ -200,8 +203,8 @@ export class CardDrag {
     if (press.touch && "vibrate" in this.view.navigator) {
       this.view.navigator.vibrate(LIFT_BUZZ_MS);
     }
-    capturePointer(press.card.element, press.pointerId);
-    this.host.lift(press.card.id);
+    capturePointer(press.item.element, press.pointerId);
+    this.host.lift(press.item.id);
     this.moveDragged();
     this.scrollNearEdges();
   }
@@ -220,17 +223,17 @@ export class CardDrag {
     this.scrollFrame = null;
     const drag = this.drag;
     if (!drag) return;
-    if (drag.canScroll) this.scrollTowards(drag.pointer);
+    if (drag.canScroll) this.scrollTowards(drag);
     this.scrollFrame = this.view.requestAnimationFrame(() => {
       this.scrollNearEdges();
     });
   }
 
-  private scrollTowards(pointer: Point): void {
+  private scrollTowards({ pointer, sideways }: Drag): void {
     const box = this.scroller.getBoundingClientRect();
     const { scrollLeft, scrollTop } = this.scroller;
     const across = this.edgeStep(pointer.x, box.left, box.right);
-    const down = this.edgeStep(pointer.y, box.top, box.bottom);
+    const down = sideways ? 0 : this.edgeStep(pointer.y, box.top, box.bottom);
     if (across !== 0) this.scroller.scrollLeft += across;
     if (down !== 0) this.scroller.scrollTop += down;
     if (

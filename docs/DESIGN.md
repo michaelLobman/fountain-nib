@@ -883,8 +883,10 @@ plugin:_ one install, and it shares the colors and how properties are read.
   covers or moves a card, and a name gets the full width, at the cost of 40px
   of the board while scrolling. A long name ends in "…". Names are 1.3em against the cards' 1.1em
   titles, so a column reads as the level above its cards.
-- Selecting a header outlines only the header. A tint behind the whole column
-  and an outline around it were both tried on 2026-12-30 and dropped.
+- Selecting a header outlines it and each card in its column, the same orange as
+  a selected card (a gap's dashes turn orange), because moving or deleting the
+  column takes them all. A tint behind the whole column and one outline around
+  it were both tried on 2026-12-30 and dropped.
 - The unnamed first column exists only while it holds cards (or the note has
   no `#`). While its last card is being dragged it stays, so the other
   columns don't shift under the card.
@@ -969,9 +971,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   brings up the keyboard. The pencil, Enter, or a double-click types its name;
   Enter, Esc, the pencil again, or a click elsewhere on the header stops and
   leaves it selected. _Why not type on one click:_ that was the rule until
-  2026-12-30, but it made cards and columns work differently, and the header
-  will be what you drag to move a column. The toolbar appears under the
-  pointer, so it ignores the second click of a double-click, which would
+  2026-12-30, but it made cards and columns work differently, and the header is also what you drag to move a column. The toolbar appears under the pointer, so it ignores the second click of a double-click, which would
   otherwise delete the column. A column with no name is called
   **Column 1**, **Column 2**, and so on, by its place on the board. That
   name isn't written in the note, so opening a board never changes it, and
@@ -983,10 +983,22 @@ plugin:_ one install, and it shares the colors and how properties are read.
   the new column's name. In the stacked list the two icons turn to show above
   and below. A column added before cards that have no `#` above them also
   writes a `#` for those cards, so they stay a column of their own; so does
-  adding a column to an empty board, which then has two. The unnamed first column has no trash can, since it has no `#` line to
-  delete. Deleting a column removes its `#` line and the hidden text under
-  it, and its cards join the column before (the next one, for the first
-  column). Cards that a comment left open in its name had hidden come back. Columns can't be reordered.
+  adding a column to an empty board, which then has two. Deleting a column deletes its cards and gaps too, along with its `#` line
+  and the hidden text under it, as one undo step, and the notice says how many
+  cards went. _Why:_ the outlined cards say they go with it. Until 2026-12-30
+  they joined the column before. Nothing is selected afterwards, so pressing
+  Delete again can't take the next column. An empty board's one column has no
+  trash can. Cards that a comment left open in its name had hidden come back.
+- **Moving a column:** drag it by its header (on touch, hold first), or press
+  `Alt/Option`+Left or Right on a selected header. The header follows the
+  pointer while the column's cards fade in place, and an orange line shows where
+  it will land. Dropping it moves its cards, gaps, and hidden text with it, as
+  one undo step; Esc puts it back. Near the board's sides the board scrolls, but
+  only sideways: the header is already at the top edge. The buttons and a name
+  being typed don't start a drag. If the cards with no `#` above them stop being
+  the first column, a `#` is written for them. It's off in the stacked list,
+  where columns aren't side by side. _Why a line and not columns sliding aside,
+  as cards do:_ whole columns shifting under the pointer is too much movement.
 - **Selecting:** one tap or click selects a card, with an orange outline
   (the caret's color) and its toolbar, and never brings up the keyboard.
   Tapping the empty board deselects. On a computer a click never scrolls the
@@ -1011,7 +1023,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   at the same height in the next column that has cards, or its last card.
   `Alt/Option` + arrows move the selected card the same way, but into the very next column, empty or not. From a header, Down selects the
   first card, and Left and Right the next header, empty columns included.
-- **Selected header:** Enter types its name, Delete or Backspace deletes the column, and Esc deselects.
+- **Selected header:** Enter types its name, Delete or Backspace deletes the column and its cards, and Esc deselects.
 - **Selected card:** Enter types on the side shown, `F` flips it, Delete or
   Backspace deletes it, `1` to `5` color it, and Esc deselects.
 - **Toolbar:** a slim strip along the selected card's bottom edge, on both
@@ -1058,14 +1070,17 @@ plugin:_ one install, and it shares the colors and how properties are read.
   It's routed through the view's keyboard scope, and only acts while focus
   is on the board (not, say, in the tab's title) and no card is being
   dragged.
-- **Deleting:** a deleted card or column goes at once, with no question, and a
-  notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
+- **Deleting:** the trash can and the Delete key ask first, on computers and
+  phones: **Delete "Title"?**, with **Cancel** and **Delete** (Enter deletes,
+  Esc cancels). A blank card, a gap, and a column with no cards go at once,
+  since nothing is lost. If the note changes while it's asking, nothing is
+  deleted. _Why ask:_ until 2026-12-30 nothing did, but a column now takes its
+  cards with it, and cards ask too so both are safe. Then a notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
   The button undoes the deletion only while it's still the last change
   to the board; after anything else, it does nothing. _Why:_ a phone has
   no `Cmd/Ctrl+Z`, so without it one tap on the trash can lost a card and
   its description for good. A notice was chosen over an Undo icon in the
-  header (crowded, and it can't hide when there's nothing to undo) and over
-  asking before every delete on phones.
+  header (crowded, and it can't hide when there's nothing to undo) and, at the time, over asking first.
 - **Saving:** every change asks Obsidian to save (`requestSave`, its usual
   debounce, as in the editor). While a card is being dragged, a save writes
   the order from before the drag, so a cancelled drag never reaches the
@@ -1208,7 +1223,7 @@ He loses a page to autoformatting.
 - Clicks and keys are checked with a duck-typed element test
   (`beats/domElements.ts`) rather than `instanceof`, because a board in a
   popout window has that window's element classes.
-- Not in this version: reordering columns, column colors or
+- Not in this version: column colors or
   descriptions, reordering a script's scenes from cards, free placement, links
   between cards, and turning beats into scenes.
 
@@ -1224,7 +1239,8 @@ src/
                 columns, the board's cards, undo and typing sessions (`BoardModel`, no
                 DOM), the column layout, which view a pane should switch to
                 (`paneSwitch`), and the board itself (`BeatBoard`, DOM only), with
-                the order shown while a card is dragged in `dragPreview`, the
+                dragging in `itemDrag`, what's shown while a card or column is
+                dragged in `dragPreview` and `columnDragPreview`, the
                 column headers and the Add card and Add column controls in
                 `columnControls`.
   editor/       CodeMirror only, no Obsidian imports: decorations and capitals on

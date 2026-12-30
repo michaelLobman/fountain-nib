@@ -3,9 +3,7 @@ import type { BoardColumn, BoardEntry } from "./boardEntries";
 import type { BoardModel } from "./boardModel";
 import { cardBox, placeAt } from "./columnLayout";
 import type { BoardLayout, Place, Point } from "./columnLayout";
-import { createElement, pixels, translate } from "./domElements";
-
-const DRAG_TILT = "rotate(1.5deg)";
+import { DRAG_TILT, createElement, pixels, translate } from "./domElements";
 
 export class DragPreview {
   private readonly slot: HTMLElement;
