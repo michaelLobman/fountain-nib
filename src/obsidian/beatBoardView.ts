@@ -51,9 +51,9 @@ export class BeatBoardView extends TextFileView {
     this.scope.register(["Mod"], "z", () => {
       return !(this.hasFocus() && this.board.undo());
     });
-    this.scope.register(["Mod", "Shift"], "z", () => {
-      return !(this.hasFocus() && this.board.redo());
-    });
+    const redo = () => !(this.hasFocus() && this.board.redo());
+    this.scope.register(["Mod", "Shift"], "z", redo);
+    this.scope.register(["Mod"], "y", redo);
     this.addAction("file-text", "Show as text", () => {
       this.showAsText(this);
     });
@@ -172,12 +172,15 @@ export class BeatBoardView extends TextFileView {
   }
 }
 
-function showDeletedNotice(what: string, undo: () => void): void {
+function showDeletedNotice(what: string, undo: () => void): () => void {
   const message = createFragment((fragment) => {
     fragment.appendText(`Deleted ${what}.`);
     fragment
       .createEl("button", { text: "Undo", cls: "fn-notice-undo" })
       .addEventListener("click", undo);
   });
-  new Notice(message, NOTICE_DURATION_MS.result);
+  const notice = new Notice(message, NOTICE_DURATION_MS.result);
+  return () => {
+    notice.hide();
+  };
 }

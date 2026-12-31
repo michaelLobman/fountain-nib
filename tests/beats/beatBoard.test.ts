@@ -34,6 +34,7 @@ let onChange: ReturnType<typeof vi.fn<() => void>>;
 let onCardSize: ReturnType<typeof vi.fn<BeatBoardOptions["onCardSize"]>>;
 let confirmDelete: ReturnType<typeof vi.fn<BeatBoardOptions["confirmDelete"]>>;
 let onDelete: ReturnType<typeof vi.fn<BeatBoardOptions["onDelete"]>>;
+let withdrawUndo: ReturnType<typeof vi.fn<() => void>>;
 
 beforeEach(() => {
   showPaneAt(1000);
@@ -45,7 +46,8 @@ beforeEach(() => {
   confirmDelete = vi.fn<BeatBoardOptions["confirmDelete"]>((_, onAnswer) => {
     onAnswer(true);
   });
-  onDelete = vi.fn<BeatBoardOptions["onDelete"]>();
+  withdrawUndo = vi.fn<() => void>();
+  onDelete = vi.fn<BeatBoardOptions["onDelete"]>(() => withdrawUndo);
   board = new BeatBoard(container, {
     onChange,
     confirmDelete,
@@ -157,15 +159,20 @@ describe("BeatBoard", () => {
     expect(cardElement("Two").dataset.fnCardColor).toBe("orange");
   });
 
-  it("names each card by its title for screen readers", () => {
+  it("names each card by its title, color, and back for screen readers", () => {
     const label = (card: Element) => card.getAttribute("aria-label");
-    expect(cardElements().map(label)).toEqual(["One", "Two", "Three"]);
+    expect(cardElements().map(label)).toEqual([
+      "One, sky, has a description",
+      "Two, orange",
+      "Three, sky",
+    ]);
     const card = cardElement("One");
     startTyping(card);
     type(field(card, "title"), " ");
-    expect(label(card)).toBe("Untitled card");
-    board.addCard();
-    expect(cardElements().map(label)).toContain("Untitled card");
+    type(field(card, "description"), "");
+    expect(label(card)).toBe("Untitled card, sky");
+    press(selectCard("Two"), "3");
+    expect(label(cardElement("Two"))).toBe("Two, green");
   });
 
   it("doesn't save anything when a board is shown", () => {
@@ -453,6 +460,18 @@ describe("BeatBoard", () => {
       onDelete.mock.calls[0]?.[1]();
       expect(titles()).toEqual(["One", "Three"]);
       expect(boardCards()[1]?.color).toBe("orange");
+    });
+
+    it("takes the undo offer away once it can't work", () => {
+      press(selectCard("Two"), "Delete");
+      expect(withdrawUndo).not.toHaveBeenCalled();
+      board.show(boardOf(boardCards(), "Stamped\n"));
+      expect(withdrawUndo).not.toHaveBeenCalled();
+      press(selectCard("Three"), "2");
+      expect(withdrawUndo).toHaveBeenCalledTimes(1);
+      press(selectCard("Three"), "Delete");
+      board.show(boardOf([{ ...EMPTY, title: "Elsewhere" }]));
+      expect(withdrawUndo).toHaveBeenCalledTimes(2);
     });
 
     describe("asking first", () => {
@@ -753,7 +772,9 @@ describe("BeatBoard", () => {
       });
 
       it("offers no closing where text would be lost, or on a phone's list", () => {
-        board.load(parseBoard("## A\n# Two\nHidden\n#\n## C\n"));
+        board.load(parseBoard("## A\n#\nHidden\n#\n## C\n"));
+        expect(closers()).toEqual([]);
+        board.load(parseBoard("## A\n# Two\n#\n## C\n"));
         expect(closers()).toEqual([]);
         showPaneAt(390);
         board.load(parseBoard(WITH_EMPTY));
@@ -775,6 +796,15 @@ describe("BeatBoard", () => {
       click(fillOf(spotsIn(0)[0]));
       typeTitle("New");
       expect(text()).toBe("# One\n## New\n\n# Two\n## B\n");
+    });
+
+    it("selects the first card with an arrow when none is selected", () => {
+      press(boardElement(), "ArrowDown");
+      expect(document.activeElement).toBe(cardElement("Loose"));
+      board.load(parseBoard(""));
+      board.focus();
+      press(boardElement(), "ArrowDown");
+      expect(document.activeElement).toBe(boardElement());
     });
 
     it("selects across columns with Left and Right", () => {
@@ -1229,6 +1259,14 @@ describe("BeatBoard", () => {
         press(boardElement(), "-");
         expect(scroller.scrollTop).toBe(boardHeight() - 800);
       });
+    });
+
+    it("keeps its layout while its tab is in the background", () => {
+      const { style } = boardElement() as HTMLElement;
+      const shown = style.width;
+      showPaneAt(0);
+      board.show(boardOf([...SAMPLE, EMPTY]));
+      expect(style.width).toBe(shown);
     });
 
     it("refits descriptions changed while the board was hidden", () => {

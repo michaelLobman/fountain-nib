@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ROOM_BELOW,
   cardNearest,
   cardBox,
   layoutFor,
@@ -25,7 +26,7 @@ describe("columns side by side", () => {
   });
 
   it("is as tall as its longest column, plus an empty row", () => {
-    expect(layout.height).toBe(20 + 4 * 200 + 150);
+    expect(layout.height).toBe(20 + 4 * 200 + ROOM_BELOW);
   });
 
   it("starts at 4 by 4, then grows by an empty row and column", () => {
@@ -87,7 +88,7 @@ describe("columns stacked on a phone", () => {
       x: 16,
       y: 464,
     });
-    expect(layout.height).toBe(688 + 150);
+    expect(layout.height).toBe(688 + ROOM_BELOW);
   });
 
   it("shows one thin empty spot under each column's cards", () => {

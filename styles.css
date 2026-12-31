@@ -672,12 +672,13 @@ body.is-phone .fn-script-view {
   position: absolute;
   z-index: 5;
   border-radius: 50%;
+  corner-shape: round;
   box-shadow: 0 4px 14px #0006;
 }
 
 .fn-beat-board button.fn-board-add {
   right: 20px;
-  bottom: 20px;
+  bottom: 44px;
   width: 60px;
   height: 60px;
   background-color: var(--fn-card-sky);
@@ -686,7 +687,7 @@ body.is-phone .fn-script-view {
 
 .fn-beat-board button.fn-board-flip-all {
   right: 28px;
-  bottom: 92px;
+  bottom: 116px;
   width: 44px;
   height: 44px;
   background-color: var(--fn-card-background);

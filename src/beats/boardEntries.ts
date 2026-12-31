@@ -221,7 +221,8 @@ export function withoutColumn(
   return entries.filter((entry) => !gone.has(entry.id));
 }
 
-// Text under a heading isn't shown on the board, so it can't be closed there.
+// The board doesn't show a column's name or the text under its heading, so a
+// column with either can't be closed there.
 export function canClose(
   columns: readonly BoardColumn[],
   index: number,
@@ -230,7 +231,7 @@ export function canClose(
   return (
     own?.column != null &&
     !hasCards(own) &&
-    !hasHiddenText(own.column) &&
+    isBareHeading(own.column) &&
     columns.slice(index + 1).some(hasCards)
   );
 }

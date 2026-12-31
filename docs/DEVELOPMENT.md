@@ -35,7 +35,8 @@ syncs and Obsidian is restarted.
   the board's DOM code is tested under happy-dom.
   Obsidian and CodeMirror code only connects the pieces. The code layout is in
   [DESIGN.md](DESIGN.md#architecture).
-- No comments in code; the reasons behind decisions go in `docs/DESIGN.md`.
+- Comment only a reason the code can't show; the reasons behind decisions go in
+  `docs/DESIGN.md`.
 - When behavior changes, update `docs/DESIGN.md` in the same commit.
 
 ## Releasing

@@ -3,7 +3,6 @@ import type { App } from "obsidian";
 
 class ConfirmDeleteModal extends Modal {
   private confirmed = false;
-  private readonly deleteButton: HTMLButtonElement;
 
   constructor(
     app: App,
@@ -18,18 +17,12 @@ class ConfirmDeleteModal extends Modal {
       .addEventListener("click", () => {
         this.close();
       });
-    this.deleteButton = buttons.createEl("button", {
-      text: "Delete",
-      cls: "mod-warning",
-    });
-    this.deleteButton.addEventListener("click", () => {
-      this.confirmed = true;
-      this.close();
-    });
-  }
-
-  override onOpen(): void {
-    this.deleteButton.focus();
+    buttons
+      .createEl("button", { text: "Delete", cls: "mod-warning" })
+      .addEventListener("click", () => {
+        this.confirmed = true;
+        this.close();
+      });
   }
 
   // Answers once the modal is gone, so it can't take focus back from the board.

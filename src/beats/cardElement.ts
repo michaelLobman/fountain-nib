@@ -115,6 +115,7 @@ export function showCard(element: CardElement, card: Card): boolean {
   }
   const { dataset } = element.root;
   dataset.fnCardColor = card.color;
+  labelCard(element);
   for (const [color, swatch] of element.swatches) {
     swatch.setAttribute("aria-pressed", String(color === card.color));
   }
@@ -124,7 +125,16 @@ export function showCard(element: CardElement, card: Card): boolean {
 export function showTitleText(element: CardElement): void {
   const { value } = element.title;
   element.frontTitle.textContent = value;
-  element.root.setAttribute("aria-label", value.trim() || UNTITLED_CARD);
+  labelCard(element);
+}
+
+function labelCard({ root, title, description }: CardElement): void {
+  const parts = [title.value.trim() || UNTITLED_CARD, root.dataset.fnCardColor];
+  if (description.value.trim() !== "") parts.push("has a description");
+  const label = parts.filter((part) => part !== undefined).join(", ");
+  if (root.getAttribute("aria-label") !== label) {
+    root.setAttribute("aria-label", label);
+  }
 }
 
 export function showHasDescription(element: CardElement): void {
@@ -132,6 +142,7 @@ export function showHasDescription(element: CardElement): void {
     HAS_DESCRIPTION_CLASS,
     element.description.value.trim() !== "",
   );
+  labelCard(element);
 }
 
 export function showSide(element: CardElement, side: Side): void {

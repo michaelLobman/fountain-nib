@@ -890,7 +890,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   board, sometimes the card just dropped too.
 - **Closing columns:** an empty column with cards further right has a left arrow on
   each of its spots that closes it. A column with cards can't be closed, so nothing is
-  lost and nothing is asked. Nor can one with text under its `#` line, which the
+  lost and nothing is asked. Nor can one with a name or text on or under its `#` line, which the
   board doesn't show. On touch the arrow always shows, but not in the stacked
   list. _Why no button to add one:_ a plus between columns and `Shift+G` were
   tried on 2026-12-30 and dropped, as it wasn't clear what they did. `Shift+N`
@@ -1009,7 +1009,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   one line in the note, so it can't hold a line break: pasted ones become
   spaces. A title too long for the card scrolls while you type in it, with
   no scroll bar.
-- **Arrows:** Up and Down stay in the column. Left and Right select the card
+- **Arrows:** with nothing selected, any arrow selects the first card. Up and Down stay in the column. Left and Right select the card
   or empty spot in the same row of the next column that has cards, or its last card.
   `Alt/Option` + arrows move the selected card the same way, but into the very next column, empty or not, and at its end if it's shorter.
 - **Selected card:** Enter types on the side shown, `F` flips it, Delete or
@@ -1051,7 +1051,7 @@ plugin:_ one install, and it shares the colors and how properties are read.
   pane, the text view) clears the history, so undo can never overwrite it.
   A change only above the first card or column (a plugin stamping a property) keeps
   the history, and undo keeps the new text there.
-- **Redo:** `Cmd/Ctrl+Shift+Z` puts back the step undo took away, under the
+- **Redo:** `Cmd/Ctrl+Shift+Z` or `Cmd/Ctrl+Y` puts back the step undo took away, under the
   same conditions as undo. Any new step, or a change to the cards from
   elsewhere, forgets what was undone. While typing it's the text box's own
   redo. _Why:_ one undo too many after typing a description threw that
@@ -1060,11 +1060,12 @@ plugin:_ one install, and it shares the colors and how properties are read.
   is on the board (not, say, in the tab's title) and no card is being
   dragged.
 - **Deleting:** the trash can and the Delete key ask first, on computers and
-  phones: **Delete "Title"?**, with **Cancel** and **Delete** (Enter deletes,
-  Esc cancels). A blank card goes at once, since nothing is lost. If the note changes while it's asking, nothing is
+  phones: **Delete "Title"?**, with **Cancel** and **Delete** (Enter and Esc
+  cancel). _Why Enter cancels:_ Obsidian puts the focus on the first button, and
+  the safe choice is the best one to start on when an action is hard to take back. A blank card goes at once, since nothing is lost. If the note changes while it's asking, nothing is
   deleted. Then a notice says **Deleted "Title"** with an **Undo** button for 10 seconds.
-  The button undoes the deletion only while it's still the last change
-  to the board; after anything else, it does nothing. _Why:_ a phone has
+  The notice goes away at the next change to the board, since the button only
+  undoes the last one. _Why:_ a phone has
   no `Cmd/Ctrl+Z`, so without it one tap on the trash can lost a card and
   its description for good. A notice was chosen over an Undo icon in the
   header (crowded, and it can't hide when there's nothing to undo) and, at the time, over asking first.
@@ -1300,8 +1301,9 @@ columns to points and draws.
   after typing), not on the keystroke itself.
 - **Namespaced CSS.** All classes start with `fn-`, so they don't collide with
   themes or other plugins.
-- **No comments in code.** Names and tests say what the code does; the why
-  lives in this file.
+- **Few comments in code.** Names and tests say what the code does, and the why
+  lives in this file. A comment is only for a reason the code can't show where
+  someone changing it would need it.
 
 ## Tooling
 

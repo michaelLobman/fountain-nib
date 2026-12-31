@@ -72,7 +72,8 @@ export interface BeatBoardOptions {
     what: string,
     onAnswer: (confirmed: boolean) => void,
   ) => void;
-  readonly onDelete: (what: string, undo: () => void) => void;
+  // Returns what takes the offer to undo away again.
+  readonly onDelete: (what: string, undo: () => void) => () => void;
   readonly onCardSize: (size: CardSize) => void;
   readonly mobile: boolean;
 }
@@ -116,6 +117,8 @@ export class BeatBoard {
   private pickingId: string | null = null;
   private wantedSize: CardSize = "normal";
   private paneWidth = 0;
+  private paneHidden = true;
+  private withdrawUndo: (() => void) | null = null;
   private layout: BoardLayout = layoutFor(0, []);
   private readonly container: HTMLElement;
   private readonly scroller: HTMLElement;
@@ -235,6 +238,7 @@ export class BeatBoard {
     this.abortDrag();
     const { isTyping } = this;
     this.model.load(board);
+    this.withdrawUndoOffer();
     if (isTyping) this.leaveField();
     this.showFronts();
     this.wantedSize = "normal";
@@ -245,9 +249,10 @@ export class BeatBoard {
     this.abortDrag();
     const { isTyping } = this;
     const { keptTyping } = this.model.show(board);
+    if (!this.canUndo) this.withdrawUndoOffer();
     if (isTyping && !keptTyping) this.leaveField();
     this.render();
-    if (keptTyping) this.options.onChange();
+    if (keptTyping) this.changed();
   }
 
   undo(): boolean {
@@ -395,7 +400,17 @@ export class BeatBoard {
 
   private showCommitted(): void {
     this.render();
+    this.changed();
+  }
+
+  private changed(): void {
+    this.withdrawUndoOffer();
     this.options.onChange();
+  }
+
+  private withdrawUndoOffer(): void {
+    this.withdrawUndo?.();
+    this.withdrawUndo = null;
   }
 
   private askToRemoveCard(id: string): void {
@@ -459,7 +474,7 @@ export class BeatBoard {
 
   private announceDelete(what: string): void {
     const afterDelete = this.model.entries;
-    this.options.onDelete(what, () => {
+    this.withdrawUndo = this.options.onDelete(what, () => {
       this.finishTyping();
       if (sameEntries(this.model.entries, afterDelete)) this.undo();
     });
@@ -541,7 +556,7 @@ export class BeatBoard {
     }
     this.render();
     if (element) fitCards([element]);
-    if (leftBlank) this.options.onChange();
+    if (leftBlank) this.changed();
     return { leftBlank };
   }
 
@@ -701,9 +716,12 @@ export class BeatBoard {
 
   private arrange(): void {
     const { size, cardWidth, cardHeight } = this.layout;
-    const { clientWidth: width } = this.scroller;
-    const wasHidden = this.paneWidth === 0;
-    this.paneWidth = width;
+    const { clientWidth } = this.scroller;
+    const wasHidden = this.paneHidden;
+    this.paneHidden = clientWidth === 0;
+    // A tab in the background has no width. Laying the board out for that would
+    // lose its place, so it keeps the last one.
+    if (!this.paneHidden) this.paneWidth = clientWidth;
     const columns = this.preview.columns();
     this.layout = this.layoutOf(columns);
     this.board.dataset.fnCardSize = this.layout.size;
@@ -720,14 +738,14 @@ export class BeatBoard {
     const resized =
       this.layout.cardWidth !== cardWidth ||
       this.layout.cardHeight !== cardHeight;
-    if (width > 0 && (resized || wasHidden))
+    if (!this.paneHidden && (resized || wasHidden))
       fitCards([...this.elements.values()]);
   }
 
   // The grid keeps its size while a card is dragged.
   private layoutOf(columns: readonly BoardColumn[]): BoardLayout {
     return layoutFor(
-      this.scroller.clientWidth,
+      this.paneWidth,
       columns.map(shapesOf),
       this.wantedSize,
       gridFor(this.model.columns().map(shapesOf)),
@@ -867,7 +885,7 @@ export class BeatBoard {
       title,
       description: element.description.value,
     });
-    this.options.onChange();
+    this.changed();
   }
 
   private onPaste(event: ClipboardEvent): void {
@@ -988,10 +1006,16 @@ export class BeatBoard {
       this.stepCardSize(sizeStep);
       return;
     }
-    const id = this.selectedId;
-    if (!id) return;
-    const color = COLOR_KEYS.get(event.key);
     const direction = ARROWS[event.key];
+    const id = this.selectedId;
+    if (!id) {
+      const first = this.model.cards().find(isTaken);
+      if (!direction || !first) return;
+      event.preventDefault();
+      this.select(first.id, true);
+      return;
+    }
+    const color = COLOR_KEYS.get(event.key);
     if (color && !event.altKey) {
       event.preventDefault();
       this.paint(id, color);

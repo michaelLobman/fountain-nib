@@ -55,7 +55,7 @@ const PHONE_WIDTH = 600;
 const SPACING = 20;
 const PHONE_MARGIN = 16;
 export const MARGIN = 20;
-export const ROOM_BELOW = 150;
+export const ROOM_BELOW = 174;
 const START_ROWS = 4;
 const START_COLUMNS = 4;
 
