@@ -167,7 +167,7 @@ export function fitCards(elements: readonly CardElement[]): void {
 }
 
 function fitToText(fields: readonly HTMLTextAreaElement[]): void {
-  for (const field of fields) field.style.height = "auto";
+  for (const field of fields) field.style.removeProperty("height");
   const heights = fields.map((field) => field.scrollHeight);
   fields.forEach((field, i) => {
     field.style.height = `${String(heights[i] ?? 0)}px`;
