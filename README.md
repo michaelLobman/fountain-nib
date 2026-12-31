@@ -1,9 +1,9 @@
 # Fountain Nib
 
-Write screenplays in [Fountain](https://fountain.io/syntax) in a legible,
-carefully tuned editor with an accessible dark theme, formatting as you type,
-and PDF export that breaks every line where the editor does. Plan the story
-first on a [beat board](#beat-board) of index cards.
+Write screenplays in [Fountain](https://fountain.io/syntax) in a carefully tuned
+editor with an accessible dark theme, formatting as you type, and a PDF export
+that matches its line breaks. Not sure what to write? Plan a story on a
+[beat board](#beat-board) of index cards.
 
 ![A script note in the editor next to its exported PDF](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/screenshot.png)
 
@@ -24,6 +24,8 @@ What was I looking for?
 **Font.** Final scripts will always be in Courier. I wanted something more legible, modern, and pleasant to look at while writing. But what a script looks like on the final page matters while you're writing it. A line that wraps the wrong word at the wrong time kills the moment. I designed the editor and the export together, so every line breaks at the same word in both, even with their different fonts.
 
 **Formatting.** When it's clear what you're typing, the formatting is there. Type a character's name in capitals once (or force it with `@`), and from then on `mike` plus Enter is enough. Scene headings show in capitals as soon as you type `int.` or `ext.`, the text is capitalized when you press Enter, and you get the blank line after it for free. Popular transitions are likewise capitalized, bolded, and colored when recognized.
+
+**Beat board.** I needed to plan a new script but didn't want to find or waste index cards. So I built a grid of cards: a title on the front, a description on the back, five colors. Underneath, it's still a plain note.
 
 **Mobile.** I am always writing, so the experience on the phone matters too. Obsidian handles the hard part, syncing between computer and phone. I just had to make a script readable and writable on a small screen. It took a lot of writing and trial and error, but it's the best I've found.
 
@@ -168,10 +170,14 @@ Plan a story on index cards before the script exists. Run **Make this note a
 beat board**, or add `beats: true` to a note's properties, and the note opens
 as a board.
 
+![A beat board of index cards in five colors, in columns](https://raw.githubusercontent.com/michaelLobman/fountain-nib/main/docs/beat-board.png)
+
 The board is a grid you build as you go. It starts at four columns of four and
 grows as you use the last row or column: three columns of ten cards, five of
 five, whatever suits the story and your screen. The story runs down one column,
-then on from the top of the next. Cards have a title on the front, a
+then on from the top of the next.
+
+Cards have a title on the front, a
 description on the back, and one of five colors, handy for marking acts or
 following a character, subplot, or theme.
 
@@ -203,6 +209,11 @@ description under it, and a `#` line starts each new column. A color is a
 comment at the end of the heading (`## The deadline %%orange%%`), and an empty
 spot above a card is `## %%gap%%`. **Show as text** in the board's header shows
 the note's text.
+
+Making an outline you already have a board changes none of its text, but the
+board shows only cards. Text above the first heading, the words on a `#` line,
+and text right under one stay in the note without showing. **Show as text**
+brings them back into view.
 
 ## Export
 
